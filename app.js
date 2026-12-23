@@ -1,0 +1,1811 @@
+/* Local groups hub: schedule engine, views, elections, officials and Google Sheet loading. */
+{
+'use strict';
+const $ = id => document.getElementById(id);
+const I = p => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ICON = {
+  mark: I('<path d="M4.5 5.5h15v10h-8l-5 4v-4h-2z"/><path d="M8.6 10.6l2.2 2.2 4.6-4.6"/>'),
+  list: I('<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/>'),
+  cal: I('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/>'),
+  people: I('<circle cx="9" cy="8.5" r="3.5"/><path d="M2.8 20c.7-3.5 3.1-5.4 6.2-5.4s5.5 1.9 6.2 5.4"/><path d="M15.5 5.3a3.3 3.3 0 0 1 0 6.4M17.6 14.9c2 .6 3.2 2.2 3.6 5.1"/>'),
+  flag: I('<path d="M5 21V4.5"/><path d="M5 4.5h12.5l-2.5 4 2.5 4H5"/>'),
+  plus: I('<path d="M12 5v14M5 12h14"/>'),
+  edit: I('<path d="M4 20h4.2L19.5 8.7a2.1 2.1 0 0 0 0-3l-1.2-1.2a2.1 2.1 0 0 0-3 0L4 15.8z"/><path d="M13.5 6.5l4 4"/>'),
+  pin: I('<path d="M12 21s6.5-5.8 6.5-11a6.5 6.5 0 0 0-13 0c0 5.2 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.4"/>'),
+  clock: I('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  link: I('<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/>'),
+  mail: I('<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3.8 7l8.2 6 8.2-6"/>'),
+  star: I('<path d="M12 3.8l2.5 5.1 5.6.8-4 3.9 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4-3.9 5.6-.8z"/>'),
+  check: I('<path d="M5 12.5l4.3 4.3L19 7.2"/>'),
+  x: I('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'),
+  left: I('<path d="M14.5 5.5L8 12l6.5 6.5"/>'),
+  right: I('<path d="M9.5 5.5L16 12l-6.5 6.5"/>'),
+  copy: I('<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.5"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/>'),
+  calPlus: I('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4M12 12.8v5M9.5 15.3h5"/>'),
+  video: I('<rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5.5-3v9l-5.5-3"/>'),
+  search: I('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>'),
+  gear: I('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>'),
+  dl: I('<path d="M12 4v10.5M7.5 10l4.5 4.5 4.5-4.5M5 19.5h14"/>'),
+  repeat: I('<path d="M17 3.5l3 3-3 3"/><path d="M4 11.5v-1a4 4 0 0 1 4-4h12"/><path d="M7 20.5l-3-3 3-3"/><path d="M20 12.5v1a4 4 0 0 1-4 4H4"/>'),
+  ballot: I('<path d="M3.5 12.5h17v8h-17z"/><path d="M7.5 12.5V4.5h9v8"/><path d="M9.8 8.6l1.6 1.6 3-3.1"/>'),
+  gov: I('<path d="M3.5 20.5h17M5 17.5h14M3.8 9h16.4L12 3.6z"/><path d="M6.5 9.5v7.5M10 9.5v7.5M14 9.5v7.5M17.5 9.5v7.5"/>'),
+  share: I('<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/>'),
+  bell: I('<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>'),
+  phone: I('<path d="M6.6 3.5h3l1.5 4.2-2 1.4a12 12 0 0 0 5.8 5.8l1.4-2 4.2 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/>'),
+  going: I('<circle cx="12" cy="12" r="8.5"/><path d="M8 12.3l2.8 2.8 5.4-5.4"/>'),
+  down: I('<path d="M12 4.5v15M6.5 14l5.5 5.5 5.5-5.5"/>'),
+  msg: I('<path d="M4.5 5.5h15v10h-8l-5 4v-4h-2z"/>'),
+  book: I('<path d="M12 6.6C10.2 5.3 7.7 4.6 4.5 4.6v13.2c3.2 0 5.7.7 7.5 2 1.8-1.3 4.3-2 7.5-2V4.6c-3.2 0-5.7.7-7.5 2z"/><path d="M12 6.6v13.2"/>')
+};
+const TAGS = [
+  ['young', 'Young members', 'Meet people my age'],
+  ['social', 'Social', 'Social events'],
+  ['volunteer', 'Volunteering', 'Volunteer and knock doors'],
+  ['issues', 'Issues', 'Talk about issues'],
+  ['learn', 'Learning', 'Learn how local government works'],
+  ['leadership', 'Leadership', 'Lead or run for office someday'],
+  ['campus', 'Campus', 'Campus groups'],
+  ['online', 'Online', 'Online or flexible']
+];
+const tagLabel = t => (TAGS.find(x => x[0] === t) || [t, t])[1];
+const TYPES = {meeting: 'Meeting', social: 'Social', volunteer: 'Volunteer shift', training: 'Training', forum: 'Forum or call'};
+const ZONES = [['America/New_York', 'Eastern'], ['America/Chicago', 'Central'], ['America/Denver', 'Mountain'], ['America/Phoenix', 'Arizona'], ['America/Los_Angeles', 'Pacific'], ['America/Anchorage', 'Alaska'], ['Pacific/Honolulu', 'Hawaii']];
+const zoneName = tz => (ZONES.find(z => z[0] === tz) || [tz, tz])[1];
+const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const NTH = {1: '1st', 2: '2nd', 3: '3rd', 4: '4th', '-1': 'Last'};
+const PALETTE = ['#0f9d8a', '#e0457b', '#d99a00', '#2f7fd6', '#3a9e4f', '#f0742c', '#5b6b82', '#9a6b3f'];
+const TABS = [['upcoming', 'Events', 'cal'], ['groups', 'Groups', 'people'], ['vote', 'Vote', 'ballot'], ['officials', 'Officials', 'gov'], ['learn', 'Learn', 'book']];
+/* Calendar is the Events tab's month view, and Start here belongs to Groups. */
+const ROUTES = TABS.map(t => t[0]).concat(['calendar', 'start']);
+const TAB_OF = {calendar: 'upcoming', start: 'groups'};
+
+$('app').innerHTML = `<header class="band"><div class="wrap">
+<div class="bar" id="bar"><a class="brand" href="#upcoming"><span class="mark">${ICON.mark}</span><span id="place">Local groups</span></a><span class="grow"></span><span class="tools" id="tools"></span></div>
+<div class="bandin" id="hero"></div>
+</div></header>
+<nav class="tabs" id="tabs" aria-label="Sections"></nav>
+<main class="wrap" id="main"></main>
+<div class="sheet" id="sheet" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="busy" id="busy" hidden></div>`;
+
+/* ---------- small helpers ---------- */
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const tv = x => String(x == null ? '' : x).trim();
+const okUrl = u => { const s = tv(u); return /^https:\/\/[^\s<>"'`]+$/i.test(s) ? s : ''; };
+const okColor = c => /^#[0-9a-f]{6}$/i.test(String(c || '')) ? String(c) : '';
+const okEmail = e => /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(tv(e)) ? tv(e) : '';
+const okId = s => /^[a-z0-9-]+$/i.test(String(s || ''));
+const p2 = n => String(n).padStart(2, '0');
+const uid = p => p + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 6);
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
+function inkOn(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 0.19 ? '#14101f' : '#ffffff';
+}
+function initials(name) {
+  const w = tv(name).split(/[\s\-\u2013\u2014]+/).filter(x => x && !/^(the|of|and|for|a|an|in|on|at|&)$/i.test(x));
+  if (!w.length) return '?';
+  return (w[0][0] + (w[1] ? w[1][0] : (w[0][1] || ''))).toUpperCase();
+}
+
+/* ---------- dates and time zones ---------- */
+const pd = s => { const a = String(s).split('-'); return new Date(Date.UTC(+a[0], +a[1] - 1, +a[2])); };
+const ymd = d => d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate());
+const addDays = (s, n) => { const d = pd(s); d.setUTCDate(d.getUTCDate() + n); return ymd(d); };
+const dowOf = s => pd(s).getUTCDay();
+const isYmd = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) && !isNaN(pd(s).getTime());
+const isHm = s => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s || ''));
+const toMin = hm => +hm.slice(0, 2) * 60 + +hm.slice(3, 5);
+const fromMin = m => { m = ((m % 1440) + 1440) % 1440; return p2(Math.floor(m / 60)) + ':' + p2(m % 60); };
+const lenOf = (a, b) => { if (!isHm(a) || !isHm(b)) return 90; return ((toMin(b) - toMin(a) + 1440) % 1440) || 90; };
+const validTz = tz => { if (!tz) return false; try { new Intl.DateTimeFormat('en-US', {timeZone: tz}); return true; } catch (e) { return false; } };
+const DTF = {};
+const dtf = tz => DTF[tz] || (DTF[tz] = new Intl.DateTimeFormat('en-US', {timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'}));
+function wall(ms, tz) { const o = {}; for (const p of dtf(tz).formatToParts(new Date(ms))) o[p.type] = p.value; return o; }
+function offsetMs(ms, tz) { const o = wall(ms, tz); return Date.UTC(+o.year, +o.month - 1, +o.day, +o.hour % 24, +o.minute) - Math.floor(ms / 60000) * 60000; }
+const ZM = new Map();
+function zonedMs(date, hm, tz) {
+  const k = date + hm + tz;
+  if (ZM.has(k)) return ZM.get(k);
+  const a = date.split('-').map(Number);
+  const guess = Date.UTC(a[0], a[1] - 1, a[2], +hm.slice(0, 2), +hm.slice(3, 5));
+  const o1 = offsetMs(guess, tz);
+  let t = guess - o1;
+  const o2 = offsetMs(t, tz);
+  if (o2 !== o1) t = guess - o2;
+  ZM.set(k, t);
+  return t;
+}
+const DI = new Map();
+function dayIn(ms, tz) {
+  const k = ms + tz;
+  if (DI.has(k)) return DI.get(k);
+  const o = wall(ms, tz), v = o.year + '-' + o.month + '-' + o.day;
+  DI.set(k, v);
+  return v;
+}
+const today = () => { const o = wall(Date.now(), hubTz()); return o.year + '-' + o.month + '-' + o.day; };
+const FX = {};
+const fx = (tz, o) => { const k = tz + JSON.stringify(o); return FX[k] || (FX[k] = new Intl.DateTimeFormat('en-US', Object.assign({timeZone: tz}, o))); };
+const fTime = (ms, tz) => fx(tz, {hour: 'numeric', minute: '2-digit'}).format(ms).replace(':00', '');
+function fRange(s, e, tz) { const a = fTime(s, tz), b = fTime(e, tz); return (a.slice(-2) === b.slice(-2) ? a.slice(0, -3) : a) + '\u2013' + b; }
+const fDate = s => fx('UTC', {weekday: 'short', month: 'short', day: 'numeric'}).format(pd(s));
+const fDateLong = s => fx('UTC', {weekday: 'long', month: 'long', day: 'numeric'}).format(pd(s));
+const fShort = s => fx('UTC', {month: 'short', day: 'numeric'}).format(pd(s));
+const fMonth = (y, m) => fx('UTC', {month: 'long', year: 'numeric'}).format(Date.UTC(y, m - 1, 1));
+function zoneAbbr(ms, tz) { const p = fx(tz, {hour: 'numeric', timeZoneName: 'short'}).formatToParts(ms).find(x => x.type === 'timeZoneName'); return p ? p.value : ''; }
+const stamp = ms => { const d = new Date(ms); return d.getUTCFullYear() + p2(d.getUTCMonth() + 1) + p2(d.getUTCDate()) + 'T' + p2(d.getUTCHours()) + p2(d.getUTCMinutes()) + '00Z'; };
+function rel(d) {
+  const n = Math.round((pd(d) - pd(today())) / 864e5);
+  if (n === 0) return 'Today';
+  if (n === 1) return 'Tomorrow';
+  if (n > 1 && n < 14) return 'In ' + n + ' days';
+  if (n >= 14) return 'In ' + Math.round(n / 7) + ' weeks';
+  return '';
+}
+
+/* ---------- data ---------- */
+function norm(r) {
+  r = r && typeof r === 'object' ? r : {};
+  const h = Object.assign({name: 'Get involved', place: '', tagline: '', tz: 'America/New_York', welcome: '', faq: [], links: []}, r.hub && typeof r.hub === 'object' ? r.hub : {});
+  if (!validTz(h.tz)) h.tz = 'America/New_York';
+  h.faq = (Array.isArray(h.faq) ? h.faq : []).filter(x => x && x.q).map(x => ({q: String(x.q), a: String(x.a || '')}));
+  h.links = (Array.isArray(h.links) ? h.links : []).filter(x => x && x.label && okUrl(x.url)).map(x => ({label: String(x.label), url: okUrl(x.url)}));
+  const groups = (Array.isArray(r.groups) ? r.groups : []).filter(g => g && okId(g.id) && g.name).map(g => Object.assign({}, g, {
+    tags: Array.isArray(g.tags) ? g.tags.filter(t => TAGS.some(x => x[0] === t)) : [],
+    color: okColor(g.color) || '#5b6b82',
+    short: String(g.short || initials(g.name)).slice(0, 3)
+  }));
+  const ids = new Set(groups.map(g => g.id));
+  const events = (Array.isArray(r.events) ? r.events : []).filter(e => e && okId(e.id) && ids.has(e.group) && e.title && isHm(e.start) && ['weekly', 'biweekly', 'monthly', 'once'].includes(e.freq)).map(e => Object.assign({}, e, {
+    wd: Math.min(6, Math.max(0, +e.wd || 0)),
+    nth: [1, 2, 3, 4, -1].includes(+e.nth) ? +e.nth : 1,
+    tz: validTz(e.tz) ? e.tz : '',
+    changes: e.changes && typeof e.changes === 'object' && !Array.isArray(e.changes) ? e.changes : {}
+  }));
+  return {v: 1, hub: h, groups, events};
+}
+let D;
+try { D = norm(JSON.parse($('hub-data').textContent)); } catch (e) { D = norm({}); }
+const hubTz = () => D.hub.tz;
+const evTz = ev => ev.tz || D.hub.tz;
+const grp = id => D.groups.find(g => g.id === id);
+const evById = id => D.events.find(e => e.id === id);
+const hasSample = () => D.groups.some(g => g.sample) || D.events.some(e => e.sample);
+
+/* ---------- schedule engine ---------- */
+function nthWeekday(y, m, wd, nth) {
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  if (nth === -1) {
+    const lastDow = new Date(Date.UTC(y, m - 1, days)).getUTCDay();
+    return y + '-' + p2(m) + '-' + p2(days - ((lastDow - wd + 7) % 7));
+  }
+  const firstDow = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+  const day = 1 + ((wd - firstDow + 7) % 7) + (nth - 1) * 7;
+  return day <= days ? y + '-' + p2(m) + '-' + p2(day) : null;
+}
+function scheduled(ev, from, to) {
+  const out = [];
+  if (ev.freq === 'once') { if (isYmd(ev.from) && ev.from >= from && ev.from <= to) out.push(ev.from); return out; }
+  const lo = isYmd(ev.from) && ev.from > from ? ev.from : from;
+  const hi = isYmd(ev.until) && ev.until < to ? ev.until : to;
+  if (lo > hi) return out;
+  if (ev.freq === 'weekly') {
+    for (let d = addDays(lo, (ev.wd - dowOf(lo) + 7) % 7); d <= hi; d = addDays(d, 7)) out.push(d);
+  } else if (ev.freq === 'biweekly') {
+    if (!isYmd(ev.from)) return out;
+    const gap = Math.round((pd(lo) - pd(ev.from)) / 864e5);
+    for (let d = addDays(ev.from, Math.max(0, Math.ceil(gap / 14)) * 14); d <= hi; d = addDays(d, 14)) out.push(d);
+  } else if (ev.freq === 'monthly') {
+    let y = +lo.slice(0, 4), m = +lo.slice(5, 7);
+    for (let i = 0; i < 600; i++) {
+      if (y + '-' + p2(m) + '-01' > hi) break;
+      const d = nthWeekday(y, m, ev.wd, ev.nth);
+      if (d && d >= lo && d <= hi) out.push(d);
+      if (++m > 12) { m = 1; y++; }
+    }
+  }
+  return out;
+}
+/* One occurrence per scheduled date; saved changes can move, retime or cancel any one of them. */
+function occs(ev, from, to) {
+  const tz = evTz(ev), res = [], base = lenOf(ev.start, ev.end);
+  for (const key of scheduled(ev, addDays(from, -45), addDays(to, 45))) {
+    const c = ev.changes[key] && typeof ev.changes[key] === 'object' ? ev.changes[key] : {};
+    const cx = !!c.cancel;
+    const date = !cx && isYmd(c.date) ? c.date : key;
+    if (date < from || date > to) continue;
+    const st = !cx && isHm(c.start) ? c.start : ev.start;
+    const len = !cx && isHm(c.end) ? lenOf(st, c.end) : base;
+    const s = zonedMs(date, st, tz);
+    res.push({ev, key, date, s, e: s + len * 60000, cx, mv: !cx && (date !== key || st !== ev.start), note: String(c.note || ''), place: !cx && c.place ? String(c.place) : '', open: !(!cx && isHm(c.end)) && !isHm(ev.end)});
+  }
+  return res.sort((a, b) => a.s - b.s);
+}
+const occAt = (ev, key) => isYmd(key) ? occs(ev, addDays(key, -45), addDays(key, 45)).find(o => o.key === key) || null : null;
+let NX = new Map();
+function nextOf(ev) {
+  if (NX.has(ev.id)) return NX.get(ev.id);
+  const now = Date.now(), t = today();
+  const o = occs(ev, addDays(t, -1), addDays(t, 420)).find(x => !x.cx && x.e > now) || null;
+  NX.set(ev.id, o);
+  return o;
+}
+const groupNext = g => D.events.filter(e => e.group === g.id).map(nextOf).filter(Boolean).sort((a, b) => a.s - b.s)[0] || null;
+function upcoming(days) {
+  const t = today(), now = Date.now(), out = [];
+  for (const ev of D.events) for (const o of occs(ev, addDays(t, -1), addDays(t, days))) if (o.e > now) out.push(o);
+  return out.sort((a, b) => a.s - b.s || a.ev.title.localeCompare(b.ev.title));
+}
+function rule(ev) {
+  if (ev.freq === 'weekly') return 'Every ' + WD[ev.wd];
+  if (ev.freq === 'biweekly') return isYmd(ev.from) ? 'Every other ' + WD[dowOf(ev.from)] : 'Every other week';
+  if (ev.freq === 'monthly') return (ev.nth === -1 ? 'Last ' : NTH[ev.nth] + ' ') + WD[ev.wd] + ' of the month';
+  return isYmd(ev.from) ? 'One time, ' + fDate(ev.from) : 'One time';
+}
+function timeText(ev) {
+  const tz = evTz(ev), htz = hubTz(), o = nextOf(ev);
+  const s = zonedMs(o ? o.key : today(), ev.start, tz), e = s + lenOf(ev.start, ev.end) * 60000;
+  return (isHm(ev.end) ? fRange(s, e, htz) : fTime(s, htz)) + (tz !== htz ? ' (' + fTime(s, tz) + ' ' + zoneAbbr(s, tz) + ')' : '');
+}
+const schedText = ev => rule(ev) + ' \u00b7 ' + timeText(ev);
+function whenText(o) {
+  const htz = hubTz(), tz = evTz(o.ev);
+  return (o.open ? fTime(o.s, htz) : fRange(o.s, o.e, htz)) + (tz !== htz ? ' (' + fTime(o.s, tz) + ' ' + zoneAbbr(o.s, tz) + ')' : '');
+}
+const placeText = o => o.place || o.ev.place || (o.ev.online ? 'Online' : 'Place to be announced');
+
+/* ---------- calendar links and files ---------- */
+function calDetails(o) {
+  const g = grp(o.ev.group);
+  return [g.name, o.note, o.ev.notes, okUrl(o.ev.online) ? 'Join online: ' + okUrl(o.ev.online) : (o.ev.online || ''), g.tip ? 'First time? ' + g.tip : ''].filter(Boolean).join('\n\n');
+}
+const calWhere = o => [o.place || o.ev.place, o.ev.address].filter(Boolean).join(', ') || okUrl(o.ev.online) || (o.ev.online ? 'Online' : '');
+const calTitle = o => o.ev.title + ' \u2014 ' + grp(o.ev.group).name;
+const gcalUrl = o => 'https://calendar.google.com/calendar/render?' + new URLSearchParams({action: 'TEMPLATE', text: calTitle(o), dates: stamp(o.s) + '/' + stamp(o.e), details: calDetails(o), location: calWhere(o)});
+function outlookUrl(o) {
+  const iso = ms => new Date(ms).toISOString().slice(0, 19) + 'Z';
+  return 'https://outlook.live.com/calendar/0/action/compose?' + new URLSearchParams({path: '/calendar/action/compose', rru: 'addevent', subject: calTitle(o), startdt: iso(o.s), enddt: iso(o.e), location: calWhere(o), body: calDetails(o)});
+}
+function rrule(ev) {
+  const BY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+  let r = '';
+  if (ev.freq === 'weekly') r = 'FREQ=WEEKLY;BYDAY=' + BY[ev.wd];
+  else if (ev.freq === 'biweekly') r = 'FREQ=WEEKLY;INTERVAL=2;BYDAY=' + BY[dowOf(ev.from)];
+  else if (ev.freq === 'monthly') r = 'FREQ=MONTHLY;BYDAY=' + ev.nth + BY[ev.wd];
+  if (r && isYmd(ev.until)) r += ';UNTIL=' + ev.until.replace(/-/g, '') + 'T235959Z';
+  return r;
+}
+function gcalSeries(ev) {
+  if (ev.freq === 'once') { const o = nextOf(ev); return o ? gcalUrl(o) : ''; }
+  const t = today(), now = Date.now();
+  const o = occs(ev, addDays(t, -1), addDays(t, 420)).find(x => !x.cx && !x.mv && x.e > now);
+  if (!o) return '';
+  const endM = toMin(ev.start) + lenOf(ev.start, ev.end);
+  const flat = s => s.replace(/-/g, '');
+  const dates = flat(o.key) + 'T' + ev.start.replace(':', '') + '00/' + flat(endM >= 1440 ? addDays(o.key, 1) : o.key) + 'T' + fromMin(endM).replace(':', '') + '00';
+  const base = {ev, note: '', place: ''};
+  return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({action: 'TEMPLATE', text: calTitle(base), dates, ctz: evTz(ev), recur: 'RRULE:' + rrule(ev), details: calDetails(base) + '\n\nDates sometimes change. Check the hub before you go.', location: calWhere(base)});
+}
+const icsTx = s => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+function icsWrap(body) {
+  const fold = l => { let out = l.slice(0, 74), r = l.slice(74); while (r.length) { out += '\r\n ' + r.slice(0, 73); r = r.slice(73); } return out; };
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Local groups hub//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'].concat(body, ['END:VCALENDAR']).map(fold).join('\r\n') + '\r\n';
+}
+const alarm = (trigger, text) => ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsTx(text), 'TRIGGER:' + trigger, 'END:VALARM'];
+/* Meetings as timed events. alarms: minutes before the start. */
+function icsFor(list, alarms) {
+  const L = [], now = stamp(Date.now());
+  for (const o of list) {
+    if (o.cx) continue;
+    L.push('BEGIN:VEVENT', 'UID:' + o.ev.id + '-' + o.key + '@local-groups-hub', 'DTSTAMP:' + now, 'DTSTART:' + stamp(o.s), 'DTEND:' + stamp(o.e), 'SUMMARY:' + icsTx(calTitle(o)), 'LOCATION:' + icsTx(calWhere(o)), 'DESCRIPTION:' + icsTx(calDetails(o)));
+    for (const m of alarms || []) L.push(...alarm('-PT' + m + 'M', calTitle(o)));
+    L.push('END:VEVENT');
+  }
+  return icsWrap(L);
+}
+/* Election dates as all-day events, each with its own alerts (triggers relative to midnight that day). */
+function icsDays(items) {
+  const L = [], now = stamp(Date.now()), d8 = d => d.replace(/-/g, '');
+  for (const x of items) {
+    L.push('BEGIN:VEVENT', 'UID:' + x.uid + '@local-groups-hub', 'DTSTAMP:' + now, 'DTSTART;VALUE=DATE:' + d8(x.d), 'DTEND;VALUE=DATE:' + d8(addDays(x.d2 || x.d, 1)), 'SUMMARY:' + icsTx(x.title), 'DESCRIPTION:' + icsTx(x.desc || ''), 'TRANSP:TRANSPARENT');
+    for (const t of x.alarms || []) L.push(...alarm(t, x.title));
+    L.push('END:VEVENT');
+  }
+  return icsWrap(L);
+}
+function detailsText(o) {
+  const g = grp(o.ev.group);
+  return [calTitle(o), fDateLong(dayIn(o.s, hubTz())) + ', ' + whenText(o), placeText(o) + (o.ev.address ? ', ' + o.ev.address : ''), okUrl(o.ev.online), o.note, o.ev.notes, g.tip ? 'First time? ' + g.tip : ''].filter(Boolean).join('\n');
+}
+
+/* ---------- state ---------- */
+const store = k => { try { return window[k]; } catch (e) { return null; } };
+const LS = store('localStorage'), SSn = store('sessionStorage');
+const get = (st, k, d) => { try { const v = st && st.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+const put = (st, k, v) => { try { if (st) { if (v === null) st.removeItem(k); else st.setItem(k, JSON.stringify(v)); } } catch (e) {} };
+let S = {tab: 'upcoming', group: '', f: {g: [], first: false, mine: false, plan: false}, cal: '', sel: '', edit: false, sheet: null, picks: [], q: '', more: 0, of: '', oq: '', addr: '', pick: false};
+let FOLLOW = get(LS, 'hub.follow', []);
+if (!Array.isArray(FOLLOW)) FOLLOW = [];
+const CAN = false;
+let saving = false;
+const saveF = () => put(LS, 'hub.filters', S.f);
+const passes = o => (!S.f.g.length || S.f.g.includes(o.ev.group)) && (!S.f.first || o.ev.first) && (!S.f.mine || FOLLOW.includes(o.ev.group)) && (!S.f.plan || going(o));
+const editing = () => CAN && S.edit;
+
+/* ---------- shared pieces ---------- */
+const gBadge = (g, cls) => g ? `<span class="gb ${cls || ''}" style="background:${g.color};color:${inkOn(g.color)}" aria-hidden="true">${esc(g.short)}</span>` : '';
+const occAttrs = o => `data-ev="${esc(o.ev.id)}" data-key="${esc(o.key)}"`;
+const followBtn = g => { const on = FOLLOW.includes(g.id); return `<button class="btn ghost${on ? ' on' : ''}" data-act="follow" data-id="${esc(g.id)}" aria-pressed="${on}">${ICON.star}${on ? 'Following' : 'Follow'}</button>`; };
+function editBar() {
+  if (!editing()) return '';
+  return `<div class="editbar"><p><b>Editing.</b> Saved changes show up for everyone who opens this page.</p><div class="btns"><button class="btn acc" data-act="new-event">${ICON.plus}Meeting</button><button class="btn" data-act="new-group">${ICON.plus}Group</button><button class="btn" data-act="settings">${ICON.gear}Settings</button></div></div>`;
+}
+function sampleNote() {
+  if (!hasSample()) return '';
+  if (!CAN) return '<p class="note">Sample groups and meetings. The organizer will swap in the real ones.</p>';
+  return `<div class="note">These are sample groups so you can see how the hub works.${S.edit ? ' Tap any meeting or group to change it.' : ' Tap Edit to change them, or clear them all.'}<div class="btns"><button class="btn warn" data-act="clear-samples">Clear all samples</button>${S.edit ? '' : `<button class="btn" data-act="edit">${ICON.edit}Edit</button>`}</div></div>`;
+}
+function emptyHub() {
+  return `<div class="empty"><h3>No groups yet</h3>${CAN ? `<p class="muted">Add your first group, then its meeting schedule.</p><button class="btn acc" data-act="new-group">${ICON.plus}Add a group</button>` : '<p class="muted">The organizer has not added any groups yet. Check back soon.</p>'}</div>`;
+}
+function chips() {
+  if (!D.groups.length) return '';
+  if (S.f.mine && !FOLLOW.length) S.f.mine = false;
+  const np = planCount();
+  if (S.f.plan && !np) S.f.plan = false;
+  let h = `<div class="chips" role="group" aria-label="Filters">${np ? `<button class="chip" data-act="fplan" aria-pressed="${S.f.plan}">${ICON.going}My plan (${np})</button>` : ''}<button class="chip" data-act="ffirst" aria-pressed="${S.f.first}"><span class="dot" style="background:var(--accent)"></span>Good first events</button>`;
+  if (FOLLOW.length) h += `<button class="chip" data-act="fmine" aria-pressed="${S.f.mine}">${ICON.star}My groups</button>`;
+  h += `<button class="chip" data-act="fall" aria-pressed="${!S.f.g.length}">All groups</button>`;
+  for (const g of D.groups) h += `<button class="chip" data-act="fg" data-id="${esc(g.id)}" aria-pressed="${S.f.g.includes(g.id)}"><span class="dot" style="background:${g.color}"></span>${esc(g.name)}</button>`;
+  return h + '</div>';
+}
+function evRow(o) {
+  const g = grp(o.ev.group), now = Date.now();
+  let b = '';
+  if (o.cx) b += '<span class="pill cx">Cancelled</span>';
+  else {
+    if (o.s <= now && o.e > now) b += '<span class="pill now">Happening now</span>';
+    if (o.mv) b += `<span class="pill mv">${o.date !== o.key ? 'Moved from ' + esc(fShort(o.key)) : 'New time'}</span>`;
+    if (going(o)) b += '<span class="pill going">Going</span>';
+    if (o.ev.first) b += '<span class="pill first">Good first event</span>';
+    if (o.ev.sure === 'reported') b += '<span class="pill rep">Confirm time</span>';
+  }
+  return `<button class="ev${o.cx ? ' cx' : ''}" data-act="occ" ${occAttrs(o)}>${gBadge(g)}<span class="evb"><span class="evt">${esc(whenText(o))}</span><span class="ttl">${esc(o.ev.title)}</span><span class="sub">${esc(g.name)} \u00b7 ${esc(placeText(o))}</span>${o.note ? `<span class="sub chgn">${esc(o.note)}</span>` : ''}${b ? `<span class="badges">${b}</span>` : ''}</span></button>`;
+}
+function heroCard(o) {
+  const g = grp(o.ev.group), d = dayIn(o.s, hubTz());
+  return `<button class="next" data-act="occ" ${occAttrs(o)}><span class="nlab"><span class="pill first">Good first event</span><span>${esc(rel(d))}</span></span><span class="nwhen">${esc(fDate(d))} \u00b7 ${esc(whenText(o))}</span><span class="nttl">${esc(o.ev.title)}</span><span class="nsub">${gBadge(g, 'sm')}<span>${esc(g.name)} \u00b7 ${esc(placeText(o))}</span></span></button>`;
+}
+
+/* ---------- views ---------- */
+function render() {
+  NX = new Map();
+  $('place').textContent = D.hub.place || 'Local groups';
+  $('tools').innerHTML = installBtn();
+  const soon = upcoming(56).filter(o => !o.cx), ng = D.groups.length;
+  let h = `<div><h1 class="hubname">${esc(D.hub.name || 'Get involved')}</h1><p class="stats">${ng ? `<b>${ng}</b> local ${ng === 1 ? 'group' : 'groups'} \u00b7 <b>${soon.length}</b> ${soon.length === 1 ? 'event' : 'events'} in the next 8 weeks` : 'Meetings from local groups, all in one place'}</p>${D.hub.tagline ? `<p class="stats">${esc(D.hub.tagline)}</p>` : ''}</div>`;
+  const evTab = S.tab === 'upcoming' || S.tab === 'calendar';
+  if (S.tab === 'upcoming') { const n = upcoming(150).find(o => !o.cx && o.ev.first); if (n) h += heroCard(n); }
+  $('hero').innerHTML = evTab ? h : '';
+  const band = document.querySelector('.band');
+  if (band) band.classList.toggle('slim', !evTab);
+  const cur = TAB_OF[S.tab] || S.tab;
+  if (evTab) S.evv = S.tab;
+  $('tabs').innerHTML = TABS.map(t => `<a href="#${t[0] === 'upcoming' && S.evv === 'calendar' ? 'calendar' : t[0]}"${cur === t[0] ? ' aria-current="page"' : ''}>${ICON[t[2]]}<span>${t[1]}</span></a>`).join('');
+  /* The slim header has no visible title, so other tabs get a page title for screen readers. */
+  const tl = (TABS.find(t => t[0] === cur) || [0, ''])[1];
+  $('main').innerHTML = (evTab ? '' : `<h1 class="sr-only">${esc((D.hub.name || 'Get involved') + (tl ? ': ' + tl : ''))}</h1>`) + siteNote() + ({upcoming: vUpcoming, calendar: vCalendar, groups: vGroups, start: vStart, vote: vVote, officials: vOfficials, learn: vLearn})[S.tab]() + helpBox();
+  put(SSn, 'hub.ui', S);
+}
+/* Report and suggest buttons at the end of every tab. */
+function helpBox() {
+  const tab = TAB_OF[S.tab] || S.tab, ev = tab === 'upcoming' || tab === 'groups';
+  return `<section class="helpbox" aria-labelledby="hb-t"><h2 id="hb-t">${ev ? 'Missing an event, or see a mistake?' : 'See a mistake, or have an idea?'}</h2><p class="muted">Tell the people who keep this app up to date. It takes a minute.</p><div class="btns">${ev ? `<button class="btn ghost" data-act="report" data-kind="event">${ICON.calPlus}Suggest an event</button>` : ''}<button class="btn ghost" data-act="report" data-kind="problem" data-id="${esc(tab)}">${ICON.flag}Report a problem</button><button class="btn ghost" data-act="report" data-kind="idea" data-id="${esc(tab)}">${ICON.edit}Suggest a change</button></div></section>`;
+}
+const evSwitch = () => `<div class="seg" role="group" aria-label="Show events as">${[['upcoming', 'List', 'list'], ['calendar', 'Calendar', 'cal']].map(([k, l, ic]) => `<a href="#${k}"${S.tab === k ? ' aria-current="true"' : ''}>${ICON[ic]}${l}</a>`).join('')}</div>`;
+const suggestBox = (gid, txt) => `<div class="suggest"><p class="muted">${esc(txt || 'Know of a meeting or event that isn\u2019t here?')}</p><button class="btn ghost" data-act="report" data-kind="event"${gid ? ` data-id="${esc(gid)}"` : ''}>${ICON.plus}Suggest an event</button></div>`;
+/* Agenda and livestream links for government meetings. */
+const meetLinks = ev => { const a = okUrl(ev.agenda), w = okUrl(ev.watch); return a || w ? `<div class="btns">${a ? `<a class="btn ghost" href="${esc(a)}" target="_blank" rel="noopener">${ICON.list}Agenda</a>` : ''}${w ? `<a class="btn ghost" href="${esc(w)}" target="_blank" rel="noopener">${ICON.video}Watch live</a>` : ''}</div>` : ''; };
+function vUpcoming() {
+  if (!D.groups.length) return editBar() + emptyHub();
+  const weeks = 8 + 8 * S.more, list = upcoming(weeks * 7).filter(passes);
+  let h = editBar() + evSwitch() + chips() + sampleNote() + '<div class="two"><section aria-label="Upcoming events">', last = '';
+  if (!D.events.length) h += `<div class="empty"><h3>No meetings added yet</h3>${CAN ? `<p class="muted">Add each group's regular meetings and they will line up here.</p><button class="btn acc" data-act="new-event">${ICON.plus}Add a meeting</button>` : '<p class="muted">Check back soon.</p>'}</div>`;
+  else if (!list.length) h += `<div class="empty"><h3>Nothing matches yet</h3><p class="muted">No events fit these filters in the next ${weeks} weeks.</p><button class="btn pri" data-act="fclear">Show everything</button></div>`;
+  for (const o of list) {
+    const d = dayIn(o.s, hubTz());
+    if (d !== last) { last = d; const r = rel(d), near = r === 'Today' || r === 'Tomorrow'; h += `<h2 class="day">${esc(near ? r : fDate(d))} <small>${esc(near ? fDate(d) : r)}</small></h2>`; }
+    h += evRow(o);
+  }
+  if (S.more < 6) h += `<div class="btns mt"><button class="btn ghost" data-act="more">Show 8 more weeks</button></div>`;
+  h += '</section><aside class="side" aria-label="Groups"><h2 class="day">Groups</h2>';
+  for (const g of D.groups) { const nx = groupNext(g); h += `<a class="mini" href="#group-${esc(g.id)}">${gBadge(g, 'sm')}<span><b>${esc(g.name)}</b><small>${nx ? 'Next: ' + esc(fDate(dayIn(nx.s, hubTz()))) : 'No dates yet'}</small></span></a>`; }
+  return h + '</aside></div>' + statusLine();
+}
+function vCalendar() {
+  const t = today(), ym = /^\d{4}-\d{2}$/.test(S.cal) ? S.cal : t.slice(0, 7), y = +ym.slice(0, 4), m = +ym.slice(5, 7);
+  const first = ym + '-01', lastD = ym + '-' + p2(new Date(Date.UTC(y, m, 0)).getUTCDate());
+  const start = addDays(first, -dowOf(first)), end = addDays(lastD, 6 - dowOf(lastD)), by = {};
+  for (const ev of D.events) for (const o of occs(ev, start, end)) if (passes(o)) { const d = dayIn(o.s, hubTz()); (by[d] = by[d] || []).push(o); }
+  Object.values(by).forEach(a => a.sort((p, q) => p.s - q.s));
+  const sel = isYmd(S.sel) && S.sel >= start && S.sel <= end ? S.sel : (t >= first && t <= lastD ? t : first);
+  let h = editBar() + evSwitch() + `<div class="hd"><h2>${esc(fMonth(y, m))}</h2><div class="btns"><button class="ibtn" data-act="mprev" aria-label="Previous month">${ICON.left}</button><button class="btn ghost" data-act="mtoday">Today</button><button class="ibtn" data-act="mnext" aria-label="Next month">${ICON.right}</button></div></div>` + chips() + sampleNote();
+  h += '<div class="cal">' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(x => `<div class="dow" aria-hidden="true">${x}</div>`).join('');
+  for (let d = start; d <= end; d = addDays(d, 1)) {
+    const list = by[d] || [], n = list.length;
+    const dots = list.slice(0, 4).map(o => `<i style="background:${grp(o.ev.group).color}"${o.cx ? ' class="cxd"' : ''}></i>`).join('') + (n > 4 ? '+' + (n - 4) : '');
+    const lbls = list.slice(0, 3).map(o => { const g = grp(o.ev.group); return `<span style="background:${g.color};color:${inkOn(g.color)}${o.cx ? ';text-decoration:line-through;opacity:.6' : ''}">${esc(fTime(o.s, hubTz()).replace(/\s?([AP])M$/, (x, a) => a.toLowerCase()))} ${esc(g.short)}</span>`; }).join('') + (n > 3 ? `<span class="muted">+${n - 3} more</span>` : '');
+    const label = fDate(d) + (n ? ', ' + n + (n > 1 ? ' events' : ' event') : ', no events');
+    h += `<button class="cell${d.slice(0, 7) !== ym ? ' out' : ''}${d === t ? ' today' : ''}" data-act="day" data-d="${d}" aria-pressed="${d === sel}" aria-label="${esc(label)}"><span class="n">${+d.slice(8)}</span><span class="dots">${dots}</span><span class="lbls">${lbls}</span></button>`;
+  }
+  const sl = by[sel] || [];
+  return h + `</div><section aria-label="Selected day"><h2 class="day">${esc(fDateLong(sel))}</h2>${sl.length ? sl.map(evRow).join('') : '<p class="muted">Nothing scheduled this day.</p>'}</section>`;
+}
+function groupCards() {
+  const q = tv(S.q).toLowerCase();
+  const list = D.groups.filter(g => !q || [g.name, g.focus, g.about].concat(g.tags.map(tagLabel)).join(' ').toLowerCase().includes(q));
+  if (!list.length) return `<p class="muted">No groups match \u201c${esc(S.q)}\u201d.</p>`;
+  return list.map(g => {
+    const evs = D.events.filter(e => e.group === g.id), nx = groupNext(g);
+    return `<article class="gcard" data-act="group" data-id="${esc(g.id)}">${gBadge(g)}<div class="gbody"><h3>${esc(g.name)}</h3>${g.focus ? `<p class="muted">${esc(g.focus)}</p>` : ''}${evs.length ? `<p class="meets">${esc(schedText(evs[0]))}${evs.length > 1 ? ` <span class="muted">+${evs.length - 1} more</span>` : ''}</p>` : `<p class="muted when2">${esc(g.when || 'No regular schedule listed')}</p>`}${nx ? `<p>Next: <b>${esc(fDate(dayIn(nx.s, hubTz())))}</b>, ${esc(nx.ev.title)}</p>` : ''}${g.tags.length ? `<div class="tags">${g.tags.map(x => `<span class="pill">${esc(tagLabel(x))}</span>`).join('')}</div>` : ''}<div class="btns"><a class="btn" href="#group-${esc(g.id)}">Details${ICON.right}</a>${followBtn(g)}</div></div></article>`;
+  }).join('');
+}
+function vGroups() {
+  if (S.group) return vGroup(grp(S.group));
+  let h = editBar() + `<div class="hd"><h2>Groups</h2>${editing() ? `<button class="btn acc" data-act="new-group">${ICON.plus}Add group</button>` : ''}</div>`;
+  if (!D.groups.length) return h + emptyHub();
+  h += `<a class="newhere" href="#start">${ICON.flag}<span><b>New here? Start here</b><small>Find a group that fits what you’re after, and what to expect the first time.</small></span>${ICON.right}</a>`;
+  h += `<p class="muted">${D.groups.length} local ${D.groups.length === 1 ? 'group' : 'groups'}. Tap one to see when it meets and how to join.</p>` + sampleNote();
+  h += `<label class="search">${ICON.search}<input id="gq" type="search" placeholder="Search groups or topics" autocomplete="off" value="${esc(S.q)}" aria-label="Search groups"></label>`;
+  return h + `<div class="grid" id="ggrid">${groupCards()}</div>`;
+}
+function seriesBlock(ev) {
+  const t = today(), now = Date.now(), gs = gcalSeries(ev);
+  const next = occs(ev, addDays(t, -1), addDays(t, 200)).filter(o => o.e > now).slice(0, 5);
+  return `<div class="series"><div><p class="ttl">${esc(ev.title)} <span class="muted">\u00b7 ${esc(TYPES[ev.type] || 'Meeting')}</span></p><p class="meets">${esc(schedText(ev))}</p><p class="muted">${esc(placeText({ev}))}</p>${ev.first ? '<span class="pill first">Good first event</span>' : ''}${ev.sure === 'reported' ? '<span class="pill rep">Confirm time</span>' : ''}${ev.notes ? `<p class="small">${esc(ev.notes)}</p>` : ''}${meetLinks(ev)}</div>${next.length ? `<div class="dates">${next.map(o => `<button class="dchip${o.cx ? ' cxd' : ''}" data-act="occ" ${occAttrs(o)} aria-label="${esc(fDate(dayIn(o.s, hubTz())) + (o.cx ? ', cancelled' : o.mv ? ', changed' : ''))}">${esc(fShort(dayIn(o.s, hubTz())))}${o.mv ? ' \u00b7 changed' : ''}</button>`).join('')}</div>` : '<p class="muted">No upcoming dates.</p>'}<div class="btns">${gs ? `<a class="btn" href="${esc(gs)}" target="_blank" rel="noopener">${ICON.calPlus}${ev.freq === 'once' ? 'Add to Google Calendar' : 'Add every date to Google Calendar'}</a>` : ''}${editing() ? `<button class="btn" data-act="edit-event" data-ev="${esc(ev.id)}">${ICON.edit}Edit</button>` : ''}</div></div>`;
+}
+function vGroup(g) {
+  if (!g) return saving ? '' : `<a class="back" href="#groups">${ICON.left}All groups</a><div class="empty"><h3>This group is not listed anymore</h3></div>`;
+  const evs = D.events.filter(e => e.group === g.id), mail = okEmail(g.email);
+  let h = `<a class="back" href="#groups">${ICON.left}All groups</a>` + editBar();
+  h += `<div class="ghead">${gBadge(g, 'lg')}<div><h2>${esc(g.name)}</h2>${g.focus ? `<p class="muted">${esc(g.focus)}</p>` : ''}</div></div>`;
+  h += `<div class="btns">${okUrl(g.signup) ? `<a class="btn acc" href="${esc(okUrl(g.signup))}" target="_blank" rel="noopener">${ICON.check}Join or sign up</a>` : ''}${followBtn(g)}${okUrl(g.web) ? `<a class="btn ghost" href="${esc(okUrl(g.web))}" target="_blank" rel="noopener">${ICON.link}Website</a>` : ''}${okUrl(g.social) ? `<a class="btn ghost" href="${esc(okUrl(g.social))}" target="_blank" rel="noopener">${ICON.link}Social page</a>` : ''}${editing() ? `<button class="btn" data-act="edit-group" data-id="${esc(g.id)}">${ICON.edit}Edit group</button>` : ''}</div>`;
+  h += '<div class="cols"><div><section class="sec"><h3>When they meet</h3>' + (evs.length ? (g.when ? `<p class="muted">${esc(g.when)}</p>` : '') + evs.map(seriesBlock).join('') : `<p>${esc(g.when || 'No regular schedule is listed yet.')}</p>`);
+  if (!evs.length && okUrl(g.agenda)) h += `<div class="btns"><a class="btn ghost" href="${esc(okUrl(g.agenda))}" target="_blank" rel="noopener">${ICON.list}Meeting dates and agendas</a></div>`;
+  if (!evs.length) h += suggestBox(g.id, 'Know when they meet next?');
+  if (editing()) h += `<button class="btn acc" data-act="new-event" data-group="${esc(g.id)}">${ICON.plus}Add a meeting</button>`;
+  h += '</section></div><div>';
+  if (g.tip) h += `<section class="sec"><h3>First time?</h3><p class="tip">${esc(g.tip)}</p></section>`;
+  if (g.about) h += `<section class="sec"><h3>About</h3><p>${esc(g.about)}</p></section>`;
+  if (g.membership) h += `<section class="sec"><h3>Membership</h3><p>${esc(g.membership)}</p></section>`;
+  if (g.contact || mail) h += `<section class="sec"><h3>Contact</h3>${g.contact ? `<p>${esc(g.contact)}</p>` : ''}${mail ? `<p>${ICON.mail.replace('<svg ', '<svg style="vertical-align:-6px;margin-right:8px" ')}<a href="mailto:${esc(mail)}">${esc(mail)}</a></p>` : ''}</section>`;
+  h += `<div class="srcs">${okUrl(g.src) ? `<a class="srcl" href="${esc(okUrl(g.src))}" target="_blank" rel="noopener">${ICON.link}Source: ${esc(host(okUrl(g.src)))}</a>` : ''}${reportBtn('group', g.id)}</div>`;
+  return h + '</div></div>';
+}
+function matches() {
+  if (!S.picks.length) return '<p class="muted mt">Choose one or more to see the groups that fit.</p>';
+  const list = D.groups.map(g => ({g, n: g.tags.filter(t => S.picks.includes(t)).length, o: D.events.filter(e => e.group === g.id && e.first).map(nextOf).filter(Boolean).sort((a, b) => a.s - b.s)[0] || groupNext(g)})).filter(x => x.n).sort((a, b) => b.n - a.n || (a.o ? a.o.s : 9e15) - (b.o ? b.o.s : 9e15));
+  if (!list.length) return '<p class="muted mt">No group lists that yet. Browse all groups or try another choice.</p>';
+  return '<div class="grid mt">' + list.map(({g, o}) => `<div class="gcard">${gBadge(g)}<div class="gbody"><h3>${esc(g.name)}</h3><p class="muted">Good for: ${esc(g.tags.filter(t => S.picks.includes(t)).map(tagLabel).join(', '))}</p>${o ? `<p>${o.ev.first ? 'Good first event' : 'Next'}: <b>${esc(o.ev.title)}</b>, ${esc(fDate(dayIn(o.s, hubTz())))} \u00b7 ${esc(whenText(o))}</p>` : ''}<div class="btns">${o ? `<button class="btn pri" data-act="occ" ${occAttrs(o)}>See event</button>` : ''}<a class="btn ghost" href="#group-${esc(g.id)}">About the group</a></div></div></div>`).join('') + '</div>';
+}
+function vStart() {
+  let h = `<a class="back" href="#groups">${ICON.left}All groups</a>` + editBar() + `<div class="hd"><h2>New here? Start here.</h2>${editing() ? `<button class="btn" data-act="settings">${ICON.edit}Edit this guide</button>` : ''}</div>`;
+  if (D.hub.welcome) h += `<p class="lede">${esc(D.hub.welcome)}</p>`;
+  h += '<div class="steps"><div class="step"><h3>Pick a group</h3><p>Choose what you are after below to see the groups that fit.</p></div><div class="step"><h3>Go to a good first event</h3><p>Look for the <span class="pill first">Good first event</span> tag on socials, trainings and open meetings where newcomers are expected.</p></div><div class="step"><h3>Say hello</h3><p>Introduce yourself to the contact on the group\u2019s page. Bringing a friend makes the first time easier.</p></div></div>';
+  h += `<section class="sec"><h3>What are you looking for?</h3><div class="chips wrapr" role="group" aria-label="Interests">${TAGS.map(t => `<button class="chip" data-act="pick" data-tag="${t[0]}" aria-pressed="${S.picks.includes(t[0])}">${esc(t[2])}</button>`).join('')}</div>${matches()}</section>`;
+  h += `<a class="newhere" href="#learn">${ICON.book}<span><b>How does local government work?</b><small>Who does what in the city, the county and the state, who chooses whom, and the words you\u2019ll hear at meetings.</small></span>${ICON.right}</a>`;
+  if (D.hub.faq.length) h += '<section class="sec"><h3>Questions people ask</h3>' + D.hub.faq.map(f => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('') + '</section>';
+  if (D.hub.links.length) h += '<section class="sec"><h3>Useful links</h3>' + D.hub.links.map(l => `<a class="lrow" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}<span>${esc(host(l.url))}</span></a>`).join('') + '</section>';
+  return h + organizerSection();
+}
+
+/* ---------- my plan, reminders, sharing, directions ---------- */
+const planKey = o => o.ev.id + '@' + o.key;
+let PLAN = get(LS, 'hub.plan', []);
+if (!Array.isArray(PLAN)) PLAN = [];
+PLAN = PLAN.filter(k => typeof k === 'string' && /@\d{4}-\d{2}-\d{2}$/.test(k) && k.slice(-10) >= addDays(today(), -1));
+const going = o => PLAN.includes(planKey(o));
+const planCount = () => upcoming(400).filter(o => !o.cx && going(o)).length;
+function toggleGoing(o) {
+  const k = planKey(o), i = PLAN.indexOf(k);
+  if (i < 0) PLAN.push(k); else PLAN.splice(i, 1);
+  put(LS, 'hub.plan', PLAN);
+  return i < 0;
+}
+const isApple = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const mapUrl = q => isApple() ? 'https://maps.apple.com/?daddr=' + encodeURIComponent(q) : 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(q);
+const mapQuery = o => o.place && !o.ev.address ? o.place + ', ' + (D.hub.place || '') : o.ev.address || '';
+/* Calendar alerts: 1 day and 1 hour before. Repeating meetings get their next 6 months of dates, so changes and cancellations stay right. */
+const ALERTS = [1440, 60];
+function remindList(ev, key, all) {
+  const t = today(), now = Date.now();
+  if (!all) { const o = occAt(ev, key); return o && !o.cx && o.e > now ? [o] : []; }
+  return occs(ev, addDays(t, -1), addDays(t, 183)).filter(o => !o.cx && o.e > now).slice(0, 30);
+}
+function shareText(o) {
+  const d = dayIn(o.s, hubTz());
+  return `Want to come with me? ${o.ev.title} (${grp(o.ev.group).name}), ${fDate(d)} at ${fTime(o.s, hubTz())}, ${placeText(o)}.`;
+}
+const shareUrl = o => { try { const u = new URL(location.href); u.hash = 'e-' + o.key.replace(/-/g, '') + '-' + o.ev.id; return u.href; } catch (e) { return ''; } };
+
+/* ---------- civic data: officials, elections, districts ---------- */
+function normCivic(r) {
+  r = r && typeof r === 'object' ? r : {};
+  const offices = r.offices && typeof r.offices === 'object' ? r.offices : {};
+  const s = v => v == null ? '' : String(v), d8 = v => isYmd(v) ? v : '';
+  const officials = (Array.isArray(r.officials) ? r.officials : []).filter(x => x && x.name && offices[x.office]).map((x, i) => ({
+    id: okId(x.id) ? String(x.id) : 'o' + i, name: s(x.name), office: s(x.office), district: s(x.district).replace(/^(district|dist\.?)\s*/i, ''),
+    party: ['R', 'D', 'I', 'N'].includes(x.party) ? x.party : '', title: s(x.title), since: s(x.since), term: s(x.term), last: s(x.last),
+    from: d8(x.from), until: d8(x.until), phone: s(x.phone), email: okEmail(x.email), web: okUrl(x.web), address: s(x.address), area: s(x.area),
+    note: s(x.note), src: okUrl(x.src), row: +x.row || 0
+  }));
+  const elections = (Array.isArray(r.elections) ? r.elections : []).filter(e => e && e.name && isYmd(e.date)).map((e, i) => ({
+    id: okId(e.id) ? String(e.id) : 'e' + i, name: s(e.name), date: e.date, kind: s(e.kind), status: e.status === 'law' ? 'law' : 'official',
+    ballot: s(e.ballot || e.races), seats: s(e.seats), who: s(e.who),
+    register: d8(e.register), early: d8(e.early), earlyEnd: d8(e.earlyEnd), absentee: d8(e.absentee), results: okUrl(e.results), src: okUrl(e.src), note: s(e.note), row: +e.row || 0
+  })).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  const z = r.zips && typeof r.zips === 'object' ? r.zips : {};
+  const dist = r.districts && typeof r.districts === 'object' ? r.districts : {};
+  const facts = {};
+  if (r.facts && typeof r.facts === 'object') for (const [k, v] of Object.entries(r.facts)) if (typeof v === 'string' && v.trim()) facts[k] = v.trim().slice(0, 160);
+  const loc = r.locale && typeof r.locale === 'object' ? r.locale : {}, pw = r.pollwork && typeof r.pollwork === 'object' ? r.pollwork : {};
+  const candidates = (Array.isArray(r.candidates) ? r.candidates : []).filter(c => c && c.name && c.election && offices[c.office]).map((c, i) => ({
+    id: okId(c.id) ? String(c.id) : 'c' + i, election: s(c.election), office: s(c.office), district: s(c.district).replace(/^(district|dist\.?)\s*/i, ''),
+    name: s(c.name), party: ['R', 'D', 'I', 'N'].includes(c.party) ? c.party : '', incumbent: !!c.incumbent, web: okUrl(c.web), src: okUrl(c.src), row: +c.row || 0}));
+  return {asOf: isYmd(r.asOf) ? r.asOf : '', offices, officials, elections, facts, candidates,
+    locale: Object.fromEntries(Object.entries(loc).filter(([k, v]) => typeof v === 'string').map(([k, v]) => [k, v.slice(0, 200)])),
+    pollwork: {title: s(pw.title) || 'Work the polls', text: s(pw.text), url: okUrl(pw.url)}, gov: r.gov && typeof r.gov === 'object' && Array.isArray(r.gov.levels) ? r.gov : null,
+    rules: (Array.isArray(r.rules) ? r.rules : []).filter(x => x && x.t).map(x => ({t: s(x.t), b: s(x.b), u: okUrl(x.u)})),
+    links: (Array.isArray(r.links) ? r.links : []).filter(x => x && x.label && okUrl(x.url)).map(x => ({label: s(x.label), url: okUrl(x.url)})),
+    zips: {whole: Array.isArray(z.whole) ? z.whole.map(String) : [], part: Array.isArray(z.part) ? z.part.map(String) : []},
+    districts: {cc: +dist.cc || 9, comm: +dist.comm || 11, hd: Array.isArray(dist.hd) ? dist.hd.map(String) : [], sd: Array.isArray(dist.sd) ? dist.sd.map(String) : [], cd: Array.isArray(dist.cd) ? dist.cd.map(String) : []}};
+}
+let CIVIC_RAW = {};
+try { CIVIC_RAW = JSON.parse($('civic-data').textContent); } catch (e) {}
+let C = normCivic(CIVIC_RAW);
+const PARTY = {R: 'Republican', D: 'Democrat', I: 'Independent', N: 'Nonpartisan seat'};
+const LOC = Object.assign({state: 'TN', stateName: 'Tennessee', county: 'Hamilton', countyName: 'Hamilton County', city: 'Chattanooga', cityName: 'City of Chattanooga',
+  office: 'Hamilton County Election Commission', officeUrl: 'https://elect.hamiltontn.gov/', officePhone: '', example: '1000 Lindsay St, Chattanooga, TN 37402',
+  credits: 'official state and county election offices', partyNote: ''}, C.locale);
+const LEVELS = [['city', LOC.cityName], ['county', LOC.countyName], ['school', 'School board'], ['state', 'State of ' + LOC.stateName], ['federal', 'Federal']];
+/* When someone at the data source last checked the data (Settings: "Data last checked"), or when it was gathered. */
+const checkedOn = () => { const d = isYmd((C.facts || {}).checked) ? C.facts.checked : C.asOf; return d ? fx('UTC', {month: 'long', day: 'numeric', year: 'numeric'}).format(pd(d)) : ''; };
+/* Officeholders come and go on set dates: someone elected shows as incoming until their start date, and drops off after their end date. */
+const isCurrent = x => (!x.from || x.from <= today()) && (!x.until || x.until > today());
+const isIncoming = x => !!x.from && x.from > today();
+const shown = x => isCurrent(x) || isIncoming(x);
+/* "Seats" on a ballot, written like "school-board 1,2,4,7; state-senate even; us-senate class 1". */
+function parseSeats(str) {
+  return String(str || '').split(/;|\n/).map(t => t.trim().toLowerCase()).filter(Boolean).map(t => {
+    const m = t.match(/^([a-z-]+)\s*(.*)$/) || [t, t, ''];
+    const rest = m[2].trim(), cls = (rest.match(/class\s*(\d)/) || [])[1] || '';
+    return {key: m[1], parity: /\beven\b/.test(rest) ? 'even' : /\bodd\b/.test(rest) ? 'odd' : '', cls, nums: !cls && /\d/.test(rest) ? nums(rest) : null};
+  });
+}
+function seatHas(seat, district) {
+  const d = String(district || '').toLowerCase();
+  if (seat.cls) return d.replace(/\D/g, '') === seat.cls;
+  if (seat.parity) return /^\d+$/.test(d) && (+d % 2 === 0) === (seat.parity === 'even');
+  if (seat.nums) return seat.nums.has(String(+d.replace(/\D/g, '') || ''));
+  return true;
+}
+const SEATS_CACHE = new Map();
+const seatsOf = e => { if (!SEATS_CACHE.has(e.seats)) SEATS_CACHE.set(e.seats, parseSeats(e.seats)); return SEATS_CACHE.get(e.seats); };
+/* The next one or two elections that put this official's seat on the ballot. */
+const nextElections = x => C.elections.filter(e => e.date >= today() && seatsOf(e).some(s => s.key === x.office && seatHas(s, x.district))).slice(0, 2);
+/* With two matches, the first is the primary and the second the general; a lone match is named by its kind. */
+const kindWord = (e, i, n) => e.kind === 'city' ? 'city election' : n > 1 ? (i ? 'general' : 'primary') : e.kind === 'primary' ? 'primary' : e.kind === 'special' ? 'special election' : 'general';
+function nextText(x, short) {
+  if (x.until && !isIncoming(x)) return short ? '' : 'Leaving office ' + fDateLong(x.until) + ', ' + x.until.slice(0, 4) + '.';
+  const L = nextElections(x);
+  if (!L.length) return short ? '' : 'Not scheduled yet. New dates show up here once they\u2019re added.';
+  return L.map((e, i) => (short ? fShort(e.date) + ', ' + e.date.slice(0, 4) : fDate(e.date) + ', ' + e.date.slice(0, 4)) + ' (' + kindWord(e, i, L.length) + ')').join(short ? ' \u00b7 ' : '; then ');
+}
+function cleanMy(m) {
+  if (!m || typeof m !== 'object') return null;
+  const s = (v, n) => typeof v === 'string' ? v.slice(0, n || 12) : '';
+  const out = {county: s(m.county, 40), state: s(m.state, 4), place: s(m.place, 60), cc: s(m.cc), comm: s(m.comm), hd: s(m.hd), sd: s(m.sd), cd: s(m.cd), label: s(m.label, 140), via: s(m.via), part: !!m.part, at: +m.at || 0};
+  return out.county || out.place || out.comm || out.hd || out.sd ? out : null;
+}
+let MY = cleanMy(get(LS, 'hub.my', null));
+const saveMy = m => { MY = cleanMy(m); put(LS, 'hub.my', MY); };
+const inCity = () => !!MY && MY.place === LOC.city;
+const inCounty = () => !!MY && MY.county === LOC.county;
+const dLabel = x => !x.district ? '' : /^class/i.test(x.district) ? x.district : 'District ' + x.district;
+const offOf = x => C.offices[x.office] || {label: x.office, level: 'other', seat: '', term: 0, role: '', who: ''};
+function mineOff(x) {
+  if (!MY || !isCurrent(x) && !isIncoming(x)) return false;
+  const seat = offOf(x).seat;
+  if (seat === 'state') return !MY.state || MY.state === LOC.state;
+  if (seat === 'county') return inCounty();
+  if (seat === 'city') return inCity();
+  if (seat === 'cc') return inCity() && MY.cc === x.district;
+  if (seat === 'comm') return inCounty() && MY.comm === x.district;
+  if (seat === 'hd') return MY.hd === x.district;
+  if (seat === 'sd') return MY.sd === x.district;
+  if (seat === 'cd') return MY.cd === x.district;
+  return false;
+}
+function nums(t) {
+  const out = new Set();
+  for (const m of String(t).matchAll(/(\d+)\s*(?:-|\u2013|to|through)\s*(\d+)|(\d+)/g)) {
+    if (m[3]) out.add(String(+m[3]));
+    else for (let n = +m[1]; n <= +m[2] && n - m[1] < 60; n++) out.add(String(n));
+  }
+  return out;
+}
+/* Whether an election is on this person's ballot: true, false, or null when their districts aren't known well enough. */
+function onBallot(e) {
+  if (!MY) return null;
+  if (MY.state && MY.state !== LOC.state) return false;
+  const seats = seatsOf(e);
+  if (!seats.length) return whoOnBallot(e.who);
+  let unknown = false;
+  for (const s of seats) {
+    const seat = (C.offices[s.key] || {seat: 'state'}).seat;
+    const mine = seat === 'cc' ? (inCity() ? MY.cc : 'x') : seat === 'comm' ? (inCounty() ? MY.comm : 'x') : seat === 'hd' ? MY.hd : seat === 'sd' ? MY.sd : seat === 'cd' ? MY.cd : null;
+    if (seat === 'state') return true;
+    if (seat === 'county') { if (inCounty()) return true; continue; }
+    if (seat === 'city') { if (inCity()) return true; if (!MY.place) unknown = true; continue; }
+    if (mine === 'x') continue;
+    if (!s.nums && !s.parity && !s.cls) { if (seat === 'cc' && !MY.place) { unknown = true; continue; } return true; }
+    if (!mine) { unknown = true; continue; }
+    if (seatHas(s, mine)) return true;
+  }
+  return unknown ? null : false;
+}
+function whoOnBallot(who) {
+  const parts = String(who || '').toLowerCase().split(/;|\n/).map(x => x.trim()).filter(Boolean);
+  if (!parts.length) return null;
+  let unknown = false;
+  for (const t of parts) {
+    if (/statewide|all tennessee/.test(t)) return true;
+    if (/council/.test(t)) { if (!inCity()) continue; if (!MY.cc) { unknown = true; continue; } if (nums(t).has(MY.cc)) return true; continue; }
+    if (/commission|school board/.test(t)) { if (!inCounty()) continue; if (!MY.comm) { unknown = true; continue; } if (nums(t).has(MY.comm)) return true; continue; }
+    if (/senate/.test(t)) { if (!MY.sd) { unknown = true; continue; } if (nums(t).has(MY.sd)) return true; continue; }
+    if (/house/.test(t)) { if (!MY.hd) { unknown = true; continue; } if (nums(t).has(MY.hd)) return true; continue; }
+    if (/county/.test(t)) { if (inCounty()) return true; continue; }
+    if (t.includes(LOC.city.toLowerCase())) { if (inCity()) return true; if (!MY.place) unknown = true; continue; }
+    if (MY.place && MY.place !== 'unincorporated' && t.includes(MY.place.toLowerCase())) return true;
+    if (!MY.place) unknown = true;
+  }
+  return unknown ? null : false;
+}
+function myLines() {
+  if (!MY) return [];
+  const L = [];
+  if (MY.place === LOC.city) L.push(['City', LOC.city + (MY.cc ? ', Council District ' + MY.cc : '')]);
+  else if (MY.place === 'unincorporated') L.push(['City', 'Not inside a city']);
+  else if (MY.place) L.push(['Town', MY.place]);
+  if (MY.county) L.push(['County', MY.county + ' County']);
+  if (MY.comm) L.push(['County Commission and school board', 'District ' + MY.comm]);
+  if (MY.hd) L.push(['State House', 'District ' + MY.hd]);
+  if (MY.sd) L.push(['State Senate', 'District ' + MY.sd]);
+  if (MY.cd) L.push(['U.S. House', 'District ' + MY.cd]);
+  return L;
+}
+const myLabel = () => !MY ? '' : MY.via === 'address' ? prettyAddr(MY.label) : MY.via === 'zip' ? 'zip code ' + MY.label : 'the districts you chose';
+
+/* ---------- address and zip lookup ---------- */
+const LK = Object.assign({census: 'https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress',
+  cityCouncil: 'https://pwgis.chattanooga.gov/arcgis/rest/services/AdminBoundaries/COUNCILMAP/MapServer/0', cityField: 'CITYDST', mcd: true,
+  gis: 'https://mapsdev.hamiltontn.gov/hcwa03/rest/services/Live_HamCo/MapServer', commission: 16, council: 15}, (window.HUB_CONFIG || {}).lookup || {});
+const PREVIEW = !!(window.HUB_CONFIG || {}).preview;
+/* The one-file test copy: everything in one page, no install or offline worker. */
+const SINGLE = !!(window.HUB_CONFIG || {}).single;
+let jsonpN = 0;
+function jsonp(url, ms) {
+  return new Promise((res, rej) => {
+    const cb = '__hubLookup' + (++jsonpN) + Date.now().toString(36), s = document.createElement('script');
+    let t = 0;
+    const done = (err, v) => { clearTimeout(t); try { delete window[cb]; } catch (e) { window[cb] = undefined; } s.remove(); if (err) rej(err); else res(v); };
+    t = setTimeout(() => done(new Error('timeout')), ms);
+    window[cb] = v => done(null, v);
+    s.onerror = () => done(new Error('unreachable'));
+    s.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cb;
+    document.head.appendChild(s);
+  });
+}
+/* Point-in-district checks on ArcGIS map services, by JSONP, so they work from any web address. */
+async function gisQuery(url, x, y, max, field, ms) {
+  const r = await jsonp(url + '/query?' + new URLSearchParams({geometry: x + ',' + y, geometryType: 'esriGeometryPoint', inSR: '4326', spatialRel: 'esriSpatialRelIntersects', outFields: field || '*', returnGeometry: 'false', f: 'json'}), ms || 12000);
+  const a = r && Array.isArray(r.features) && r.features[0] && r.features[0].attributes;
+  if (!a) return '';
+  const keys = Object.keys(a), order = (field && field !== '*' ? [field] : []).concat(keys.filter(k => /dist/i.test(k)), keys.filter(k => /^(name|label|number|num|council)$/i.test(k)));
+  for (const k of order) { const n = String(a[k] == null ? '' : a[k]).match(/\d+/); if (n && +n[0] >= 1 && +n[0] <= max) return String(+n[0]); }
+  return '';
+}
+const gisDistrict = (layer, x, y, max) => gisQuery(LK.gis + '/' + layer, x, y, max, '*', 12000);
+/* City Council district: the city's own map first, then the county's copy if the city's doesn't answer. */
+async function councilDistrict(x, y) {
+  const max = C.districts.cc;
+  if (LK.cityCouncil) { try { const d = await gisQuery(LK.cityCouncil, x, y, max, LK.cityField || '*', 10000); if (d) return d; } catch (e) {} }
+  if (LK.gis && LK.council != null && LK.council !== '') { try { return await gisDistrict(LK.council, x, y, max); } catch (e) {} }
+  return '';
+}
+async function lookupAddress(q) {
+  const r = await jsonp(LK.census + '?' + new URLSearchParams({address: q, benchmark: 'Public_AR_Current', vintage: 'Current_Current', layers: 'all', format: 'jsonp'}), 20000);
+  const m = r && r.result && Array.isArray(r.result.addressMatches) ? r.result.addressMatches[0] : null;
+  if (!m) return null;
+  const g = m.geographies || {};
+  const layer = re => { for (const k of Object.keys(g)) if (re.test(k) && Array.isArray(g[k]) && g[k][0]) return g[k][0]; return null; };
+  const num = f => { if (!f) return ''; const b = String(f.BASENAME || '').match(/\d+/) || String(f.NAME || '').match(/\d+/); return b ? String(+b[0]) : ''; };
+  const county = layer(/^counties$/i), place = layer(/incorporated places/i), st = layer(/^states$/i);
+  const out = {county: county ? String(county.BASENAME || county.NAME || '').replace(/\s+county$/i, '') : '',
+    state: String((m.addressComponents || {}).state || (st && st.STUSAB) || '').toUpperCase(),
+    place: place ? String(place.BASENAME || place.NAME || '').replace(/\s+(city|town)$/i, '') : 'unincorporated',
+    sd: num(layer(/legislative districts\s*-\s*upper/i)), hd: num(layer(/legislative districts\s*-\s*lower/i)), cd: num(layer(/congressional districts/i)),
+    cc: '', comm: '', label: m.matchedAddress || q, via: 'address', at: Date.now(), local: 'skip'};
+  const x = m.coordinates ? +m.coordinates.x : NaN, y = m.coordinates ? +m.coordinates.y : NaN;
+  if (out.county === LOC.county) {
+    /* In Hamilton County the Census Bureau's county subdivisions, "District 1" to "District 11", are the County Commission
+       districts, which the school board shares. Checked against the Election Commission's precinct list in December 2026. */
+    const sub = LK.mcd ? layer(/^county subdivisions$/i) : null, subN = sub && /^district\s+\d+$/i.test(String(sub.NAME || '').trim()) ? num(sub) : '';
+    if (subN && +subN >= 1 && +subN <= C.districts.comm) out.comm = subN;
+    if (isFinite(x) && isFinite(y)) {
+      const [comm, cc] = await Promise.all([out.comm ? Promise.resolve(out.comm) : gisDistrict(LK.commission, x, y, C.districts.comm).catch(() => ''), out.place === LOC.city ? councilDistrict(x, y) : Promise.resolve('')]);
+      out.comm = comm; out.cc = cc;
+    }
+    out.local = out.comm && (out.cc || out.place !== LOC.city) ? 'ok' : out.comm ? 'nocouncil' : 'missing';
+  }
+  return out;
+}
+function zipLookup(z) {
+  if (C.zips.whole.includes(z)) return {county: LOC.county, state: LOC.state, place: '', label: z, via: 'zip', at: Date.now()};
+  if (C.zips.part.includes(z)) return {county: LOC.county, state: LOC.state, place: '', label: z, via: 'zip', part: true, at: Date.now()};
+  return null;
+}
+let LOOK = {busy: false, msg: '', bad: false, pick: false};
+async function runLookup(q) {
+  q = tv(q);
+  if (!q) { LOOK = {busy: false, msg: 'Type your street address, or a 5-digit zip code.', bad: true, pick: LOOK.pick}; return render(); }
+  if (/^\d{5}(-\d{4})?$/.test(q)) {
+    const z = zipLookup(q.slice(0, 5));
+    if (!z) { LOOK = {busy: false, msg: `That zip code isn\u2019t in ${LOC.countyName}. This app covers ${LOC.countyName}, ${LOC.stateName}.`, bad: true, pick: false}; return render(); }
+    saveMy(z);
+    LOOK = {busy: false, msg: z.part ? `That zip code is partly in ${LOC.countyName}. Add your street address to be sure.` : `Showing everything for ${LOC.countyName} voters. Add your street address to see your exact districts.`, bad: false, pick: false};
+    return render();
+  }
+  if (PREVIEW) { LOOK = {busy: false, msg: 'Address lookup works in the online version of the app. In this preview, choose your districts instead.', bad: true, pick: true}; return render(); }
+  LOOK = {busy: true, msg: '', bad: false, pick: false};
+  render();
+  try {
+    const r = await lookupAddress(q);
+    if (!r) LOOK = {busy: false, msg: `We couldn\u2019t find that address. Add the city and zip, like \u201c${LOC.example}\u201d.`, bad: true, pick: false};
+    else if (r.state && r.state !== LOC.state) LOOK = {busy: false, msg: `That address isn\u2019t in ${LOC.stateName}. This app covers ${LOC.countyName}, ${LOC.stateName}.`, bad: true, pick: false};
+    else {
+      saveMy(r);
+      if (r.county && r.county !== LOC.county) LOOK = {busy: false, msg: `That address is in ${r.county} County. Local offices here are for ${LOC.countyName}, so only the state ones apply to you.`, bad: true, pick: false};
+      else if (r.local === 'missing') LOOK = {busy: false, msg: 'We found your state districts but couldn\u2019t reach the county map for your local ones. Pick them below.', bad: true, pick: true};
+      else if (r.local === 'nocouncil') LOOK = {busy: false, msg: 'We found your districts, but the city\u2019s map didn\u2019t answer for your City Council district. Pick it below, or try again later.', bad: true, pick: true};
+      else LOOK = {busy: false, msg: 'Found your districts. They\u2019re saved on this phone only.', bad: false, pick: false};
+    }
+  } catch (e) {
+    LOOK = {busy: false, msg: navigator.onLine === false ? 'You\u2019re offline, so the address lookup can\u2019t run. Choose your districts below, or try again when you\u2019re back online.' : 'Couldn\u2019t reach the address lookup. Downloaded copies and previews of the app can\u2019t reach it even when you\u2019re online; the online version can. Choose your districts below for now.', bad: true, pick: true};
+  }
+  render();
+}
+
+/* ---------- elections ---------- */
+function keyDates(e) {
+  const L = [];
+  if (e.register) L.push({k: 'register', label: 'Last day to register', d: e.register});
+  if (e.early) L.push({k: 'early', label: 'Early voting', d: e.early, d2: e.earlyEnd});
+  if (e.absentee) L.push({k: 'absentee', label: 'Last day to ask for a mail ballot', d: e.absentee});
+  L.push({k: 'day', label: 'Election Day', d: e.date});
+  return L.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+}
+const ballotPill = e => { const b = onBallot(e); return b === true ? '<span class="pill going">On your ballot</span>' : b === false ? '<span class="pill">Not in your area</span>' : ''; };
+const statusPill = e => e.status === 'law' ? '<span class="pill rep">Date set by state law</span>' : '<span class="pill">Date posted</span>';
+const gcalDay = (title, d, d2, details) => 'https://calendar.google.com/calendar/render?' + new URLSearchParams({action: 'TEMPLATE', text: title, dates: d.replace(/-/g, '') + '/' + addDays(d2 || d, 1).replace(/-/g, ''), details: details || ''});
+const upcomingElections = () => C.elections.filter(e => e.date >= today());
+const pastElections = () => C.elections.filter(e => e.date < today()).reverse();
+
+/* ---------- views: Vote ---------- */
+function myBlock() {
+  const L = myLines();
+  let h = '<section class="sec mybox" aria-label="Your districts">';
+  if (MY) {
+    h += `<h3>Your districts</h3><p class="muted">From ${esc(myLabel())}.</p><dl class="myd">${L.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+    if (MY.via === 'zip') h += '<p class="muted">A zip code can cross district lines, so district races aren\u2019t filtered yet.</p>';
+  } else h += '<h3>Find your districts</h3><p class="muted">See what\u2019s on your ballot and who represents you. Enter your address, or a zip code for a quick look.</p>';
+  h += `<form class="look" id="lookf" autocomplete="on"><label class="fld" for="addr">${MY ? 'Look up another address' : 'Street address or zip code'}<input id="addr" name="addr" type="text" inputmode="text" autocomplete="street-address" placeholder="${esc(LOC.example)}" value="${esc(S.addr || '')}"></label>`;
+  h += `<div class="btns"><button class="btn pri" type="submit"${LOOK.busy ? ' disabled' : ''}>${LOOK.busy ? 'Looking up\u2026' : ICON.search + 'Find my districts'}</button><button class="btn ghost" type="button" data-act="pickmy" aria-expanded="${!!(LOOK.pick || S.pick)}">Choose them myself</button>${MY ? '<button class="btn ghost" type="button" data-act="clearmy">Forget my districts</button>' : ''}</div></form>`;
+  if (LOOK.msg) h += `<p class="${LOOK.bad ? 'chg' : 'note'}" role="status">${esc(LOOK.msg)}</p>` + (LOOK.bad ? siteBtn() : '');
+  if (LOOK.pick || S.pick) h += pickForm();
+  h += '<p class="note">Your address goes to the U.S. Census Bureau\u2019s address finder, and the map point it finds goes to the city\u2019s or county\u2019s map, to work out your districts. The result stays on this phone.</p>';
+  return h + '</section>';
+}
+function pickForm() {
+  const m = MY || {}, opt = (v, cur, label) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(label || v)}</option>`;
+  const range = n => Array.from({length: n}, (_, i) => String(i + 1));
+  const place = m.place === LOC.city ? LOC.city : m.place === 'unincorporated' ? 'unincorporated' : m.place ? 'town' : '';
+  let h = '<div class="pick" id="pickf"><h3>Choose your districts</h3>';
+  h += `<label class="fld" for="my-place">Do you live in the ${esc(LOC.cityName)}?<select id="my-place">${opt('', place, 'Not sure')}${opt(LOC.city, place, 'Yes, in ' + LOC.city)}${opt('town', place, 'No, in another town')}${opt('unincorporated', place, 'No, not inside a city')}</select></label>`;
+  h += `<label class="fld" for="my-cc">City Council district<select id="my-cc">${opt('', m.cc, 'Not sure')}${range(C.districts.cc).map(d => opt(d, m.cc, 'District ' + d)).join('')}</select><small>Only if you live in ${esc(LOC.city)}.</small></label>`;
+  h += `<label class="fld" for="my-comm">County Commission and school board district<select id="my-comm">${opt('', m.comm, 'Not sure')}${range(C.districts.comm).map(d => opt(d, m.comm, 'District ' + d)).join('')}</select></label>`;
+  h += `<label class="fld" for="my-hd">State House district<select id="my-hd">${opt('', m.hd, 'Not sure')}${C.districts.hd.map(d => opt(d, m.hd, 'District ' + d)).join('')}</select></label>`;
+  h += `<label class="fld" for="my-sd">State Senate district<select id="my-sd">${opt('', m.sd, 'Not sure')}${C.districts.sd.map(d => opt(d, m.sd, 'District ' + d)).join('')}</select></label>`;
+  h += `<div class="btns"><button class="btn pri" type="button" data-act="savemy">Save my districts</button></div>`;
+  const maps = C.links.filter(l => /map|lookup|precinct/i.test(l.label));
+  if (maps.length) h += '<p class="muted mt">Not sure? These official maps show the lines:</p>' + maps.map(l => `<a class="lrow" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}<span>${esc(host(l.url))}</span></a>`).join('');
+  return h + '</div>';
+}
+function seatRows() {
+  if (!MY) return '';
+  const mine = C.officials.filter(x => isCurrent(x) && mineOff(x));
+  if (!mine.length) return '';
+  const rows = LEVELS.map(([lv, name]) => {
+    const list = mine.filter(x => offOf(x).level === lv);
+    if (!list.length) return '';
+    return `<h4 class="lvl">${esc(name)}</h4>` + list.map(x => { const nx = nextText(x, true); return `<button class="seat" data-act="off" data-id="${esc(x.id)}"><span><b>${esc(offOf(x).label)}${x.district ? ' ' + esc(dLabel(x)) : ''}</b><small>${esc(x.name)}${x.party ? ' \u00b7 ' + esc(PARTY[x.party]) : ''}</small>${nx ? `<small>Next election: ${esc(nx.split(' \u00b7 ')[0])}</small>` : ''}</span>${ICON.right}</button>`; }).join('');
+  }).join('');
+  return `<section class="sec"><h3>What you vote for</h3><p class="muted">The seats on your ballot, who holds each one now, and when it\u2019s next up for election. Tap one for details.</p>${rows}</section>`;
+}
+function elecRow(e) {
+  const b = ballotPill(e);
+  return `<tr data-act="elec" data-id="${esc(e.id)}" tabindex="0"><td><b>${esc(fDate(e.date))}, ${esc(e.date.slice(0, 4))}</b></td><td>${esc(e.name)}${b ? '<br>' + b : ''}</td><td>${esc(e.ballot)}</td></tr>`;
+}
+function elecCard(e) {
+  return `<article class="elec past"><div class="eh"><span class="edate"><b>${esc(fShort(e.date))}</b><small>${esc(e.date.slice(0, 4))}</small></span><div><h4>${esc(e.name)}</h4></div></div>${e.ballot ? `<p>${esc(e.ballot)}</p>` : ''}${e.results || e.src ? `<div class="srcs">${e.results ? `<a class="srcl" href="${esc(e.results)}" target="_blank" rel="noopener">${ICON.link}Results</a>` : ''}${e.src && e.src !== e.results ? `<a class="srcl" href="${esc(e.src)}" target="_blank" rel="noopener">${ICON.link}Source: ${esc(host(e.src))}</a>` : ''}</div>` : ''}</article>`;
+}
+function nextUpCard(e) {
+  const d = rel(e.date);
+  return `<button class="nextel" data-act="elec" data-id="${esc(e.id)}"><span class="kick">Next election${d ? ' \u00b7 ' + esc(d) : ''}</span><b class="big">${esc(fDateLong(e.date))}, ${esc(e.date.slice(0, 4))}</b><span>${esc(e.name)}</span><span class="badges">${ballotPill(e)}${statusPill(e)}</span><span class="muted">${esc(e.ballot)}</span><span class="lnk">${C.candidates.some(c => c.election === e.id) ? 'Who\u2019s running, reminders and details' : 'Reminders and details'}${ICON.right}</span></button>`;
+}
+function vVote() {
+  const next = upcomingElections(), past = pastElections();
+  let h = '<div class="hd"><h2>Your vote</h2></div>';
+  if (next.length) h += nextUpCard(next[0]);
+  h += myBlock();
+  if (next.length) {
+    const last = next[next.length - 1].date.slice(0, 4);
+    h += `<section class="sec"><h3>Regular elections through ${esc(last)}</h3><div class="scroll"><table class="etable"><thead><tr><th>Date</th><th>Election</th><th>On the ballot for ${esc(D.hub.place || 'local')} voters</th></tr></thead><tbody>${next.map(elecRow).join('')}</tbody></table></div>`;
+    h += `<p class="note">Tap an election for reminders${C.candidates.length ? ' and who\u2019s running' : ''}. Dates marked \u201cset by state law\u201d follow ${esc(LOC.stateName)}\u2019s fixed schedule; the Election Commission posts registration and early-voting deadlines closer to each one.</p></section>`;
+  } else h += `<section class="sec"><h3>Upcoming elections</h3><div class="empty"><h3>No new election dates yet</h3><p class="muted">They\u2019ll show up here with reminders as soon as they\u2019re added.</p><a class="btn" href="https://elect.hamiltontn.gov/" target="_blank" rel="noopener">${ICON.link}Election Commission</a></div></section>`;
+  h += seatRows();
+  h += pollCard();
+  h += `<section class="sec"><h3>Voting rules in ${esc(LOC.stateName)}</h3>` + C.rules.map(r => `<details><summary>${esc(r.t)}</summary><p>${esc(r.b)}</p>${r.u ? `<p class="srcs"><a class="srcl" href="${esc(r.u)}" target="_blank" rel="noopener">${ICON.link}Source: ${esc(host(r.u))}</a></p>` : ''}</details>`).join('') + '</section>';
+  if (past.length) h += `<section class="sec"><details class="pastbox"><summary>Past elections (${past.length})</summary>${past.map(elecCard).join('')}</details></section>`;
+  if (C.links.length) h += '<section class="sec"><h3>Official links</h3>' + C.links.map(l => `<a class="lrow" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}<span>${esc(host(l.url))}</span></a>`).join('') + '</section>';
+  return h + civicFoot();
+}
+function civicFoot() {
+  const ck = checkedOn();
+  return `<p class="note">Election rules and dates come from ${esc(LOC.credits)}. Always confirm with the official source.</p>${ck ? `<p class="checked">${ICON.check}Data last checked ${esc(ck)}</p>` : ''}`;
+}
+function pollCard() {
+  const p = C.pollwork;
+  if (!p || !p.url) return '';
+  return `<section class="sec pollw"><h3>${esc(p.title)}</h3>${p.text ? `<p>${esc(p.text)}</p>` : ''}<div class="btns"><a class="btn acc" href="${esc(p.url)}" target="_blank" rel="noopener">${ICON.check}Sign up to work the polls</a></div></section>`;
+}
+/* Who's running: candidates for one election, grouped by seat, with the voter's own races first. */
+function candList(e) {
+  const list = C.candidates.filter(c => c.election === e.id);
+  if (!list.length) return '';
+  const seats = new Map();
+  for (const c of list) { const k = c.office + '|' + c.district; if (!seats.has(k)) seats.set(k, []); seats.get(k).push(c); }
+  const mine = k => { const [office, district] = k.split('|'); return mineOff({office, district, from: '', until: ''}); };
+  const rows = [...seats].sort((a, b) => (mine(b[0]) - mine(a[0])) || (a[0] < b[0] ? -1 : 1)).map(([k, cs]) => {
+    const [office, district] = k.split('|'), of = C.offices[office] || {label: office};
+    return `<div class="crace"><p class="ttl">${esc(of.label)}${district ? ', ' + esc(dLabel({district})) : ''}${mine(k) ? ' <span class="pill going">On your ballot</span>' : ''}</p>${cs.map(c => `<p class="cand"><span class="pty p${esc(c.party || 'X')}" aria-hidden="true">${esc(c.party === 'N' ? 'NP' : c.party || '\u2013')}</span><span><b>${esc(c.name)}</b><small>${esc((c.party ? PARTY[c.party] : of.noParty ? 'Nonpartisan race' : 'Party not listed') + (c.incumbent ? ' \u00b7 incumbent' : ''))}</small>${c.web ? `<a class="lnk" href="${esc(c.web)}" target="_blank" rel="noopener">Website</a>` : ''}</span></p>`).join('')}</div>`;
+  }).join('');
+  return rows;
+}
+
+/* ---------- views: Officials ---------- */
+function offCard(x) {
+  const of = offOf(x), m = mineOff(x), nl = nextLine(x);
+  return `<button class="ocard" data-act="off" data-id="${esc(x.id)}"><span class="pty p${esc(x.party || 'X')}" aria-hidden="true">${esc(x.party === 'N' ? 'NP' : x.party || '\u2013')}</span><span class="ob"><b>${esc(x.name)}</b><span>${esc(of.label)}${x.district ? ', ' + esc(dLabel(x)) : ''}${x.title ? ' \u00b7 ' + esc(x.title) : ''}</span><small>${esc(of.noParty ? (of.chosen || '').split(/[,;]/)[0] : x.party ? PARTY[x.party] : 'Party not listed')}${x.area ? ' \u00b7 ' + esc(x.area) : ''}</small>${nl ? `<small>${esc(nl[0])}: ${esc(nl[1])}</small>` : ''}<span class="badges">${isIncoming(x) ? `<span class="pill first">Takes office ${esc(fShort(x.from))}</span>` : ''}${x.until && isCurrent(x) ? `<span class="pill">Leaves ${esc(fShort(x.until))}</span>` : ''}${m ? '<span class="pill going">Yours</span>' : ''}</span></span></button>`;
+}
+function vOfficials() {
+  const f = S.of === 'mine' && !MY ? 'all' : S.of || (MY ? 'mine' : 'all'), q = tv(S.oq).toLowerCase();
+  let h = '<div class="hd"><h2>Who represents you</h2></div>';
+  h += MY ? `<p class="muted">Using ${esc(myLabel())}. <a href="#vote">Change</a></p>` : `<p class="note">Add your address on the <a href="#vote">Vote</a> tab to see just your officials.</p>`;
+  const fl = (MY ? [['mine', 'Yours']] : []).concat([['all', 'Everyone']], LEVELS.map(l => [l[0], l[1].replace('City of ', '').replace('State of ', '')]));
+  h += `<div class="chips" role="group" aria-label="Show">${fl.map(([k, l]) => `<button class="chip" data-act="ofil" data-id="${k}" aria-pressed="${f === k}">${esc(l)}</button>`).join('')}</div>`;
+  h += `<label class="search">${ICON.search}<input id="oq" type="search" placeholder="Search names, offices or areas" autocomplete="off" value="${esc(S.oq || '')}" aria-label="Search officials"></label>`;
+  const ck = checkedOn();
+  return h + `<div id="olist">${offList(f, q)}</div>` + `<p class="note">Party is shown for partisan offices.${LOC.partyNote ? ' ' + esc(LOC.partyNote) : ''} Some state offices are filled by the legislature or the courts instead of by voters. Each person\u2019s next election comes from the elections on the Vote tab. <a href="#learn">How it all fits together</a>.</p>${ck ? `<p class="checked">${ICON.check}Data last checked ${esc(ck)}</p>` : ''}`;
+}
+function offList(f, q) {
+  const list = C.officials.filter(x => shown(x) && (f === 'mine' ? mineOff(x) : f === 'all' || offOf(x).level === f) && (!q || [x.name, offOf(x).label, x.area, x.title, dLabel(x), PARTY[x.party] || ''].join(' ').toLowerCase().includes(q)));
+  if (!list.length) return `<div class="empty"><h3>No one matches</h3><p class="muted">${f === 'mine' ? 'Add your districts on the Vote tab, or show everyone.' : 'Try another search.'}</p></div>`;
+  const fold = f === 'all' && !q;
+  return (fold ? '<p class="muted small">Tap a level to see its officials.</p>' : '') + LEVELS.map(([lv, name]) => {
+    const part = list.filter(x => offOf(x).level === lv);
+    if (!part.length) return '';
+    if (fold) return `<details class="olv lv-${esc(lv)}" data-lv="${esc(lv)}"${OOPEN.has(lv) ? ' open' : ''}><summary><span>${esc(name)}</span><small>${part.length} ${part.length === 1 ? 'person' : 'people'}</small></summary><div class="grid">${part.map(offCard).join('')}</div></details>`;
+    return `<h3 class="day">${esc(name)} <small>${part.length}</small></h3><div class="grid">${part.map(offCard).join('')}</div>`;
+  }).join('');
+}
+const OOPEN = new Set();
+
+/* ---------- Learn: how each level of government works ----------
+   The content comes from C.gov (one state's data), and names, party splits and dates are filled in from the live
+   officials, elections and Settings, so this page stays current without anyone editing it. */
+const MS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'June', 'July', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
+const monYear = d => MS[+d.slice(5, 7) - 1] + ' ' + d.slice(0, 4);
+const GOVL = () => (C.gov && Array.isArray(C.gov.levels) ? C.gov.levels : []);
+const LEARN_OF = {city: 'city', county: 'county', school: 'county', state: 'state', federal: 'federal'};
+const LVNAME = {city: 'city', county: 'county', state: 'state', federal: 'federal'};
+const nowHolders = k => C.officials.filter(x => x.office === k && isCurrent(x));
+function whoText(k) {
+  const of = C.offices[k] || {}, inc = C.officials.filter(x => x.office === k && isIncoming(x));
+  const nm = x => (x.title && !/chair|vice/i.test(x.title) ? x.title + ' ' : '') + x.name + (!of.noParty && x.party && x.party !== 'N' ? ' (' + x.party + ')' : '');
+  let t = nowHolders(k).map(nm).join(', ');
+  if (inc.length) t += (t ? '. ' : '') + inc.map(x => nm(x) + ' takes office ' + fDateLong(x.from) + ', ' + x.from.slice(0, 4)).join('; ');
+  return t || 'not listed';
+}
+function partyText(k) {
+  const n = {R: 0, D: 0, I: 0, o: 0};
+  nowHolders(k).forEach(x => { if (n[x.party] != null) n[x.party]++; else n.o++; });
+  return [[n.R, 'Republican'], [n.D, 'Democrat'], [n.I, 'independent'], [n.o, 'other']].filter(p => p[0]).map(([c, w]) => c + ' ' + w + (c === 1 ? '' : 's')).join(', ') || 'not listed';
+}
+const titlesText = k => nowHolders(k).filter(x => x.title).map(x => x.title + ': ' + x.name + (x.district ? ' (District ' + x.district + ')' : '')).join('. ');
+/* The next general election for a seat. A primary and the general it feeds come within months of each other, so the second one counts. */
+function nextFor(key) {
+  const groups = new Map();
+  for (const e of C.elections) if (e.date >= today()) for (const s of seatsOf(e)) if (s.key === key) {
+    const v = s.parity ? s.parity + '-numbered districts' : s.cls ? 'Class ' + s.cls + ' seat' : s.nums ? 'Districts ' + [...s.nums].sort((a, b) => a - b).join(', ') : '';
+    if (!groups.has(v)) groups.set(v, []);
+    groups.get(v).push(e);
+  }
+  const out = [...groups].map(([v, l]) => [l[1] && pd(l[1].date) - pd(l[0].date) < 270 * 864e5 ? l[1] : l[0], v]).sort((a, b) => a[0].date < b[0].date ? -1 : 1);
+  return out.map(([e, v]) => monYear(e.date) + (v && out.length > 1 ? ' (' + v + ')' : '')).join('; ');
+}
+/* Offices that voters don't fill: the next pick comes from when the current term began plus the term length. */
+function nextSel(x) {
+  const of = offOf(x);
+  if (of.nextText) return of.nextText;
+  const m = String(x.term || '').match(/([A-Za-z]{3})[a-z.]*\s+(\d{4})/), y = m ? +m[2] : +(String(x.term || '').match(/^\d{4}$/) || [0])[0];
+  if (!of.term || !y) return '';
+  const mi = m ? MS.findIndex(s => s.slice(0, 3).toLowerCase() === m[1].toLowerCase()) : -1;
+  return (mi >= 0 ? MS[mi] + ' ' : '') + (y + of.term);
+}
+function nextLine(x) {
+  if (x.until && !isIncoming(x)) return null;
+  if (offOf(x).chosen) { const n = nextSel(x); return n ? ['Next selection', n] : null; }
+  const nx = nextText(x, true);
+  return nx ? ['Next election', nx.split(' \u00b7 ')[0]] : null;
+}
+function nextElectionText() {
+  const up = upcomingElections();
+  if (!up.length) return 'no dates posted yet';
+  const e = up[0], y = +today().slice(0, 4), ey = +e.date.slice(0, 4);
+  const gap = ey - y > 1 ? ' There are no regular elections in ' + (ey - y > 2 ? (y + 1) + '\u2013' + (ey - 1) : y + 1) + '.' : '';
+  return fDateLong(e.date) + ', ' + ey + ', ' + e.name.charAt(0).toLowerCase() + e.name.slice(1) + '.' + gap;
+}
+function fill(t) {
+  return esc(String(t || '')).replace(/\{(who|party|titles|next|fact):([a-zA-Z0-9-]+)\}|\{nextelection\}/g, (m, k, a) =>
+    !k ? esc(nextElectionText()) : k === 'who' ? esc(whoText(a)) : k === 'party' ? esc(partyText(a)) : k === 'titles' ? esc(titlesText(a))
+      : k === 'next' ? esc(nextFor(a) || 'not scheduled yet') : esc((C.facts || {})[a] || 'not listed'));
+}
+const glanceName = k => { const of = C.offices[k] || {label: k}; return of.label + (of.seats > 1 ? ' (' + of.seats + ' seats)' : ''); };
+function howChosen(k) {
+  const of = C.offices[k] || {};
+  if (of.how) return of.how;
+  if (of.chosen) return of.chosen.split(/[,;]/)[0];
+  return {state: 'Statewide vote', county: 'Countywide vote', city: 'Citywide vote', cc: 'District vote', comm: 'District vote', hd: 'District vote', sd: 'District vote', cd: 'District vote'}[of.seat] || '';
+}
+const termText = k => { const of = C.offices[k] || {}; return of.term ? of.term + '-year terms' + (of.limit ? ', ' + of.limit : '') : ''; };
+function nextSelFor(k) {
+  const of = C.offices[k] || {};
+  if (of.nextText) return of.nextText;
+  if (of.chosen) { const x = nowHolders(k)[0]; return x ? nextSel(x) : ''; }
+  return nextFor(k);
+}
+const one = k => { const l = k ? nowHolders(k) : []; return l.length === 1 ? l[0] : null; };
+
+function bLayers(b) {
+  let h = '<div class="layers">';
+  for (const [lv, name, what, offs] of b.rows || []) {
+    let people;
+    if (MY) {
+      const mine = offs.flatMap(k => C.officials.filter(x => x.office === k && isCurrent(x) && mineOff(x)));
+      people = mine.length ? mine.map(x => `<button class="lp" data-act="off" data-id="${esc(x.id)}"><span><b>${esc(x.name)}</b><small>${esc(offOf(x).label)}${x.district ? ', ' + esc(dLabel(x)) : ''}</small></span>${ICON.right}</button>`).join('')
+        : lv === 'city' && !inCity() ? (MY.via === 'zip' || !MY.place ? `<p class="muted small">Add your street address on the Vote tab to see your ${esc(LOC.city)} council member, if you live in the city.</p>` : `<p class="muted small">You live outside ${esc(LOC.city)}, so your town or the county handles these.</p>`) : '';
+    } else people = `<p class="muted small">${offs.map(k => esc(glanceName(k))).join(' \u00b7 ')}</p>`;
+    h += `<div class="layer lv-${esc(lv)}"><h4>${esc(name)}</h4><p class="small">${esc(what)}</p>${people}</div>`;
+  }
+  return h + '</div>' + (MY ? `<p class="muted small">Using ${esc(myLabel())}. Tap a name for contact info.</p>` : `<div class="btns"><a class="btn" href="#vote">${ICON.search}Find the people who represent you</a></div>`);
+}
+function bGlance(b) {
+  return (b.groups || []).map(([lv, name, keys]) => `<details class="glg lv-${esc(lv)}"><summary><span>${esc(name)} <small>${keys.filter(k => C.offices[k]).length} offices</small></span></summary><div class="glist">` + keys.filter(k => C.offices[k]).map(k => {
+    const nx = nextSelFor(k), meta = [termText(k), howChosen(k)].filter(Boolean).join(' \u00b7 '), x = one(k);
+    const inner = `<b>${esc(glanceName(k))}</b>${meta ? `<span>${esc(meta)}</span>` : ''}${nx ? `<span class="gnext">Next: ${esc(nx)}</span>` : ''}`;
+    return x ? `<button class="gl-row" data-act="off" data-id="${esc(x.id)}">${inner}</button>` : `<div class="gl-row">${inner}</div>`;
+  }).join('') + '</div></details>').join('') + (b.note ? `<p class="note">${fill(b.note)}</p>` : '');
+}
+const bWho = b => `<div class="wlist">${(b.rows || []).map(([t, lv, d]) => `<div class="wrow"><div><b>${esc(t)}</b><span class="pill">${esc(lv)}</span></div><p>${fill(d)}</p></div>`).join('')}</div>`;
+const bList = b => `<ul class="llist">${(b.items || []).map(it => Array.isArray(it) ? `<li><b>${esc(it[0])}.</b> ${fill(it[1])}</li>` : `<li>${fill(it)}</li>`).join('')}</ul>`;
+const bSteps = b => `<ol class="lsteps">${(b.items || []).map(t => `<li><span>${fill(t)}</span></li>`).join('')}</ol>` + (b.after ? `<p class="after">${fill(b.after)}</p>` : '');
+const bFacts = b => `<dl class="facts">${(b.rows || []).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${fill(v)}</dd></div>`).join('')}</dl>`;
+const bTable = b => `<div class="ck">${(b.rows || []).map(r => `<div class="ckrow"><b>${esc(r[0])}</b>${r.slice(1).map((c, i) => `<span><small>${esc((b.head || [])[i + 1] || '')}</small>${fill(c)}</span>`).join('')}</div>`).join('')}</div>`;
+function bBranches(b) {
+  return `<div class="branches">${(b.items || []).map(it => {
+    const k = it.office, x = one(k), lv = k && C.offices[k] ? C.offices[k].level : '';
+    const link = !k ? '' : x ? `<button class="lnk" data-act="off" data-id="${esc(x.id)}">More about ${esc(x.name)}</button>` : lv ? `<button class="lnk" data-act="golevel" data-id="${esc(lv)}">See who holds these seats</button>` : '';
+    return `<article class="branch"><p class="kick">${esc(it.kind || '')}</p><h4>${esc(it.name)}</h4><p>${fill(it.text)}</p>${it.extra ? `<p class="who">${fill(it.extra)}</p>` : ''}${link}</article>`;
+  }).join('')}</div>`;
+}
+function bFlow(b) {
+  return `<div class="flow">${(b.rows || []).map(r => `<div class="frow"><p class="fby">${esc(r.by)}${ICON.down}</p><div class="fpicks">${(r.picks || []).map(([k, label, note]) => {
+    const x = one(k), inner = `<b>${esc(label)}</b>${note ? `<small>${esc(note)}</small>` : ''}${x ? `<small class="nm">${esc(x.name)}</small>` : ''}`;
+    return x ? `<button class="fpick" data-act="off" data-id="${esc(x.id)}">${inner}</button>` : `<span class="fpick">${inner}</span>`;
+  }).join('')}</div></div>`).join('')}</div>`;
+}
+function bRoster(b) {
+  return '<div>' + (b.offices || []).map(k => {
+    const of = C.offices[k], nx = nextFor(k);
+    return of ? nowHolders(k).map(x => `<button class="seat" data-act="off" data-id="${esc(x.id)}"><span><b>${esc(of.label)}</b><small>${esc(x.name)}${x.party && !of.noParty ? ' \u00b7 ' + esc(PARTY[x.party]) : ''}</small>${nx ? `<small>Next election: ${esc(nx)}</small>` : ''}</span>${ICON.right}</button>`).join('') : '';
+  }).join('') + '</div>';
+}
+const bGloss = b => (b.items || []).map(([t, d]) => `<details class="gl"><summary>${esc(t)}</summary><p>${fill(d)}</p></details>`).join('');
+const BLOCKS = {layers: bLayers, glance: bGlance, who: bWho, list: bList, steps: bSteps, facts: bFacts, table: bTable, branches: bBranches, flow: bFlow, roster: bRoster, glossary: bGloss};
+function srcBox(lists) {
+  const seen = new Set(), out = [];
+  for (const list of lists) for (const x of list || []) if (Array.isArray(x) && okUrl(x[1]) && !seen.has(okUrl(x[1]))) { seen.add(okUrl(x[1])); out.push(x); }
+  return out.length ? `<section class="sec lb"><h3>Sources</h3><div class="srcs">${out.map(x => `<a class="srcl" href="${esc(okUrl(x[1]))}" target="_blank" rel="noopener">${ICON.link}${esc(x[0])}</a>`).join('')}</div></section>` : '';
+}
+const blockId = (lv, i) => 'lb-' + lv + '-' + i;
+function learnBlock(b, i, lv) {
+  const f = b && BLOCKS[b.type];
+  return f ? `<section class="sec lb" id="${esc(blockId(lv, i))}" tabindex="-1">${b.title ? `<h3>${esc(b.title)}</h3>` : ''}${f(b)}</section>` : '';
+}
+function jumpMenu(cur) {
+  const L = (cur.blocks || []).map((b, i) => [b, i]).filter(([b]) => b && b.title && BLOCKS[b.type]);
+  if (L.length < 3) return '';
+  return `<nav class="jump" aria-label="On this page"><p class="kick">On this page</p><div class="jlinks">${L.map(([b, i]) => `<button class="jl" data-act="jump" data-id="${esc(blockId(cur.id, i))}">${esc(b.title)}</button>`).join('')}</div></nav>`;
+}
+
+/* ---------- Learn: quiz ---------- */
+const QUIZ = () => (C.gov && Array.isArray(C.gov.quiz) ? C.gov.quiz : []).filter(q => q && q.q && q.a && Array.isArray(q.wrong) && q.wrong.length);
+let QZ = {i: 0, pick: -1, score: 0, round: 0};
+/* Answer order is shuffled the same way every time a question is drawn, and differently each round. */
+function qzOpts(q, i) {
+  const o = [{t: q.a, ok: true}].concat(q.wrong.slice(0, 3).map(t => ({t, ok: false})));
+  let seed = (i + 1) * 7919 + QZ.round * 104729;
+  for (let j = o.length - 1; j > 0; j--) { seed = (seed * 1103515245 + 12345) % 2147483648; const k = seed % (j + 1); [o[j], o[k]] = [o[k], o[j]]; }
+  return o;
+}
+function vQuiz() {
+  const Q = QUIZ();
+  if (!Q.length) return '';
+  if (QZ.i >= Q.length) {
+    const n = QZ.score, all = Q.length;
+    return `<section class="sec quiz" id="quiz" tabindex="-1"><p class="kick">Quiz done</p><h3 class="qq">You got ${n} of ${all} right</h3><p>${n === all ? 'Every one. You know who chooses whom.' : n >= all * .7 ? 'Nicely done. The pages above cover the ones you missed.' : 'Most people get some of these wrong. Each level\u2019s page explains who chooses whom.'}</p><div class="btns"><button class="btn pri" data-act="qzagain">${ICON.repeat}Try again</button><button class="btn ghost" data-act="lv" data-id="${esc(GOVL()[0].id)}">Back to the start</button></div></section>`;
+  }
+  const q = Q[QZ.i], opts = qzOpts(q, QZ.i), done = QZ.pick >= 0, right = done && opts[QZ.pick] && opts[QZ.pick].ok;
+  let h = `<section class="sec quiz" id="quiz" tabindex="-1"><div class="qtop"><p class="kick">Question ${QZ.i + 1} of ${Q.length}</p><p class="kick">Score ${QZ.score}</p></div><h3 class="qq">${esc(q.q)}</h3><div class="qopts">`;
+  h += opts.map((o, j) => {
+    const cls = done ? (o.ok ? ' right' : j === QZ.pick ? ' wrong' : ' dim') : '';
+    return `<button class="qopt${cls}" data-act="qz" data-id="${j}"${done ? ' aria-disabled="true"' : ''}>${done && o.ok ? ICON.check : done && j === QZ.pick ? ICON.x : ''}<span>${esc(o.t)}</span>${done && o.ok ? '<small>Right answer</small>' : done && j === QZ.pick ? '<small>Your answer</small>' : ''}</button>`;
+  }).join('') + '</div>';
+  if (done) h += `<div class="qwhy" role="status"><p><b>${right ? 'Right.' : 'Not quite.'}</b> ${fill(q.why)}</p><div class="btns"><button class="btn pri" data-act="qznext">${QZ.i + 1 < Q.length ? 'Next question' : 'See your score'}${ICON.right}</button></div></div>`;
+  return h + '</section>';
+}
+function vLearn() {
+  const L = GOVL();
+  if (!L.length) return '<div class="empty"><h3>Nothing here yet</h3><p class="muted">This app doesn\u2019t have a guide for this state yet.</p></div>';
+  const cur = L.find(l => l.id === S.lv) || L[0], i = L.indexOf(cur), nx = L[i + 1];
+  let h = `<div class="hd"><h2>${esc(C.gov.title || 'How government works')}</h2></div>${C.gov.sub ? `<p class="muted">${esc(C.gov.sub)}</p>` : ''}`;
+  const quiz = QUIZ().length > 0, inQuiz = quiz && S.lv === 'quiz';
+  h += `<div class="chips lvchips" role="group" aria-label="Level of government">${L.map(l => `<button class="chip" data-act="lv" data-id="${esc(l.id)}" aria-pressed="${!inQuiz && l === cur}">${esc(l.tab)}</button>`).join('')}${quiz ? `<button class="chip" data-act="lv" data-id="quiz" aria-pressed="${inQuiz}">${ICON.check}Quiz</button>` : ''}</div>`;
+  if (inQuiz) return h + `<div class="lvhead lv-overview"><h3 class="big">Who chooses whom?</h3><p class="lede">${QUIZ().length} quick questions about who elects, appoints or hires each office. Tap an answer to see if you\u2019re right.</p></div>` + vQuiz();
+  h += `<div class="lvhead lv-${esc(cur.id)}"><h3 class="big">${esc(cur.title)}</h3>${cur.intro ? `<p class="lede">${fill(cur.intro)}</p>` : ''}</div>`;
+  h += jumpMenu(cur);
+  h += (cur.blocks || []).map((b, j) => learnBlock(b, j, cur.id)).join('');
+  h += '<div class="btns">' + (LVNAME[cur.id] ? `<button class="btn" data-act="golevel" data-id="${esc(cur.id)}">${ICON.gov}See the ${esc(LVNAME[cur.id])} officials</button>` : '')
+    + (nx ? `<button class="btn ghost" data-act="lv" data-id="${esc(nx.id)}">Next: ${esc(nx.tab)}${ICON.right}</button>` : quiz ? `<button class="btn ghost" data-act="lv" data-id="quiz">${ICON.check}Take the quiz</button>` : `<button class="btn ghost" data-act="lv" data-id="${esc(L[0].id)}">Back to the start</button>`) + '</div>';
+  h += srcBox((cur.blocks || []).map(b => b && b.src).concat([cur.src]));
+  const ck = checkedOn();
+  return h + `<p class="note">Names, party counts and next elections come from the Officials and Vote tabs, so they change when those do. The rules come from the state constitution, the city charter and official sources.</p>${ck ? `<p class="checked">${ICON.check}Data last checked ${esc(ck)}</p>` : ''}`;
+}
+
+/* ---------- sheets ---------- */
+const reportBtn = (kind, id, key) => `<button class="srcl" data-act="report" data-kind="${esc(kind)}" data-id="${esc(id)}"${key ? ` data-key="${esc(key)}"` : ''}>${ICON.flag}Report a mistake</button>`;
+const srcA = (u, label) => okUrl(u) ? `<a class="srcl" href="${esc(okUrl(u))}" target="_blank" rel="noopener">${ICON.link}${esc(label || 'Source: ' + host(okUrl(u)))}</a>` : '';
+const fixA = (tab, row) => { const f = fixLink(tab, row); return f ? f.replace(/^ \u00b7 /, '').replace('<a ', `<a class="srcl" `).replace('">Fix', `">${ICON.edit}Fix`) : ''; };
+function sOcc(sh) {
+  const ev = evById(sh.ev), o = ev && occAt(ev, sh.key);
+  if (!o) return '';
+  const g = grp(ev.group), d = dayIn(o.s, hubTz()), now = Date.now(), kind = TYPES[ev.type] || 'Meeting', on = going(o), live = !o.cx && o.e > now;
+  let h = `<div class="shead">${gBadge(g)}<div><p class="kick">${esc(g.name)}</p><h2 id="sh-t">${esc(ev.title)}</h2></div><button class="x" data-act="close" aria-label="Close">${ICON.x}</button></div>`;
+  h += '<div class="badges">' + (o.cx ? '<span class="pill cx">Cancelled</span>' : (o.s <= now && o.e > now ? '<span class="pill now">Happening now</span>' : '') + (on ? '<span class="pill going">You\u2019re going</span>' : '') + (ev.first ? '<span class="pill first">Good first event</span>' : '') + `<span class="pill">${esc(kind)}</span>` + (ev.sure === 'reported' ? '<span class="pill rep">Confirm time</span>' : '')) + '</div>';
+  if (o.cx) h += `<p class="chg">No ${esc(kind.toLowerCase())} on ${esc(fDateLong(o.key))}.${o.note ? ' ' + esc(o.note) : ''}</p>`;
+  else if (o.mv || o.note) h += `<p class="chg">${o.mv ? (o.date !== o.key ? 'Moved from ' + esc(fDateLong(o.key)) + '. ' : 'Different time than usual. ') : ''}${esc(o.note)}</p>`;
+  h += `<ul class="facts"><li>${ICON.clock}<span><b>${esc(fDateLong(d))}</b><br>${esc(whenText(o))}</span></li>`;
+  const pl = o.place || ev.place, mq = mapQuery(o);
+  if (pl || ev.address) h += `<li>${ICON.pin}<span>${esc(pl)}${ev.address ? `<br><span class="muted">${esc(ev.address)}</span>` : ''}${mq ? `<br><a class="lnk" href="${esc(mapUrl(mq))}" target="_blank" rel="noopener">Directions</a>` : ''}</span></li>`;
+  if (okUrl(ev.online)) h += `<li>${ICON.video}<span>Online: <a href="${esc(okUrl(ev.online))}" target="_blank" rel="noopener">join link</a></span></li>`;
+  else if (ev.online) h += `<li>${ICON.video}<span>${esc(ev.online)}</span></li>`;
+  h += `<li>${ICON.repeat}<span>${esc(rule(ev))}</span></li></ul>`;
+  h += meetLinks(ev);
+  if (ev.notes) h += `<p>${esc(ev.notes)}</p>`;
+  if (g.tip && !o.cx) h += `<div class="tip"><b>First time?</b> ${esc(g.tip)}</div>`;
+  if (live) {
+    h += `<div class="btns"><button class="btn ${on ? 'ghost on' : 'acc'}" data-act="going" ${occAttrs(o)} aria-pressed="${on}">${ICON.going}${on ? 'Going \u00b7 tap to remove' : 'I\u2019m going'}</button></div>`;
+    h += `<h3>Get a reminder</h3><p class="muted">Adds it to your phone\u2019s calendar with alerts a day before and an hour before.</p><div class="btns"><button class="btn pri" data-act="remind" ${occAttrs(o)}>${ICON.bell}Remind me</button>${ev.freq !== 'once' ? `<button class="btn" data-act="remind-all" ${occAttrs(o)}>${ICON.repeat}Remind me every time</button>` : ''}</div>`;
+    h += `<p class="muted small">Or add it to <a href="${esc(gcalUrl(o))}" target="_blank" rel="noopener">Google Calendar</a> or <a href="${esc(outlookUrl(o))}" target="_blank" rel="noopener">Outlook</a>, which use your usual alert settings.</p>`;
+    h += `<h3>Bring a friend</h3><div class="btns"><button class="btn" data-act="share" ${occAttrs(o)}>${ICON.share}Text a friend</button><button class="btn ghost" data-act="copy" ${occAttrs(o)}>${ICON.copy}Copy details</button></div>`;
+  }
+  const src = okUrl(ev.src);
+  h += `<p class="src">${ev.sure === 'official' ? 'Time from the official calendar' : ev.sure === 'reported' ? 'Time from a public listing, not an official calendar' : 'Time from the organizer'}</p><div class="srcs">${srcA(src)}${reportBtn('occ', ev.id, o.key)}</div>`;
+  return h + `<div class="foot"><a class="btn ghost" href="#group-${esc(g.id)}" data-act="close-go">About this group${ICON.right}</a></div>`;
+}
+function sOff(sh) {
+  const x = C.officials.find(y => y.id === sh.id);
+  if (!x) return '';
+  const of = offOf(x), mine = mineOff(x), tel = x.phone.replace(/[^\d+]/g, '');
+  const area = x.district ? dLabel(x) + (x.area ? ': ' + x.area : '') : of.seat === 'city' ? 'All of ' + LOC.city : of.seat === 'county' ? 'All of ' + LOC.countyName : of.seat === 'state' ? 'All of ' + LOC.stateName : x.area || '';
+  const who = String(of.who || '').replace(/\{d\}/g, x.district);
+  const fact = (k, v) => v ? `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>` : '';
+  let h = `<div class="shead"><span class="pty lg p${esc(x.party || 'X')}" aria-hidden="true">${esc(x.party === 'N' ? 'NP' : x.party || '\u2013')}</span><div><p class="kick">${esc(of.label)}${x.district ? ', ' + esc(dLabel(x)) : ''}</p><h2 id="sh-t">${esc(x.name)}</h2></div><button class="x" data-act="close" aria-label="Close">${ICON.x}</button></div>`;
+  h += '<div class="badges">' + (x.title ? `<span class="pill">${esc(x.title)}</span>` : '') + (mine ? '<span class="pill going">Represents you</span>' : '') + (of.noParty ? '' : `<span class="pill">${esc(x.party ? PARTY[x.party] : 'Party not listed')}</span>`) + '</div>';
+  if (of.role) h += `<p class="lede">${esc(of.role)}</p>`;
+  h += `<p><button class="lnk" data-act="learn" data-id="${esc(LEARN_OF[of.level] || 'overview')}">${ICON.book}How this office fits in</button></p>`;
+  h += '<dl class="myd">' + fact('Represents', area) + (of.chosen ? fact('Chosen by', of.chosen) : fact('Elected by', who)) + fact('Term', of.term ? of.term + ' years' + (x.term ? ', current term began ' + x.term : '') : '') + fact('In office since', x.since) + fact('Takes office', isIncoming(x) ? fDateLong(x.from) + ', ' + x.from.slice(0, 4) : '') + fact('Leaves office', x.until && !isIncoming(x) ? fDateLong(x.until) + ', ' + x.until.slice(0, 4) : '') + fact('Last elected', x.last) + (of.chosen ? fact('Next selection', x.until && !isIncoming(x) ? '' : nextSel(x)) : fact('Next election', nextText(x, false))) + '</dl>';
+  if (x.note) h += `<p>${esc(x.note)}</p>`;
+  if (tel || x.email || x.web) h += `<h3>Contact</h3><div class="btns">${tel ? `<a class="btn pri" href="tel:${esc(tel)}">${ICON.phone}${esc(x.phone)}</a>` : ''}${x.email ? `<a class="btn" href="mailto:${esc(x.email)}">${ICON.mail}Email</a>` : ''}${x.web ? `<a class="btn ghost" href="${esc(x.web)}" target="_blank" rel="noopener">${ICON.link}Website</a>` : ''}</div>`;
+  if (x.email) h += `<p class="muted small">${esc(x.email)}</p>`;
+  if (x.address) h += `<p class="muted">${esc(x.address)}</p>`;
+  const st = starters(x);
+  DRAFTGEN = st.map(s => s[2]);
+  if (x.email || x.web || tel) h += `<h3>Write to them</h3><p class="muted">Pick a starting point, fill in the parts in [brackets], then ${x.email ? 'open it in your email or copy it' : 'copy it into the contact form on their website'}.</p>` + meBox() + st.map(([label, subj, body], i) => `<details class="draft"><summary><span>${ICON.msg}${esc(label)}</span></summary>${x.email ? `<p class="small muted">To ${esc(x.email)} \u00b7 Subject: ${esc(subj)}</p>` : ''}<label class="fld" for="dr-${i}"><span class="sr-only">Your message</span><textarea id="dr-${i}" rows="8">${esc(body)}</textarea></label><div class="btns">${x.email ? `<button class="btn pri" data-act="mailgo" data-id="${esc(x.id)}" data-i="${i}">${ICON.mail}Open in email</button>` : ''}<button class="btn ghost" data-act="msgcopy" data-id="${esc(x.id)}" data-i="${i}">${ICON.copy}Copy</button>${!x.email && x.web ? `<a class="btn ghost" href="${esc(x.web)}" target="_blank" rel="noopener">${ICON.link}Their website</a>` : ''}</div></details>`).join('');
+  h += `<div class="srcs">${srcA(x.src)}${reportBtn('off', x.id)}${fixA('officials', x.row)}</div>`;
+  return h;
+}
+/* Your name and street address for the sign-off on messages. Saved on this phone only. */
+let ME = (v => ({name: String((v && v.name) || ''), street: String((v && v.street) || ''), set: !!(v && v.set)}))(get(LS, 'hub.me', null));
+let DRAFTGEN = [];
+const prettyAddr = s => String(s || '').toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase()).replace(/\b(Ne|Nw|Se|Sw)\b/g, m => m.toUpperCase()).replace(/,\s*([A-Za-z]{2}),?\s*(\d{5}(?:-\d{4})?)\s*$/, (m, s2, z) => ', ' + s2.toUpperCase() + ' ' + z);
+const myStreet = () => ME.set ? ME.street : MY && MY.via === 'address' ? (S.addr && !/^\d{5}(-\d{4})?$/.test(S.addr.trim()) ? S.addr.trim() : prettyAddr(MY.label)) : '';
+const meBox = () => `<div class="mebox"><p class="small muted">Your name and street address fill in the sign-off on every message below. They\u2019re saved on this phone only.</p><label class="fld" for="me-name">Your name<input id="me-name" type="text" autocomplete="name" maxlength="80" value="${esc(ME.name)}"></label><label class="fld" for="me-street">Your street address<input id="me-street" type="text" autocomplete="street-address" maxlength="140" value="${esc(myStreet())}"></label></div>`;
+/* Where the writer lives, as the message puts it: "District 4, which you represent" when the lookup shows they're in it. */
+function liveIn(x) {
+  const of = offOf(x), seat = of.seat, key = {cc: 'cc', comm: 'comm', hd: 'hd', sd: 'sd', cd: 'cd'}[seat], known = !!MY && MY.via !== 'zip';
+  const home = !known ? '' : inCity() ? LOC.city : MY.place && MY.place !== 'unincorporated' ? MY.place : LOC.countyName;
+  if (key && x.district && !/^class/i.test(x.district)) {
+    if (known && MY[key]) return MY[key] === x.district && (seat !== 'cc' || inCity()) ? dLabel(x) + ', which you represent' : home;
+    return dLabel(x);
+  }
+  if (seat === 'city') return known ? home : LOC.city;
+  if (seat === 'county') return known ? home : LOC.countyName;
+  return known ? home + ', ' + LOC.stateName : LOC.stateName;
+}
+function starters(x) {
+  const of = offOf(x), last = x.name.trim().split(/\s+/).pop(), to = of.hon ? of.hon + ' ' + last : x.name, where = liveIn(x);
+  const sign = '\n\nThank you,\n' + (ME.name.trim() || '[Your name]') + '\n' + (myStreet().trim() || '[Your street address]');
+  return [
+    ['Ask a question', 'A question from a constituent', `Dear ${to},\n\nI live in ${where}, and I have a question about [topic].\n\n[Your question]` + sign],
+    ['Share your view', 'My view on [issue]', `Dear ${to},\n\nI live in ${where}, and I\u2019m writing about [issue or bill number]. I [support / oppose] it because [your reason, in a sentence or two].` + sign],
+    ['Ask for help', 'Request for help from a constituent', `Dear ${to},\n\nI live in ${where}, and I need help with [the problem].\n\n[What happened, and what you\u2019ve tried so far]` + sign]];
+}
+function sElec(sh) {
+  const e = C.elections.find(y => y.id === sh.id);
+  if (!e) return '';
+  const t = today(), live = e.date >= t, kd = keyDates(e), posted = kd.length > 1;
+  let h = `<div class="shead"><span class="edate"><b>${esc(fShort(e.date))}</b><small>${esc(e.date.slice(0, 4))}</small></span><div><p class="kick">${esc(fDateLong(e.date))}, ${esc(e.date.slice(0, 4))}</p><h2 id="sh-t">${esc(e.name)}</h2></div><button class="x" data-act="close" aria-label="Close">${ICON.x}</button></div>`;
+  h += `<div class="badges">${live ? ballotPill(e) : ''}${statusPill(e)}</div>`;
+  if (e.ballot) h += `<h3>On the ballot</h3><p>${esc(e.ballot)}</p>`;
+  if (e.note) h += `<p>${esc(e.note)}</p>`;
+  const cands = candList(e);
+  if (cands) h += `<h3>Who\u2019s running</h3>${cands}`;
+  else if (live) h += `<h3>Who\u2019s running</h3><p class="muted">Candidates show up here after the qualifying deadline, once the Election Commission posts its list.</p>`;
+  if (posted) h += '<h3>Key dates</h3><ul class="kd">' + kd.map(k => `<li${(k.d2 || k.d) < t ? ' class="done"' : ''}><span>${esc(k.label)}</span><b>${esc(k.d2 ? fShort(k.d) + '\u2013' + fShort(k.d2) : fDate(k.d))}</b></li>`).join('') + '</ul>';
+  else if (live) h += `<h3>Deadlines</h3><p class="muted">${e.status === 'law' ? 'This date follows ' + esc(LOC.stateName) + '\u2019s fixed election schedule. ' : ''}The Election Commission posts exact deadlines closer to the election. In general, registration closes 30 days before Election Day, and early voting runs from 20 days to 5 days before.</p>`;
+  if (live) h += `<h3>Get reminders</h3><p class="muted">Adds ${posted ? 'each date' : 'Election Day'} to your phone\u2019s calendar with alerts${posted ? '' : ', plus a reminder five weeks ahead to check your registration'}.</p><div class="btns"><button class="btn pri" data-act="eremind" data-id="${esc(e.id)}">${ICON.bell}Remind me</button><a class="btn" href="${esc(gcalDay(e.name, e.date, '', e.ballot))}" target="_blank" rel="noopener">Google Calendar</a></div>`;
+  h += `<div class="srcs">${e.results ? srcA(e.results, live ? 'Details: ' + host(e.results) : 'Results: ' + host(e.results)) : ''}${e.src && e.src !== e.results ? srcA(e.src) : ''}${reportBtn('elec', e.id)}${fixA('elections', e.row)}</div>`;
+  return h;
+}
+function reportAbout(sh) {
+  if (sh.what === 'off') { const x = C.officials.find(y => y.id === sh.id); return x ? 'Official: ' + x.name + ', ' + offOf(x).label + (x.district ? ', ' + dLabel(x) : '') : ''; }
+  if (sh.what === 'elec') { const e = C.elections.find(y => y.id === sh.id); return e ? 'Election: ' + e.name + ', ' + e.date : ''; }
+  if (sh.what === 'occ') { const ev = evById(sh.id); return ev ? 'Meeting: ' + ev.title + ' (' + grp(ev.group).name + ')' + (isYmd(sh.key) ? ', ' + sh.key : '') : ''; }
+  if (sh.what === 'group') { const g = grp(sh.id); return g ? 'Group: ' + g.name : ''; }
+  if (sh.what === 'event') { const g = sh.id && grp(sh.id); return 'New event' + (g ? ' for ' + g.name : ''); }
+  if (sh.what === 'problem' || sh.what === 'idea') { const t = (TABS.find(t => t[0] === (TAB_OF[sh.id] || sh.id)) || [0, ''])[1]; return (sh.what === 'problem' ? 'Problem: ' : 'Suggestion: ') + (t ? t + ' tab' : 'the app'); }
+  return '';
+}
+const RPT = () => { const r = D.hub.report || {}; return {form: okUrl(r.form), email: okEmail(r.email)}; };
+function sReport(sh) {
+  const about = reportAbout(sh), r = RPT();
+  if (!about) return '';
+  const [kick, ask] = ({event: ['Suggest an event', 'What is it? Include the group, the day and time, the place, and a link if there is one.'],
+    problem: ['Report a problem', 'What\u2019s wrong, and where did you see it? If you know the right information, add it.'],
+    idea: ['Suggest a change', 'What would you change or add, and why?']})[sh.what] || ['Report a mistake', 'What\u2019s wrong, and what should it say?'];
+  let h = `<div class="shead"><div><p class="kick">${kick}</p><h2 id="sh-t">${esc(about.replace(/^[A-Za-z ]+: /, ''))}</h2></div><button class="x" data-act="close" aria-label="Close">${ICON.x}</button></div>`;
+  h += `<label class="fld" for="rp-text">${ask}<textarea id="rp-text" rows="5" maxlength="1500"></textarea></label>`;
+  h += `<label class="fld" for="rp-from">Your name or email <small>Optional, in case the organizers have a question.</small><input id="rp-from" type="text" autocomplete="email" maxlength="120" value="${esc(ME.name)}"></label>`;
+  h += `<div class="btns">${r.form || r.email ? `<button class="btn pri" data-act="rsend">${ICON.check}Send to the organizers</button>` : ''}<button class="btn${r.form || r.email ? ' ghost' : ' pri'}" data-act="rcopy">${ICON.copy}Copy it</button></div>`;
+  h += `<p class="muted small">${r.form ? 'Send opens a short form with your note filled in. ' : r.email ? 'Send opens an email to the organizers with your note filled in. ' : 'This copy of the app doesn\u2019t have a report inbox yet, so copy your note and send it to whoever shared the app with you. '}The people who keep this app current check each report against official sources before changing anything.</p>`;
+  return h;
+}
+function reportText() {
+  const el = $('rp-text'), fr = $('rp-from'), sh = S.sheet || {};
+  const text = el ? tv(el.value) : '', from = fr ? tv(fr.value) : '';
+  return {about: reportAbout(sh), text, from, all: reportAbout(sh) + '\n\n' + text + (from ? '\n\nFrom: ' + from : '')};
+}
+function sCopy(sh) {
+  return `<div class="shead"><h2 id="sh-t">Copy this text</h2><button class="x" data-act="close" aria-label="Close">${ICON.x}</button></div><p class="muted">This browser won\u2019t let the app copy for you. Press and hold the text, choose Select all, then Copy.</p><label class="fld" for="cp-text"><span class="sr-only">Text to copy</span><textarea id="cp-text" rows="10" readonly>${esc(sh.text || '')}</textarea></label>`;
+}
+function sInstall() {
+  return `<div class="shead"><h2 id="sh-t">Add it to your home screen</h2><button class="x" data-act="close" aria-label="Close">${ICON.x}</button></div>
+<ol class="howto"><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button. On newer iPhones it is inside the <b>\u2022\u2022\u2022</b> menu.</li><li>Choose <b>Add to Home Screen</b>, then tap <b>Add</b>.</li></ol>
+<p class="muted">It opens full screen like any other app, and the schedule still shows when you are offline.</p>`;
+}
+let lastFocus = null;
+function renderSheet() {
+  const el = $('sheet'), sh = S.sheet;
+  let h = '';
+  if (sh) { try { h = ({occ: sOcc, off: sOff, elec: sElec, install: sInstall, report: sReport, copy: sCopy})[sh.kind](sh) || ''; } catch (e) { h = ''; } }
+  if (!h) { S.sheet = null; el.hidden = true; el.innerHTML = ''; document.body.style.overflow = ''; return; }
+  el.innerHTML = `<div class="card" role="dialog" aria-modal="true" aria-labelledby="sh-t">${h}</div>`;
+  el.hidden = false;
+  document.body.style.overflow = 'hidden';
+  const x = el.querySelector('.x');
+  if (x) x.focus({preventScroll: true});
+}
+function openSheet(sh) { lastFocus = document.activeElement; S.sheet = sh; renderSheet(); put(SSn, 'hub.ui', S); }
+function closeSheet() { S.sheet = null; renderSheet(); put(SSn, 'hub.ui', S); if (lastFocus && lastFocus.isConnected) lastFocus.focus({preventScroll: true}); }
+
+/* ---------- toast, calendar file, copy ---------- */
+let toastT = 0, toastFn = null;
+function toast(msg, act, fn) {
+  const el = $('toast');
+  clearTimeout(toastT);
+  toastFn = fn || null;
+  el.innerHTML = `<span>${esc(msg)}</span>${act ? `<button type="button" data-act="toast">${esc(act)}</button>` : ''}`;
+  el.hidden = false;
+  toastT = setTimeout(() => { el.hidden = true; toastFn = null; }, act ? 12000 : 4500);
+}
+const slug = s => tv(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'event';
+let DL = null;
+try { if (window.claude && typeof window.claude.use === 'function') Promise.resolve(window.claude.use('downloads')).then(d => { DL = d || null; }, () => {}); } catch (e) {}
+async function saveFile(text, name, done) {
+  if (DL) {
+    try { await DL.save({filename: name, data: text}); toast(done); return; }
+    catch (x) { if (x && x.code === 'declined') return; }
+  }
+  if (PREVIEW) { toast('Calendar files download in the online version of the app. Use Google Calendar here instead.'); return; }
+  const url = URL.createObjectURL(new Blob([text], {type: 'text/calendar;charset=utf-8'}));
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  toast(done);
+}
+const saveIcs = (list, name, alarms) => saveFile(icsFor(list, alarms), name, alarms && alarms.length ? (list.length > 1 ? `Calendar file ready with ${list.length} dates. Open it to add them with alerts.` : 'Calendar file ready. Open it to add the event with alerts.') : 'Calendar file ready. Open it to add the event.');
+function remindElection(e) {
+  const t = today(), kd = keyDates(e), posted = kd.length > 1, desc = e.name + (e.ballot ? '\n\n' + e.ballot : '') + (e.src ? '\n\n' + e.src : '');
+  let items = kd.filter(k => (k.d2 || k.d) >= t).map(k => ({
+    uid: e.id + '-' + k.k, d: k.d, d2: k.d2 || '', desc,
+    title: k.k === 'day' ? 'Election Day: ' + e.name : k.k === 'early' ? 'Early voting: ' + e.name : k.k === 'register' ? 'Last day to register to vote' : 'Last day to ask for a mail ballot',
+    alarms: k.k === 'day' ? (posted ? ['-PT15H', 'PT8H'] : ['-P20D', '-PT15H', 'PT8H']) : k.k === 'early' ? ['-PT15H'] : ['-P6DT15H', '-PT15H']}));
+  const check = addDays(e.date, -35);
+  if (!posted && check >= t) items.unshift({uid: e.id + '-check', d: check, desc: 'Registration closes 30 days before Election Day. Check yours at GoVoteTN.gov.\n\n' + desc, title: 'Check your voter registration: ' + e.name, alarms: ['PT9H']});
+  if (items.length) saveFile(icsDays(items), slug(e.name + '-' + e.date) + '.ics', 'Calendar file ready. Open it to add the dates with alerts.');
+}
+/* Copy text: the clipboard where the page may use it, the older copy command where it can't, and a box to copy by hand if both are blocked. */
+async function copyText(text, done) {
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); toast(done); return true; } } catch (e) {}
+  try {
+    const ta = document.createElement('textarea'), back = document.activeElement;
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';
+    (document.querySelector('.card') || document.body).appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy'); ta.remove();
+    if (back && back.focus) back.focus({preventScroll: true});
+    if (ok) { toast(done); return true; }
+  } catch (e) {}
+  openSheet({kind: 'copy', text});
+  return false;
+}
+/* Mail links and other apps. Tests replace window.__hubOpen to see the address. */
+const openExternal = u => (typeof window.__hubOpen === 'function' ? window.__hubOpen : x => { location.href = x; })(u);
+const fromFile = () => !/^https?:$/.test(location.protocol);
+/* Previews and downloaded copies can't reach the sheet or the address lookup, so they point to the online version. */
+const SITE = (u => /^https:\/\/[^\s"'<>]+$/.test(u) ? u : '')(String((window.HUB_CONFIG || {}).site || '').trim());
+const walled = () => !!SITE && (PREVIEW || fromFile());
+const siteBtn = () => walled() ? `<div class="btns"><a class="btn pri" href="${esc(SITE)}" target="_blank" rel="noopener">${ICON.link}Open the online version</a></div>` : '';
+const siteNote = () => walled() ? `<p class="sitenote">${PREVIEW ? 'This preview uses built-in data and can\u2019t look up addresses.' : 'This downloaded copy can\u2019t read the live sheet or look up addresses.'} <a href="${esc(SITE)}" target="_blank" rel="noopener">Open the online version</a></p>` : '';
+async function shareOcc(o) {
+  const text = shareText(o), url = shareUrl(o);
+  if (navigator.share && !PREVIEW) {
+    try { await navigator.share({title: calTitle(o), text, url}); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  copyText(text + (url ? ' ' + url : ''), 'Copied. Paste it into a text to a friend.');
+}
+
+/* ---------- interaction ---------- */
+function rerender(a) {
+  const had = document.activeElement === a, d = a.dataset;
+  const q = `[data-act="${d.act}"]` + (d.id ? `[data-id="${CSS.escape(d.id)}"]` : '') + (d.tag ? `[data-tag="${CSS.escape(d.tag)}"]` : '') + (d.d ? `[data-d="${d.d}"]` : '');
+  render();
+  if (had) { const n = document.querySelector(q); if (n) n.focus({preventScroll: true}); }
+}
+document.addEventListener('click', e => {
+  if (e.target.id === 'sheet') { closeSheet(); return; }
+  const a = e.target.closest('[data-act]');
+  if (!a) return;
+  const act = a.dataset.act, id = a.dataset.id;
+  if (act === 'occ') openSheet({kind: 'occ', ev: a.dataset.ev, key: a.dataset.key});
+  else if (act === 'close') closeSheet();
+  else if (act === 'close-go') { S.sheet = null; renderSheet(); }
+  else if (act === 'fall') { S.f.g = []; saveF(); rerender(a); }
+  else if (act === 'fg') { const i = S.f.g.indexOf(id); if (i < 0) S.f.g.push(id); else S.f.g.splice(i, 1); saveF(); rerender(a); }
+  else if (act === 'ffirst') { S.f.first = !S.f.first; saveF(); rerender(a); }
+  else if (act === 'fmine') { S.f.mine = !S.f.mine; saveF(); rerender(a); }
+  else if (act === 'fclear') { S.f = {g: [], first: false, mine: false}; saveF(); render(); }
+  else if (act === 'more') { S.more++; render(); }
+  else if (act === 'mprev' || act === 'mnext' || act === 'mtoday') {
+    const t = today(), cur = /^\d{4}-\d{2}$/.test(S.cal) ? S.cal : t.slice(0, 7);
+    let y = +cur.slice(0, 4), m = +cur.slice(5, 7);
+    if (act === 'mtoday') { S.cal = t.slice(0, 7); S.sel = t; }
+    else { m += act === 'mnext' ? 1 : -1; if (m > 12) { m = 1; y++; } if (m < 1) { m = 12; y--; } S.cal = y + '-' + p2(m); S.sel = S.cal + '-01'; }
+    rerender(a);
+  }
+  else if (act === 'day') { S.sel = a.dataset.d; if (S.sel.slice(0, 7) !== S.cal) S.cal = S.sel.slice(0, 7); rerender(a); }
+  else if (act === 'group') { if (!e.target.closest('a,button')) location.hash = 'group-' + id; }
+  else if (act === 'follow') { const i = FOLLOW.indexOf(id); if (i < 0) FOLLOW.push(id); else FOLLOW.splice(i, 1); put(LS, 'hub.follow', FOLLOW); rerender(a); toast(i < 0 ? 'Following. Use \u201cMy groups\u201d on Upcoming to see just these.' : 'Unfollowed.'); }
+  else if (act === 'pick') { const t = a.dataset.tag, i = S.picks.indexOf(t); if (i < 0) S.picks.push(t); else S.picks.splice(i, 1); put(LS, 'hub.picks', S.picks); rerender(a); }
+  else if (act === 'copy') {
+    const ev = evById(a.dataset.ev), o = ev && occAt(ev, a.dataset.key);
+    if (o) copyText(detailsText(o), 'Copied. Paste it in a text or your calendar.');
+  }
+  else if (act === 'ics') { const ev = evById(a.dataset.ev), o = ev && occAt(ev, a.dataset.key); if (o) saveIcs([o], slug(ev.title + '-' + o.date) + '.ics'); }
+  else if (act === 'remind' || act === 'remind-all') {
+    const ev = evById(a.dataset.ev), list = ev ? remindList(ev, a.dataset.key, act === 'remind-all') : [];
+    if (list.length) saveIcs(list, slug(ev.title + (act === 'remind-all' ? '-every-date' : '-' + list[0].date)) + '.ics', ALERTS);
+    else toast('No upcoming dates to add.');
+  }
+  else if (act === 'going') {
+    const ev = evById(a.dataset.ev), o = ev && occAt(ev, a.dataset.key);
+    if (o) { const on = toggleGoing(o); renderSheet(); render(); toast(on ? 'Added to My plan. Find it on Upcoming.' : 'Removed from My plan.'); }
+  }
+  else if (act === 'share') { const ev = evById(a.dataset.ev), o = ev && occAt(ev, a.dataset.key); if (o) shareOcc(o); }
+  else if (act === 'fplan') { S.f.plan = !S.f.plan; saveF(); rerender(a); }
+  else if (act === 'off') openSheet({kind: 'off', id});
+  else if (act === 'ofil') { S.of = id; rerender(a); }
+  else if (act === 'lv') { S.lv = id; rerender(a); const t = document.querySelector('.lvchips'); if (t && t.getBoundingClientRect().top < 0) t.scrollIntoView({block: 'start'}); }
+  else if (act === 'golevel' || act === 'learn') {
+    const tab = act === 'learn' ? 'learn' : 'officials';
+    if (act === 'learn') S.lv = id; else { S.of = LEVELS.some(l => l[0] === id) ? id : 'all'; S.oq = ''; }
+    if (location.hash === '#' + tab) { if (S.sheet) closeSheet(); render(); window.scrollTo(0, 0); } else location.hash = tab;
+  }
+  else if (act === 'pickmy') { S.pick = !(S.pick || LOOK.pick); LOOK.pick = false; rerender(a); }
+  else if (act === 'savemy') {
+    const v = k => { const el = $(k); return el ? el.value : ''; }, pl = v('my-place');
+    const keep = MY && MY.via === 'address' ? MY : null;
+    saveMy({county: LOC.county, state: LOC.state, place: pl === 'town' ? (keep && keep.place && keep.place !== LOC.city && keep.place !== 'unincorporated' ? keep.place : 'another town') : pl, cc: pl === LOC.city ? v('my-cc') : '', comm: v('my-comm'), hd: v('my-hd'), sd: v('my-sd'), cd: keep ? keep.cd : '', label: '', via: 'manual', at: Date.now()});
+    S.pick = false; LOOK = {busy: false, msg: MY ? 'Saved. Your ballot and officials now match these districts.' : 'Pick at least one district to save.', bad: !MY, pick: false};
+    render();
+  }
+  else if (act === 'clearmy') { saveMy(null); S.of = ''; LOOK = {busy: false, msg: 'Forgot your districts on this phone.', bad: false, pick: false}; render(); }
+  else if (act === 'eremind') { const e = C.elections.find(x => x.id === id); if (e) remindElection(e); }
+  else if (act === 'elec') openSheet({kind: 'elec', id});
+  else if (act === 'orgmode') { ORGM = !ORGM; put(LS, 'hub.org', ORGM); rerender(a); toast(ORGM ? 'Fix links are on for this phone.' : 'Fix links are off.'); }
+  else if (act === 'refresh') loadSheet(true);
+  else if (act === 'report') openSheet({kind: 'report', what: a.dataset.kind, id: id || '', key: a.dataset.key || ''});
+  else if (act === 'rsend' || act === 'rcopy') {
+    const r = reportText(), dest = RPT();
+    if (!r.text) { toast(({event: 'Tell us about the event first.', idea: 'Write your suggestion first.'})[S.sheet && S.sheet.what] || 'Say what\u2019s wrong first.'); const el = $('rp-text'); if (el) el.focus(); return; }
+    if (act === 'rsend' && dest.form) {
+      const enc = encodeURIComponent, url = dest.form.replace(/=ABOUT(?=&|#|$)/, '=' + enc(r.about)).replace(/=DETAILS(?=&|#|$)/, '=' + enc(r.text + (r.from ? '\n\nFrom: ' + r.from : '')));
+      let w = null;
+      try { w = window.open(url, '_blank'); } catch (x) {}
+      if (w) { try { w.opener = null; } catch (x) {} closeSheet(); toast('Thanks! Finish sending it in the form that just opened.'); }
+      else toast('The form couldn\u2019t open here. Tap \u201cCopy it\u201d and send it to the organizers instead.');
+    } else if (act === 'rsend' && dest.email) {
+      openExternal('mailto:' + dest.email + '?subject=' + encodeURIComponent((({event: 'Event suggestion: ', idea: 'Suggestion: ', problem: 'Problem: '})[S.sheet.what] || 'Correction: ') + r.about.replace(/^[A-Za-z ]+: /, '')) + '&body=' + encodeURIComponent(r.all));
+      toast('Opening your email app. If nothing opens, tap \u201cCopy it\u201d and email it to ' + dest.email + '.');
+    } else copyText(r.all, dest.email ? 'Copied. Email it to ' + dest.email + '.' : 'Copied. Paste it into a message to the organizers.');
+  }
+  else if (act === 'msgcopy' || act === 'mailgo') {
+    const x = C.officials.find(y => y.id === id), m = x && starters(x)[+a.dataset.i], el = $('dr-' + a.dataset.i), body = el ? el.value : m ? m[2] : '';
+    if (!m) return;
+    if (act === 'mailgo' && x.email) { openExternal('mailto:' + x.email + '?subject=' + encodeURIComponent(m[1]) + '&body=' + encodeURIComponent(body)); toast('Opening your email app. If nothing opens, tap Copy and email it to ' + x.email + '.'); }
+    else copyText(body, x.email ? 'Copied. Paste it into an email to ' + x.email + '.' : 'Copied. Paste it into the contact form on their website.');
+  }
+  else if (act === 'jump') { const t = $(id); if (t) { t.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}); t.focus({preventScroll: true}); } }
+  else if (act === 'qz') {
+    const Q = QUIZ(), q = Q[QZ.i];
+    if (!q || QZ.pick >= 0) return;
+    QZ.pick = +id;
+    if ((qzOpts(q, QZ.i)[QZ.pick] || {}).ok) QZ.score++;
+    render();
+    const w = document.querySelector('.qwhy');
+    if (w) w.scrollIntoView({block: 'nearest'});
+    const n = document.querySelector('[data-act="qznext"]');
+    if (n) n.focus({preventScroll: true});
+  }
+  else if (act === 'qznext' || act === 'qzagain') {
+    if (act === 'qzagain') QZ = {i: 0, pick: -1, score: 0, round: QZ.round + 1}; else { QZ.i++; QZ.pick = -1; }
+    render();
+    const qz = $('quiz');
+    if (qz) { if (qz.getBoundingClientRect().top < 0) qz.scrollIntoView({block: 'start'}); qz.focus({preventScroll: true}); }
+  }
+  else if (act === 'install') install();
+  else if (act === 'toast') { const f = toastFn; $('toast').hidden = true; toastFn = null; if (f) f(); }
+});
+/* Remember which Officials levels are open, so a refresh doesn't fold them back up. */
+document.addEventListener('toggle', e => { const d = e.target; if (d && d.matches && d.matches('details.olv')) { if (d.open) OOPEN.add(d.dataset.lv); else OOPEN.delete(d.dataset.lv); } }, true);
+document.addEventListener('input', e => {
+  const id = e.target.id;
+  if (id === 'gq') { S.q = e.target.value; const gg = $('ggrid'); if (gg) gg.innerHTML = groupCards(); }
+  else if (id === 'oq') { S.oq = e.target.value; const ol = $('olist'); if (ol) ol.innerHTML = offList(S.of === 'mine' && !MY ? 'all' : S.of || (MY ? 'mine' : 'all'), tv(S.oq).toLowerCase()); }
+  else if (id === 'addr') S.addr = e.target.value;
+  else if (id === 'me-name' || id === 'me-street') {
+    if (id === 'me-name') ME.name = e.target.value.slice(0, 80); else { ME.street = e.target.value.slice(0, 140); ME.set = true; }
+    put(LS, 'hub.me', ME);
+    refreshDrafts();
+    return;
+  }
+  else return;
+  put(SSn, 'hub.ui', S);
+});
+/* Fill your name and address into the message drafts you haven't edited yet. */
+function refreshDrafts() {
+  const sh = S.sheet, x = sh && sh.kind === 'off' && C.officials.find(y => y.id === sh.id);
+  if (!x) return;
+  starters(x).forEach((s, i) => { const ta = $('dr-' + i); if (ta && ta.value === DRAFTGEN[i]) { ta.value = s[2]; DRAFTGEN[i] = s[2]; } });
+}
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'lookf') return;
+  e.preventDefault();
+  const el = $('addr');
+  if (el) { S.addr = el.value; if (document.activeElement === el) el.blur(); }
+  runLookup(S.addr);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && S.sheet) closeSheet();
+  else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('tr[data-act="elec"]')) { e.preventDefault(); openSheet({kind: 'elec', id: e.target.dataset.id}); }
+});
+function applyHash() {
+  let h = '';
+  try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
+  let m;
+  if (ROUTES.includes(h)) { S.tab = h; S.group = ''; }
+  else if (/^group-[a-z0-9-]+$/i.test(h)) { S.tab = 'groups'; S.group = h.slice(6); }
+  else if ((m = h.match(/^e-(\d{4})(\d{2})(\d{2})-([a-z0-9-]+)$/i))) {
+    const ev = evById(m[4]), key = m[1] + '-' + m[2] + '-' + m[3];
+    if (ev && occAt(ev, key)) { S.tab = 'upcoming'; S.group = ''; S.sheet = {kind: 'occ', ev: ev.id, key}; return 'sheet'; }
+  }
+}
+window.addEventListener('hashchange', () => {
+  const before = S.tab + S.group;
+  if (applyHash() === 'sheet') { render(); renderSheet(); return; }
+  if (S.sheet && S.sheet.kind !== 'install') { S.sheet = null; renderSheet(); }
+  render();
+  if (before !== S.tab + S.group) window.scrollTo(0, 0);
+});
+
+/* ---------- the Google Sheet behind the schedule ---------- */
+const CFG = window.HUB_CONFIG || {};
+const SHEET_ID = (String(CFG.sheet || '').match(/\/d\/([\w-]{20,})/) || [])[1] || (/^[\w-]{20,}$/.test(String(CFG.sheet || '').trim()) ? String(CFG.sheet).trim() : '');
+const EDIT_LINK = okUrl(CFG.editLink) || (SHEET_ID ? 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/edit' : '');
+const SHEET_TABS = ['Groups', 'Meetings', 'Changes', 'Settings', 'FAQ', 'Links', 'Elections', 'Officials', 'Candidates'];
+const CACHE_KEY = 'hub.sheet.' + SHEET_ID;
+let ORGM = !!get(LS, 'hub.org', false);
+const TAB_IDS = CFG.tabs && typeof CFG.tabs === 'object' ? CFG.tabs : {};
+function fixLink(tab, row) {
+  if (!ORGM || !EDIT_LINK) return '';
+  const gid = TAB_IDS[tab];
+  const url = EDIT_LINK.replace(/#.*$/, '') + (gid != null && gid !== '' ? '#gid=' + encodeURIComponent(gid) + (row ? '&range=A' + row : '') : '');
+  return ` \u00b7 <a href="${esc(url)}" target="_blank" rel="noopener">Fix in the sheet${row ? ' (row ' + row + ')' : ''}</a>`;
+}
+let LOAD = {state: SHEET_ID ? 'loading' : 'sample', at: 0, issues: [], error: ''}, loading = false;
+const keyOf = s => tv(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+const pick = (o, ...ks) => { for (const k of ks) if (o[k]) return o[k]; return ''; };
+const yes = v => /^(y|yes|true|x|1|\u2713|\u2714)$/i.test(tv(v));
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const COLORS = {red: '#c62839', indigo: '#4b5ea8', teal: '#0f9d8a', rose: '#e0457b', pink: '#e0457b', gold: '#d99a00', yellow: '#d99a00', blue: '#2f7fd6', green: '#3a9e4f', orange: '#f0742c', slate: '#5b6b82', gray: '#5b6b82', grey: '#5b6b82', brown: '#9a6b3f'};
+const FREQS = {everyweek: 'weekly', weekly: 'weekly', everyotherweek: 'biweekly', biweekly: 'biweekly', every2weeks: 'biweekly', monthly: 'monthly', onceamonth: 'monthly', everymonth: 'monthly', onetime: 'once', once: 'once', onetimeonly: 'once'};
+const WEEKS = {1: 1, '1st': 1, first: 1, 2: 2, '2nd': 2, second: 2, 3: 3, '3rd': 3, third: 3, 4: 4, '4th': 4, fourth: 4, last: -1};
+const KINDS = {meeting: 'meeting', social: 'social', volunteer: 'volunteer', volunteershift: 'volunteer', training: 'training', forum: 'forum', call: 'forum', forumorcall: 'forum'};
+const ZONE_NAMES = {eastern: 'America/New_York', central: 'America/Chicago', mountain: 'America/Denver', arizona: 'America/Phoenix', pacific: 'America/Los_Angeles', alaska: 'America/Anchorage', hawaii: 'Pacific/Honolulu'};
+const zoneFrom = v => { const s = tv(v); if (!s) return ''; return ZONE_NAMES[keyOf(s).replace(/time$/, '')] || (validTz(s) ? s : ''); };
+function sheetDate(v) {
+  const s = tv(v);
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return m[1] + '-' + p2(+m[2]) + '-' + p2(+m[3]);
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/);
+  if (m) return (m[3].length === 2 ? 2000 + +m[3] : +m[3]) + '-' + p2(+m[1]) + '-' + p2(+m[2]);
+  m = s.match(/^(?:[a-z]+,?\s+)?([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})$/i);
+  if (m && MONTHS.includes(m[1].toLowerCase())) return m[3] + '-' + p2(MONTHS.indexOf(m[1].toLowerCase()) + 1) + '-' + p2(+m[2]);
+  m = s.match(/^Date\((\d{4}),(\d{1,2}),(\d{1,2})/);
+  if (m) return m[1] + '-' + p2(+m[2] + 1) + '-' + p2(+m[3]);
+  return '';
+}
+function sheetTime(v) {
+  const m = tv(v).toLowerCase().replace(/\./g, '').match(/^(\d{1,2})(?::(\d{2}))?(?::\d{2})?\s*([ap])?m?$/);
+  if (!m) return '';
+  let h = +m[1];
+  const mi = +(m[2] || 0);
+  if (m[3]) { if (h === 12) h = 0; if (m[3] === 'p') h += 12; }
+  return h < 24 && mi < 60 ? p2(h) + ':' + p2(mi) : '';
+}
+const tagsFrom = v => String(v || '').split(/[,;/]+/).map(keyOf).filter(Boolean).map(k => (TAGS.find(t => t[0] === k || keyOf(t[1]) === k || keyOf(t[2]) === k) || [])[0]).filter(Boolean);
+function parseCSV(text) {
+  const rows = [];
+  let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+/* Rows as objects keyed by simplified header names. Null when the expected column is missing (Google sends the first tab when a tab name is wrong). */
+function table(text, need) {
+  const rows = parseCSV(text || '').filter(r => r.some(c => tv(c)));
+  if (!rows.length) return [];
+  const keys = rows[0].map(keyOf);
+  if (!need.some(n => keys.includes(n))) return null;
+  return rows.slice(1).map((r, i) => { const o = {row: i + 2}; keys.forEach((k, j) => { if (k && !o[k]) o[k] = tv(r[j]); }); return o; });
+}
+function fromSheets(raw) {
+  const issues = [], note = (tab, row, why) => issues.push(`${tab} row ${row}: ${why}`);
+  const groupsT = table(raw.groups, ['name']), meetT = table(raw.meetings, ['repeats', 'starts']);
+  if (!groupsT) throw new Error('Couldn\u2019t find a Groups tab with a \u201cname\u201d column.');
+  const setT = table(raw.settings, ['setting']) || [], faqT = table(raw.faq, ['question']) || [], linkT = table(raw.links, ['link']) || [], chT = table(raw.changes, ['meeting']) || [];
+  const set = {};
+  for (const r of setT) set[keyOf(r.setting)] = r.value || '';
+  const hub = {name: set.hubname || 'Get involved', place: set.cityorarea || set.city || '', tagline: set.extralineunderthetitle || set.extraline || '', tz: zoneFrom(set.timezone) || 'America/New_York', welcome: set.welcomemessage || '',
+    faq: faqT.filter(r => r.question).map(r => ({q: r.question, a: r.answer || ''})),
+    links: linkT.filter(r => r.label && okUrl(r.link)).map(r => ({label: r.label, url: okUrl(r.link)})),
+    report: {form: okUrl(set.reportformlink), email: okEmail(set.reportemail)}};
+  const used = new Set(), gmap = new Map(), sample = yes(set.showsamplenote);
+  if (sample) return {template: true, issues: []};
+  const groups = [];
+  groupsT.forEach((r, i) => {
+    if (!r.name) { if (Object.keys(r).length > 1 && Object.values(r).some((v, j) => j && v)) note('Groups', r.row, 'needs a name'); return; }
+    let id = keyOf(r.id).slice(0, 40) || keyOf(r.name).slice(0, 24) || 'g' + i;
+    while (used.has(id)) id += 'x';
+    used.add(id);
+    const g = {id, name: r.name, short: pick(r, 'badgeletters', 'badge') || initials(r.name), color: okColor(r.color) || COLORS[keyOf(r.color)] || PALETTE[i % PALETTE.length], focus: pick(r, 'description', 'focus'), about: r.about || '', tags: tagsFrom(pick(r, 'goodfor', 'tags')), membership: r.membership || '', tip: pick(r, 'firsttimetip', 'tip'), contact: r.contact || '', email: okEmail(r.email), web: okUrl(r.website), social: okUrl(pick(r, 'socialpage', 'social')), signup: okUrl(pick(r, 'signuplink', 'signup')), src: okUrl(pick(r, 'sourcelink', 'source')),
+      when: pick(r, 'schedulenote', 'whentheymeet'), agenda: okUrl(pick(r, 'agendalink', 'agendas'))};
+    if (sample) g.sample = true;
+    groups.push(g);
+    [g.id, keyOf(g.name), keyOf(g.short)].forEach(k => { if (k && !gmap.has(k)) gmap.set(k, g.id); });
+  });
+  const events = [], emap = new Map(), eused = new Set();
+  (meetT || []).forEach(r => {
+    const title = r.name, gid = gmap.get(keyOf(r.group));
+    if (!title && !r.group) return;
+    if (!title) return note('Meetings', r.row, 'needs a name');
+    if (!gid) return note('Meetings', r.row, `\u201c${title}\u201d has no matching group`);
+    const freq = FREQS[keyOf(r.repeats)] || '', from = sheetDate(r.firstdate), start = sheetTime(r.starts);
+    if (!freq) return note('Meetings', r.row, `\u201c${title}\u201d needs \u201crepeats\u201d`);
+    if (!start) return note('Meetings', r.row, `\u201c${title}\u201d needs a start time`);
+    if ((freq === 'once' || freq === 'biweekly') && !from) return note('Meetings', r.row, `\u201c${title}\u201d needs a first date`);
+    const dayK = keyOf(r.day).slice(0, 3), wd = dayK ? WD.findIndex(x => x.toLowerCase().startsWith(dayK)) : -1;
+    if ((freq === 'weekly' || freq === 'monthly') && wd < 0) return note('Meetings', r.row, `\u201c${title}\u201d needs a day`);
+    let id = keyOf(r.id).slice(0, 40) || (gid + keyOf(title).slice(0, 20));
+    while (eused.has(id)) id += 'x';
+    eused.add(id);
+    const ev = {id, group: gid, title, type: KINDS[keyOf(r.kind)] || 'meeting', freq, wd: Math.max(0, wd), nth: WEEKS[keyOf(r.whichweek)] || 1, from, until: sheetDate(r.lastdate), start, end: sheetTime(r.ends), tz: zoneFrom(r.timezone), place: r.where || '', address: r.address || '', online: r.online || '', first: yes(r.goodfirstevent), notes: r.notes || '', changes: {}, src: okUrl(pick(r, 'sourcelink', 'source')), agenda: okUrl(pick(r, 'agendalink', 'agenda')), watch: okUrl(pick(r, 'watchlink', 'livestreamlink', 'livestream')), sure: /^off/i.test(pick(r, 'howsure', 'sure')) ? 'official' : /^(rep|pub|lis|new)/i.test(pick(r, 'howsure', 'sure')) ? 'reported' : ''};
+    if (freq === 'monthly' && !WEEKS[keyOf(r.whichweek)]) note('Meetings', r.row, `\u201c${title}\u201d has no \u201cwhich week\u201d, so it shows the 1st ${WD[ev.wd]}`);
+    if (sample) ev.sample = true;
+    events.push(ev);
+    [keyOf(r.id), id].forEach(k => { if (k && !emap.has(k)) emap.set(k, ev); });
+    if (!emap.has(keyOf(title))) emap.set(keyOf(title), ev);
+  });
+  for (const r of chT) {
+    if (!r.meeting && !r.date) continue;
+    const ev = emap.get(keyOf(r.meeting)), key = sheetDate(r.date);
+    if (!ev) { note('Changes', r.row, `no meeting called \u201c${r.meeting}\u201d`); continue; }
+    if (!key) { note('Changes', r.row, 'needs the date it was supposed to happen'); continue; }
+    if (keyOf(r.whatshappening).startsWith('cancel')) { ev.changes[key] = {cancel: true, note: r.note || ''}; continue; }
+    const c = {}, nd = sheetDate(r.newdate), ns = sheetTime(r.newstart), ne = sheetTime(r.newend);
+    if (nd) c.date = nd;
+    if (ns) c.start = ns;
+    if (ne) c.end = ne;
+    if (r.newplace) c.place = r.newplace;
+    if (r.note) c.note = r.note;
+    if (!Object.keys(c).length) { note('Changes', r.row, 'says moved but has no new date, time or place'); continue; }
+    ev.changes[key] = c;
+  }
+  const facts = {}, FACT_KEYS = {tennesseesenatepartysplit: 'senateSplit', statesenatepartysplit: 'senateSplit', tennesseehousepartysplit: 'houseSplit', statehousepartysplit: 'houseSplit'};
+  for (const [k, f] of Object.entries(FACT_KEYS)) if (set[k] && !facts[f]) facts[f] = set[k];
+  if (sheetDate(set.datalastchecked)) facts.checked = sheetDate(set.datalastchecked);
+  return {data: {v: 1, hub, groups, events}, civic: Object.assign(civicFromSheets(raw, note), {facts}), issues};
+}
+const PARTIES = {r: 'R', rep: 'R', republican: 'R', d: 'D', dem: 'D', democrat: 'D', democratic: 'D', i: 'I', ind: 'I', independent: 'I', n: 'N', np: 'N', nonpartisan: 'N', nonpartisanseat: 'N'};
+function civicFromSheets(raw, note) {
+  const out = {};
+  const elT = table(raw.elections, ['seats', 'ontheballot', 'whovotes']), ofT = table(raw.officials, ['office']);
+  if (elT) out.elections = elT.filter(r => r.name || r.date).map((r, i) => {
+    const date = sheetDate(r.date || r.electionday);
+    if (!r.name || !date) { note('Elections', r.row, r.name ? `\u201c${r.name}\u201d needs a date` : 'needs a name'); return null; }
+    return {id: keyOf(r.id).slice(0, 40) || 'el' + i, name: r.name, date, kind: r.kind || '', status: /law/i.test(r.datestatus) ? 'law' : 'official',
+      ballot: pick(r, 'ontheballot', 'races'), seats: r.seats || '', who: r.whovotes || '',
+      register: sheetDate(r.registerby), early: sheetDate(r.earlyvotingstarts), earlyEnd: sheetDate(r.earlyvotingends), absentee: sheetDate(pick(r, 'mailballotrequestby', 'absenteerequestby')),
+      results: okUrl(pick(r, 'resultslink', 'results')), src: okUrl(pick(r, 'sourcelink', 'source')), note: r.notes || '', row: r.row};
+  }).filter(Boolean);
+  const offKey = v => { const k = keyOf(v); return Object.keys(C.offices).find(o => keyOf(o) === k || keyOf(C.offices[o].label) === k) || ''; };
+  const caT = table(raw.candidates, ['electionid', 'election']);
+  if (caT) out.candidates = caT.filter(r => r.name).map((r, i) => {
+    const office = offKey(r.office), election = keyOf(pick(r, 'electionid', 'election')).slice(0, 40);
+    if (!office) { note('Candidates', r.row, `\u201c${r.name}\u201d has an office this app doesn\u2019t know (\u201c${r.office}\u201d)`); return null; }
+    if (!election) { note('Candidates', r.row, `\u201c${r.name}\u201d needs an election id from the Elections tab`); return null; }
+    return {id: 'c' + i, election, office, district: tv(r.district).replace(/^(district|dist\.?)\s*/i, ''), name: r.name, party: PARTIES[keyOf(r.party)] || '',
+      incumbent: yes(r.incumbent), web: okUrl(r.website), src: okUrl(pick(r, 'sourcelink', 'source')), row: r.row};
+  }).filter(Boolean);
+  if (ofT) {
+    out.officials = ofT.filter(r => r.name || r.office).map((r, i) => {
+      const office = offKey(r.office);
+      if (!r.name) { note('Officials', r.row, 'needs a name'); return null; }
+      if (!office) { note('Officials', r.row, `\u201c${r.name}\u201d has an office this app doesn\u2019t know (\u201c${r.office}\u201d)`); return null; }
+      return {id: keyOf(r.id).slice(0, 40) || 'of' + i, name: r.name, office, district: tv(r.district).replace(/^(district|dist\.?)\s*/i, ''), party: PARTIES[keyOf(r.party)] || '', title: r.title || '',
+        since: r.inofficesince || '', term: r.currenttermbegan || '', last: r.lastelected || '', from: sheetDate(r.takesoffice), until: sheetDate(r.leavesoffice),
+        phone: r.phone || '', email: okEmail(r.email), web: okUrl(r.website), address: r.address || '', area: r.area || '', note: r.notes || '', src: okUrl(pick(r, 'sourcelink', 'source')), row: r.row};
+    }).filter(Boolean);
+  }
+  return out;
+}
+function applyCivic(cv) { SEATS_CACHE.clear(); C = normCivic(Object.assign({}, CIVIC_RAW, cv && cv.officials && cv.officials.length ? {officials: cv.officials} : {}, cv && cv.elections ? {elections: cv.elections} : {}, cv && Array.isArray(cv.candidates) ? {candidates: cv.candidates} : {}, cv && cv.facts ? {facts: Object.assign({}, CIVIC_RAW.facts, cv.facts)} : {})); }
+async function fetchTab(name) {
+  let r;
+  try { r = await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(name)}`, {cache: 'no-store'}); }
+  catch (e) { if (e instanceof TypeError && !fromFile()) return fetchTabScript(name); throw e; }
+  if (!r.ok) throw new Error('The sheet answered with error ' + r.status + '.');
+  const text = await r.text();
+  if (/^\s*</.test(text)) throw new Error('The sheet isn\u2019t shared with \u201cAnyone with the link\u201d yet.');
+  return text;
+}
+/* Second route to the same tab, for browsers or hosts where reading it directly is refused: Google's query service
+   answers as a script, and its table is turned back into the same CSV text the direct route gives. */
+let sheetN = 0;
+function fetchTabScript(name) {
+  return new Promise((res, rej) => {
+    const cb = '__hubSheet' + (++sheetN) + Date.now().toString(36), sc = document.createElement('script');
+    let t = 0;
+    const done = (err, v) => { clearTimeout(t); try { delete window[cb]; } catch (e) { window[cb] = undefined; } sc.remove(); if (err) rej(err); else res(v); };
+    t = setTimeout(() => done(new TypeError('timeout')), 20000);
+    window[cb] = r => {
+      if (!r || r.status === 'error' || !r.table) return done(new Error('The sheet answered with an error.'));
+      const cell = c => c == null ? '' : c.f != null ? String(c.f) : c.v == null ? '' : String(c.v), q = v => '"' + String(v).replace(/"/g, '""') + '"';
+      const rows = [(r.table.cols || []).map(c => c.label || '')].concat((r.table.rows || []).map(x => (x.c || []).map(cell)));
+      done(null, rows.map(row => row.map(q).join(',')).join('\n'));
+    };
+    sc.onerror = () => done(new TypeError('unreachable'));
+    sc.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?headers=1&sheet=${encodeURIComponent(name)}&tqx=${encodeURIComponent('out:json;responseHandler:' + cb)}`;
+    document.head.appendChild(sc);
+  });
+}
+async function loadSheet(manual) {
+  if (!SHEET_ID || loading) return;
+  loading = true;
+  if (manual) toast('Checking the sheet for updates\u2026');
+  try {
+    const texts = await Promise.all(SHEET_TABS.map(fetchTab));
+    const raw = {};
+    SHEET_TABS.forEach((t, i) => { raw[t.toLowerCase()] = texts[i]; });
+    const res = fromSheets(raw);
+    if (res.template) {
+      try { D = norm(JSON.parse($('hub-data').textContent)); } catch (e) {}
+      applyCivic(null);
+      put(LS, CACHE_KEY, null);
+      LOAD = {state: 'template', at: 0, issues: [], error: 'The sheet still has the sample rows from the first version, so the app is showing its built-in schedule. Bring the updated spreadsheet into the sheet (File, then Import, then Replace spreadsheet), or ask Claude to fill it.'};
+      render();
+      if (manual) toast('The sheet still has sample rows. See For organizers.');
+      return;
+    }
+    const {data, issues} = res;
+    const nd = norm(data);
+    if (!nd.groups.length) throw new Error('The Groups tab has no groups yet.');
+    D = nd;
+    applyCivic(res.civic);
+    LOAD = {state: 'live', at: Date.now(), issues, error: ''};
+    put(LS, CACHE_KEY, {at: LOAD.at, data: nd, civic: res.civic, issues});
+    S.f.g = S.f.g.filter(grp);
+    render();
+    if (S.sheet && S.sheet.kind === 'occ') renderSheet();
+    if (manual) toast(issues.length ? `Updated. ${issues.length} ${issues.length === 1 ? 'row needs' : 'rows need'} a fix, listed under For organizers.` : 'The schedule is up to date.');
+  } catch (e) {
+    const offline = navigator.onLine === false;
+    LOAD.error = e instanceof TypeError ? (fromFile() ? 'This copy is opened as a file, and files can\u2019t read the sheet, so it shows the built-in copy. The online version of the app reads the sheet.' : 'Couldn\u2019t reach the sheet, so the app shows its built-in copy. Check your connection and that the sheet is shared with \u201cAnyone with the link\u201d as a viewer. Downloaded copies and previews can\u2019t reach it at all.') : (e && e.message) || 'Unknown problem.';
+    LOAD.state = LOAD.at ? 'stale' : 'error';
+    render();
+    if (manual || LOAD.at) toast(offline ? 'You\u2019re offline. Showing the last saved schedule.' : LOAD.at ? 'Couldn\u2019t refresh the schedule. Showing the last saved copy.' : 'Couldn\u2019t reach the sheet. See For organizers on the Start here page.');
+  } finally { loading = false; }
+}
+function ago(ms) {
+  const m = Math.round((Date.now() - ms) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return m + ' min ago';
+  if (m < 1440) return Math.round(m / 60) + ' hr ago';
+  return 'on ' + fx(hubTz(), {month: 'short', day: 'numeric'}).format(ms);
+}
+function statusLine() {
+  if (LOAD.state === 'sample' || LOAD.state === 'template') return '';
+  const when = LOAD.at ? 'Schedule updated ' + ago(LOAD.at) : LOAD.state === 'error' ? 'Showing the schedule built into the app' : 'Loading the schedule\u2026';
+  return `<p class="note status">${esc(when)}${LOAD.state === 'stale' ? '. Couldn\u2019t reach the sheet just now.' : ''} <button class="lnk" data-act="refresh">Check now</button></p>`;
+}
+function organizerSection() {
+  let h = '<section class="sec org"><h3>For organizers</h3>';
+  if (!SHEET_ID) return h + `<p class="muted">This copy shows the schedule built into the app${C.asOf ? ', gathered ' + esc(fx('UTC', {month: 'long', day: 'numeric', year: 'numeric'}).format(pd(C.asOf))) : ''}. To update it without a new version of the app, paste your Google Sheet link into <b>config.js</b>.</p></section>`;
+  h += '<p class="muted">Everything here comes from a shared Google Sheet. Edit it there, and the app picks up the changes within a few minutes. People with edit access to the sheet can turn on fix links, which put a link to the right row on every official and election.</p>';
+  h += `<div class="btns"><button class="btn ghost" data-act="orgmode" aria-pressed="${ORGM}">${ICON.edit}${ORGM ? 'Fix links are on' : 'Show fix links'}</button></div>`;
+  h += `<div class="btns">${EDIT_LINK ? `<a class="btn" href="${esc(EDIT_LINK)}" target="_blank" rel="noopener">${ICON.edit}Open the schedule sheet</a>` : ''}<button class="btn ghost" data-act="refresh">Check for updates</button></div>`;
+  if (LOAD.error) h += `<p class="chg">${esc(LOAD.error)}</p>` + siteBtn();
+  if (LOAD.issues.length) h += `<p class="mt"><b>${LOAD.issues.length} ${LOAD.issues.length === 1 ? 'row in the sheet needs' : 'rows in the sheet need'} a fix:</b></p><ul class="issues">${LOAD.issues.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  return h + statusLine() + '</section>';
+}
+
+/* ---------- install ---------- */
+let installEvt = null;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const webOrigin = () => location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+const installBtn = () => !PREVIEW && webOrigin() && !standalone() && (installEvt || isIOS()) ? `<button class="tbtn" data-act="install">${ICON.dl}Install</button>` : '';
+async function install() {
+  if (installEvt) { const ev = installEvt; installEvt = null; ev.prompt(); try { await ev.userChoice; } catch (e) {} render(); }
+  else openSheet({kind: 'install'});
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; render(); });
+addEventListener('appinstalled', () => { installEvt = null; render(); toast('Installed. You\u2019ll find it on your home screen.'); });
+
+/* ---------- offline support ---------- */
+if (!PREVIEW && !SINGLE && 'serviceWorker' in navigator && webOrigin()) {
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloading) { reloading = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    const offer = w => { if (w && hadController) toast('A new version of the app is ready.', 'Update', () => w.postMessage('skipWaiting')); };
+    if (reg.waiting) offer(reg.waiting);
+    reg.addEventListener('updatefound', () => { const w = reg.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'installed') offer(w); }); });
+  }).catch(() => {});
+}
+
+/* ---------- boot ---------- */
+{
+  const f = get(LS, 'hub.filters', null), p = get(LS, 'hub.picks', null), ui = get(SSn, 'hub.ui', null);
+  if (f && typeof f === 'object') S.f = {g: Array.isArray(f.g) ? f.g.filter(x => typeof x === 'string') : [], first: !!f.first, mine: !!f.mine, plan: !!f.plan};
+  if (Array.isArray(p)) S.picks = p.filter(x => typeof x === 'string');
+  if (ui && typeof ui === 'object') {
+    if (ROUTES.includes(ui.tab)) S.tab = ui.tab;
+    if (typeof ui.group === 'string') S.group = ui.group;
+    if (typeof ui.cal === 'string') S.cal = ui.cal;
+    if (typeof ui.sel === 'string') S.sel = ui.sel;
+    if (typeof ui.q === 'string') S.q = ui.q;
+    if (typeof ui.oq === 'string') S.oq = ui.oq;
+    if (typeof ui.of === 'string') S.of = ui.of;
+    if (typeof ui.addr === 'string') S.addr = ui.addr;
+    if (ui.evv === 'calendar') S.evv = 'calendar';
+    S.more = Math.min(6, Math.max(0, +ui.more || 0));
+  }
+  if (SHEET_ID) {
+    const c = get(LS, CACHE_KEY, null);
+    if (c && c.data) { try { const nd = norm(c.data); if (nd.groups.length) { D = nd; applyCivic(c.civic); LOAD = {state: 'cached', at: +c.at || 0, issues: Array.isArray(c.issues) ? c.issues : [], error: ''}; } } catch (e) {} }
+  }
+  S.f.g = S.f.g.filter(grp);
+  const deep = applyHash() === 'sheet';
+  render();
+  if (deep) renderSheet();
+  if (SHEET_ID) loadSheet(false);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && SHEET_ID && Date.now() - LOAD.at > 10 * 60000) loadSheet(false); });
+  /* On the Claude page, keep the open view across new versions of the page. */
+  try {
+    const HOT = window.claude && window.claude.hot;
+    if (HOT && typeof HOT.snapshot === 'function') HOT.snapshot(() => ({tab: S.tab, group: S.group, cal: S.cal, sel: S.sel, q: S.q, oq: S.oq, of: S.of, addr: S.addr, sheet: S.sheet}));
+    if (HOT && typeof HOT.ready === 'function') HOT.ready(d => {
+      if (!d || typeof d !== 'object') return;
+      if (ROUTES.includes(d.tab)) S.tab = d.tab;
+      for (const k of ['group', 'cal', 'sel', 'q', 'oq', 'of', 'addr']) if (typeof d[k] === 'string') S[k] = d[k];
+      if (d.sheet && typeof d.sheet === 'object' && typeof d.sheet.kind === 'string') S.sheet = d.sheet;
+      render();
+      if (S.sheet) renderSheet();
+    });
+  } catch (e) {}
+}
+}

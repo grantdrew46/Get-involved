@@ -1,0 +1,53 @@
+{
+ "id": "./",
+ "name": "Get involved: local groups hub",
+ "short_name": "Get involved",
+ "description": "Meetings from local political and civic groups, upcoming elections with reminders, voting rules, a directory of officials, and a plain-language guide to how each level of government works.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#4b2bd6",
+ "theme_color": "#4b2bd6",
+ "categories": [
+  "social",
+  "lifestyle"
+ ],
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Events",
+   "url": "./#upcoming"
+  },
+  {
+   "name": "Vote",
+   "url": "./#vote"
+  },
+  {
+   "name": "Officials",
+   "url": "./#officials"
+  },
+  {
+   "name": "Learn",
+   "short_name": "Learn",
+   "description": "How city, county, state and federal government work",
+   "url": "./#learn"
+  }
+ ]
+}

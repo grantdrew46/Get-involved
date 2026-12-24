@@ -291,6 +291,23 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--brand);outline-o
 .gcomps{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .gsubc{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:8px 6px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;text-align:center;cursor:pointer}
 .gsubc:focus-visible,.gcomph:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.gparts{display:flex;flex-direction:column;gap:8px;width:100%}
+.gpart{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;width:100%;min-height:52px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.gpart .gname{align-items:flex-start}
+.gpart .gname b{font-size:16px;line-height:1.2}
+.gpart .gname .gs{font-size:13.5px;line-height:1.3;color:var(--mute)}
+.gpart .gname{flex:1 1 0;min-width:0}
+.gpart .mcomps{width:auto;flex:none;min-width:88px}
+.gpart .rtags{width:100%;align-items:flex-start;order:-1}
+.gpart.on{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent)}
+.gpart.dim{opacity:.45}
+.gpart:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.gpart:active{background:var(--panel)}
+.gparts.row{flex-direction:row;align-items:stretch}
+.gparts.row .gpart{flex:1 1 0;min-width:0;flex-direction:column;justify-content:flex-start;align-items:center;text-align:center;padding:8px 6px}
+.gparts.row .gpart .gname{align-items:center}
+.gparts.row .gpart .mcomps{width:100%;min-width:0}
+.gparts.row .gpart .pbar{max-width:100%}
 .gchip .mcomp small{font-size:12px}
 .gchip .pbar{height:7px}
 .gchip:active{background:var(--panel)}
@@ -334,6 +351,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--brand);outline-o
 .gmap.picked .gwires .w:not(.on),.gmap.picked .gwires .c:not(.on),.gmap.picked .gwires .halo{opacity:.35}
 .gmapsec.nochk .gwires .c,.gmapsec.nochk .gwires .halo,.gmapsec.nochk .wl.c{display:none}
 .glabels{position:absolute;inset:0;pointer-events:none;z-index:2}
+.gwires.top{z-index:4}
 .wl{position:absolute;font-size:14px;line-height:1.35;color:var(--mute);max-width:150px;width:max-content;text-wrap:balance}
 .wl.r{transform:translate(10px,-50%)}
 .wl.l{transform:translate(calc(-100% - 10px),-50%);text-align:right}

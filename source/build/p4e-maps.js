@@ -5,14 +5,18 @@
    leader, lawmakers and courts; tap one to open it in its own layer's map. Facts come from the government guide and
    official sources; people and party splits come from the live Officials tab and Settings. */
 const V = (who, short, text) => [who, short, text];
+/* The federal map's courts and chambers, so a line to a whole branch also lights when one of its parts is tapped. */
+const FED_COURTS = ['scotus', 'appeals', 'district'], FED_CHAMBERS = ['senate', 'house'];
 const MAPS = {
   overview: {
     title: 'How the layers fit together',
     sub: 'Each layer splits power between a leader who runs it, a body that writes its laws, and courts. Tap any piece to open it in its own map.',
     cols: [290, 60, 260, 60, 290], gap: 96,
     place: {federal: [1, 1, 5], state: [2, 1, 5], county: [3, 1], school: [3, 3], city: [3, 5]},
-    edges: [['federal', 'state', 'U.S. law comes first', {lab: 'r'}], ['state', 'county', 'sets its powers', {lab: 'r'}], ['state', 'school', 'sets school law', {lab: 'r'}], ['state', 'city', 'charter under state law', {lab: 'r', w: 105}],
-      ['county', 'school', 'funds', {k: 'c', fs: 'r', ts: 'l'}], ['federal.scotus', 'state.courts', 'can review state rulings on federal law', {k: 'c', lab: 'r', w: 150, lt: .3}]],
+    /* Federal law outranks state law as a whole. The rest start at the branch that holds the power: state lawmakers set
+       what counties, schools and cities may do, and the County Commission sets the school board's local money. */
+    edges: [['federal', 'state', 'U.S. law comes first', {lab: 'r'}], ['state.ga', 'county', 'state law sets its powers', {f: .1, t: .5, ls: 2, lab: 'r', w: 96}], ['state.ga', 'school', 'sets school law', {f: .5, lab: 'r'}], ['state.ga', 'city', 'charter under state law', {f: .9, t: .5, ls: 2, lab: 'r', w: 105}],
+      ['county.comm', 'school.school', 'funds', {k: 'c', fs: 'r', ts: 'l', ls: 2, lab: 'a', lt: 0}], ['federal.scotus', 'state.courts', 'can review state rulings on federal law', {k: 'c', lab: 'r', w: 150, lt: .3}]],
     nodes: {
       federal: {t: 'Federal government', ab: 'Federal', s: 'Laws for the whole country', offices: ['president', 'vice-president', 'us-senate', 'us-house', 'us-supreme-court'], open: 'federal',
         chips: [{id: 'pres', t: 'President', k: 'Executive'}, {id: 'leg', t: 'Congress', k: 'Legislative', parts: [['senate', 'Senate'], ['house', 'House']]}, {id: 'scotus', t: 'Supreme Court', k: 'Judicial'}],
@@ -22,7 +26,7 @@ const MAPS = {
         chips: [{id: 'gov', t: 'Governor', k: 'Executive'}, {id: 'ga', t: 'General Assembly', k: 'Legislative', wide: 1}, {id: 'courts', t: 'Courts', k: 'Judicial'}],
         role: 'Writes the laws counties and cities live under, runs state services, and draws the maps for legislative and congressional districts.',
         checks: [V('federal', 'law comes first', 'Federal law and the U.S. Constitution come first. The U.S. Supreme Court can review state court rulings that turn on federal law.')],
-        powers: [V('county', 'sets its powers', 'Counties are arms of the state. Hamilton County needed state lawmakers\u2019 special legislation even to try a mayoral term limit.'), V('city', 'sets charter rules', 'Cities get their charters under state law. Chattanooga amends its charter by council vote and referendum.')]},
+        powers: [V('county', 'sets its powers', 'Counties are arms of the state, and the General Assembly decides what they may do. Hamilton County needed state lawmakers\u2019 special legislation even to try a mayoral term limit.'), V('school', 'sets school law', 'The General Assembly writes the laws every school district runs under.'), V('city', 'sets charter rules', 'Cities get their charters under laws the General Assembly passes. Chattanooga amends its charter by council vote and referendum.')]},
       county: {t: 'Hamilton County', ab: 'County', s: 'County services, the jail and courts', offices: ['county-mayor', 'county-commission'], open: 'county',
         chips: [{id: 'mayor', t: 'Mayor', k: 'Executive'}, {id: 'comm', t: 'Commission', k: 'Legislative'}, {id: 'courts', t: 'Courts', k: 'Judicial'}],
         role: 'Funds the schools, the jail and the courts, and runs county services for everyone in the county, inside and outside cities.',
@@ -31,7 +35,7 @@ const MAPS = {
       school: {t: 'Schools', ab: 'Schools', s: 'Hamilton County Schools', offices: ['school-board', 'superintendent'], open: 'county',
         chips: [{id: 'school', t: 'School board', k: 'Sets policy'}, {id: 'supt', t: 'Superintendent', k: 'Runs the schools'}],
         role: 'The school board sets policy, approves the school budget and hires the superintendent. City schools merged into the county system in 1997, so city residents vote here too.',
-        checks: [V('county', 'funds', 'The County Commission decides how much local money the schools get, and fills vacancies on the board.')]},
+        checks: [V('county', 'funds', 'The County Commission decides how much local money the schools get, and fills vacancies on the board.'), V('state', 'sets school law', 'The General Assembly writes the laws every school district runs under.')]},
       city: {t: 'City of Chattanooga', ab: 'City', s: 'Police, fire and city streets', offices: ['city-mayor', 'city-council', 'city-judge'], open: 'city',
         chips: [{id: 'mayor', t: 'Mayor', k: 'Executive'}, {id: 'council', t: 'Council', k: 'Legislative'}, {id: 'court', t: 'City Court', k: 'Judicial'}],
         role: 'Runs police, fire and public works inside city limits. City residents pay both city and county property taxes.',
@@ -131,8 +135,12 @@ const MAPS = {
     title: 'Voters elect few officials; other branches pick the rest', sub: 'Voters choose the governor, legislators and trial judges directly. The governor, the legislature and the Supreme Court pick nearly everyone else.',
     cols: [236, 110, 236, 110, 236], gap: 110,
     place: {voters: [1, 1, 5], gov: [2, 1], ga: [2, 5], cabinet: [3, 1], courts: [3, 3], officers: [3, 5], ag: [4, 3]},
-    edges: [['voters', 'gov', 'elect', {lab: 'r'}], ['voters', 'courts', 'keep or remove (retention vote)', {lab: 'r', ly: .12}], ['voters', 'ga', 'elect by district', {lab: 'r'}], ['gov', 'cabinet', 'appoints', {f: .36, lab: 'l'}], ['gov', 'courts', 'appoints', {f: .86, t: .27, y: .35}], ['ga', 'courts', 'confirms', {f: .14, t: .73, y: .35}], ['ga', 'officers', 'elects', {f: .64, lab: 'r'}], ['courts', 'ag', 'Supreme Court appoints', {lab: 'r'}],
-      ['gov', 'ga', 'can veto, calls special sessions', {k: 'c', fs: 'r', ts: 'l', fy: .3, lab: 'a', lt: .22, w: 120}], ['ga', 'gov', 'overrides veto, can impeach', {k: 'c', fs: 'l', ts: 'r', fy: .7, lab: 'b', lt: .22, w: 120}], ['courts', 'ga', 'can strike down laws', {k: 'c', fs: 't', ts: 'b', f: .92, t: .38, y: .8}], ['courts', 'gov', 'can rule against', {k: 'c', fs: 't', ts: 'b', f: .08, t: .62, y: .8}], ['ga', 'voters', 'proposes amendments', {k: 'c', fs: 't', ts: 'b', f: .2, lab: 'l', w: 100}]],
+    edges: [['voters', 'gov', 'elect', {lab: 'r'}], ['voters', 'courts', 'keep or remove (retention vote)', {lab: 'r', ly: .12}], ['voters', 'ga', 'elect by district', {lab: 'r'}], ['gov', 'cabinet', 'appoints', {f: .36, lab: 'l'}], ['gov', 'courts', 'appoints', {f: .86, t: .27, y: .35}], ['ga', 'courts', 'confirms', {f: .14, t: .73, y: .35}], ['ga', 'officers', 'elects', {f: .64, lab: 'r'}], ['courts.tnsc', 'ag', 'Supreme Court appoints', {lab: 'r'}],
+      /* Veto and override run between the governor and the whole General Assembly; impeachment starts in the House and the trial in the Senate. */
+      ['gov', 'ga', 'can veto, calls special sessions', {k: 'c', fs: 'r', ts: 'l', via: [], fp: ['t', 'ga.senate', 64], tp: ['t', 'ga.senate', 64], lab: 'a', lt: .2, w: 120}],
+      ['ga', 'gov', 'overrides veto', {k: 'c', fs: 'l', ts: 'r', via: [], fp: ['t', 'ga.senate', 30], tp: ['t', 'ga.senate', 30], lab: 'b', lt: .2}],
+      ['ga.senate', 'gov', 'tries impeachments', {k: 'c', fs: 'l', ts: 'r', yref: 'ga.senate', fy: .5, lab: 'a', lt: .7}],
+      ['ga.house', 'gov', 'can impeach', {k: 'c', fs: 'l', ts: 'r', yref: 'ga.house', fy: .5, lab: 'a', lt: .7}], ['courts', 'ga', 'can strike down laws', {k: 'c', fs: 't', ts: 'b', f: .92, t: .38, y: .8}], ['courts', 'gov', 'can rule against', {k: 'c', fs: 't', ts: 'b', f: .08, t: .62, y: .8}], ['ga', 'voters', 'proposes amendments', {k: 'c', fs: 't', ts: 'b', f: .2, lab: 'l', w: 100}]],
     nodes: {
       voters: {t: 'Voters', s: 'Also elect trial judges, district attorneys and public defenders (8-year terms)', kind: 'voters',
         role: 'Tennessee voters elect only one statewide executive, the governor, plus their state senator and representative. They keep or remove appellate judges in retention votes.',
@@ -140,23 +148,43 @@ const MAPS = {
       gov: {t: 'Governor', s: ['Statewide vote, 4 years', 'Two terms in a row max'], offices: ['governor'],
         role: 'Runs the executive branch, proposes the state budget, signs or vetoes bills, and appoints department heads and appellate judges.',
         chosen: 'Statewide vote for four years, no more than two terms in a row.',
-        checks: [V('ga', 'overrides veto', 'The same simple majority that passes a bill overrides a veto: 50 of 99 House votes and 17 of 33 Senate votes. Tennessee\u2019s governor has one of the weakest vetoes in the country.'), V('ga', 'can impeach', 'The House impeaches and the Senate tries; two-thirds of the Senate must vote to convict.'), V('courts', 'can rule against', 'Courts can strike down the governor\u2019s actions, and state laws, that break the law or the constitution.'), V('voters', 'elect', 'Voters elect the governor every four years.')],
+        checks: [V('ga', 'overrides veto', 'The same simple majority that passes a bill overrides a veto: 50 of 99 House votes and 17 of 33 Senate votes. Tennessee\u2019s governor has one of the weakest vetoes in the country.'), V('house', 'can impeach', 'The House alone can impeach the governor; the Senate then holds the trial.'), V('senate', 'tries impeachments', 'The Senate tries every impeachment; two-thirds of the senators must vote to convict.'), V('courts', 'can rule against', 'Courts can strike down the governor\u2019s actions, and state laws, that break the law or the constitution.'), V('voters', 'elect', 'Voters elect the governor every four years.')],
         powers: [V('ga', 'can veto', 'Can veto a bill, or cut spending lines in a budget bill, within 10 days, Sundays excepted. A bill left unsigned becomes law.'), V('cabinet', 'appoints', 'Appoints department heads and can remove them.'), V('courts', 'appoints', 'Appoints Supreme Court and appeals court judges.'), V('ga', 'special session', 'Can call a special session and limit what it may pass.')]},
-      ga: {t: 'General Assembly', ab: 'Legislature', s: ['33 senators, 99 reps', 'Senate picks Lt. Gov.'], offices: ['state-senate', 'state-house', 'lt-governor', 'house-speaker'], split: [['Senate', 'senateSplit', 33], ['House', 'houseSplit', 99]],
+      ga: {t: 'General Assembly', ab: 'Legislature', s: ['33 senators, 99 reps', 'Senate picks Lt. Gov.'], parts: ['senate', 'house'], offices: ['state-senate', 'state-house', 'lt-governor', 'house-speaker'], split: [['Senate', 'senateSplit', 33], ['House', 'houseSplit', 99]],
         role: 'Writes state laws and the budget. A bill needs a majority of all members, 50 House votes and 17 Senate votes, after three readings in each chamber.',
         chosen: 'Voters elect senators to four-year terms and representatives to two-year terms, with no term limits; terms start on Election Day. The Senate elects the lieutenant governor, who is also Speaker of the Senate.',
         checks: [V('gov', 'can veto', 'The governor can veto bills; the General Assembly overrides with a majority of all members.'), V('courts', 'can strike down', 'Courts can strike down a state law. Constitutional challenges go to a three-judge panel (2021 law).'), V('voters', 'elect', 'Voters elect every member.')],
-        powers: [V('gov', 'overrides veto', 'Overrides a veto with a majority of all members, and can impeach.'), V('courts', 'confirms', 'Has 60 days to reject a governor\u2019s judicial appointee; if it doesn\u2019t, the judge is confirmed. It can remove a judge or district attorney with two-thirds of each chamber.'), V('officers', 'elects', 'Elects the Secretary of State, Treasurer and Comptroller, both chambers voting together.'), V('voters', 'proposes amendments', 'Proposes constitutional amendments: a majority in one General Assembly, two-thirds in the next, then voters decide.')]},
+        powers: [V('gov', 'overrides veto', 'Overrides a veto with a majority of all members of each chamber, the same majority that passes a bill.'), V('courts', 'confirms', 'Has 60 days to reject a governor\u2019s judicial appointee; if it doesn\u2019t, the judge is confirmed. It can remove a judge or district attorney with two-thirds of each chamber.'), V('officers', 'elects', 'Elects the Secretary of State, Treasurer and Comptroller, both chambers voting together.'), V('voters', 'proposes amendments', 'Proposes constitutional amendments: a majority in one General Assembly, two-thirds in the next, then voters decide.')]},
+      senate: {t: 'State Senate', ab: 'Senate', s: '33 members, 4-year terms', offices: ['state-senate', 'lt-governor'], split: [['', 'senateSplit', 33]],
+        role: 'Passes bills with the House, and holds the trial when the House impeaches an official; two-thirds of the senators must vote to convict. Senators elect the lieutenant governor, who is also Speaker of the Senate.',
+        chosen: 'Voters in each of 33 districts elect a senator to a four-year term; about half the seats are up every two years. There are no term limits.',
+        checks: [V('gov', 'can veto', 'The governor can veto bills; a majority of all members of each chamber overrides.'), V('house', 'must agree', 'A bill becomes law only if both chambers pass it.'), V('courts', 'can strike down', 'Courts can strike down a state law that breaks the constitution.'), V('voters', 'elect', 'Voters in each district elect their senator.')],
+        powers: [V('gov', 'tries impeachments', 'Holds the trial when the House impeaches the governor or another state official; two-thirds of the senators must vote to convict.')]},
+      house: {t: 'State House', ab: 'House', s: '99 members, 2-year terms', offices: ['state-house', 'house-speaker'], split: [['', 'houseSplit', 99]],
+        role: 'Passes bills with the Senate, and alone can impeach the governor, judges and other state officials. Representatives elect the Speaker of the House.',
+        chosen: 'Voters in each of 99 districts elect a representative every two years. There are no term limits.',
+        checks: [V('gov', 'can veto', 'The governor can veto bills; a majority of all members of each chamber overrides.'), V('senate', 'must agree', 'A bill becomes law only if both chambers pass it.'), V('courts', 'can strike down', 'Courts can strike down a state law that breaks the constitution.'), V('voters', 'elect', 'Voters in each district elect their representative.')],
+        powers: [V('gov', 'can impeach', 'Can impeach the governor or another state official; the Senate then holds the trial.')]},
       cabinet: {t: 'Cabinet', s: ['Department heads', 'Governor can remove them'], kind: 'staff',
         role: 'Run state departments such as health, education, transportation and safety. There are about two dozen commissioners.',
         chosen: 'Appointed by the governor, who can remove them.',
         checks: [V('gov', 'appoints', 'The governor appoints and can remove them.'), V('ga', 'funds', 'The General Assembly funds their departments and writes the laws they carry out.')]},
-      courts: {t: 'Appellate courts', ab: 'Supreme Court', s: ['5 justices, 24 judges', '8-year terms'], offices: ['tn-supreme-court'], kind: 'court', by: 'governor', clab: 'Named by',
+      courts: {t: 'Appellate courts', ab: 'Supreme Court', s: '8-year terms', parts: ['tnsc', 'tnapp'], partsRow: 1, offices: ['tn-supreme-court'], kind: 'court', by: 'governor', clab: 'Named by',
         listNote: 'The app lists the five Supreme Court justices; the 24 appeals court judges are listed on tncourts.gov. Judges have no party, so the bars show the party of the governor who appointed each.',
         role: 'The Supreme Court and the two appeals courts hear appeals and decide what the state constitution and laws mean.',
         chosen: 'The governor appoints; the legislature has 60 days to reject; then voters keep or remove each judge in a yes/no retention vote at the next August election and every eight years. No more than two of the five justices may come from the same grand division of the state.',
         checks: [V('gov', 'appoints', 'The governor appoints its judges.'), V('ga', 'confirms', 'The legislature confirms appointees and can remove a judge with two-thirds of each chamber.'), V('voters', 'retention vote', 'Voters keep or remove each judge in retention votes.')],
         powers: [V('gov', 'can rule against', 'Can strike down actions of the governor and state agencies that break the law or the constitution.'), V('ga', 'can strike down', 'Can strike down state laws that break the constitution.'), V('ag', 'appoints', 'The Supreme Court appoints the Attorney General for eight years.')]},
+      tnsc: {t: 'Tennessee Supreme Court', ab: 'Supreme Court', s: '5 justices', offices: ['tn-supreme-court'], kind: 'court', by: 'governor', clab: 'Named by',
+        listNote: 'Judges have no party, so the bars show the party of the governor who appointed each justice.',
+        role: 'The state\u2019s highest court has the final word on what the state constitution and laws mean, and it alone appoints the Attorney General.',
+        chosen: 'The governor appoints; the legislature has 60 days to reject; then voters keep or remove each justice in a yes/no retention vote at the next August election and every eight years. No more than two of the five may come from the same grand division of the state.',
+        checks: [V('gov', 'appoints', 'The governor appoints the justices.'), V('ga', 'confirms', 'The legislature can reject an appointee within 60 days, and can remove a justice with two-thirds of each chamber.'), V('voters', 'retention vote', 'Voters keep or remove each justice in retention votes.')],
+        powers: [V('ag', 'appoints', 'Appoints the Attorney General for eight years.'), V('tnapp', 'can overturn', 'Can review and overturn decisions of the two appeals courts.')]},
+      tnapp: {t: 'Court of Appeals and Court of Criminal Appeals', ab: 'Appeals courts', s: '24 judges', kind: 'court',
+        role: 'The Court of Appeals hears civil appeals and the Court of Criminal Appeals hears criminal appeals. Most cases end here.',
+        chosen: 'Chosen the same way as the justices: the governor appoints, the legislature can reject, and voters keep or remove each judge in retention votes.',
+        checks: [V('gov', 'appoints', 'The governor appoints the judges.'), V('ga', 'confirms', 'The legislature can reject an appointee within 60 days.'), V('voters', 'retention vote', 'Voters keep or remove each judge in retention votes.'), V('tnsc', 'can overturn', 'The Supreme Court can review and overturn their decisions.')]},
       officers: {t: 'Three officers', s: ['Secretary of State: 4 yrs', 'Treasurer: 2 yrs', 'Comptroller: 2 yrs'], offices: ['secretary-of-state', 'treasurer', 'comptroller'],
         role: 'The Secretary of State oversees elections and business filings, the Treasurer manages the state\u2019s money, and the Comptroller audits state and local governments.',
         chosen: 'Elected by all 132 legislators voting together in a joint convention, where 67 votes wins. The majority party\u2019s caucus picks the nominees beforehand.',
@@ -164,45 +192,61 @@ const MAPS = {
       ag: {t: 'Attorney General', s: '8-year term', offices: ['attorney-general'],
         role: 'The state\u2019s lawyer: defends state laws in court and gives legal opinions.',
         chosen: 'Appointed by the Tennessee Supreme Court for eight years. Tennessee is the only state where the top court picks the attorney general.',
-        checks: [V('courts', 'appoints', 'The Supreme Court appoints the Attorney General.')]}
+        checks: [V('tnsc', 'appoints', 'The Supreme Court appoints the Attorney General.')]}
     }
   },
   federal: {
     title: 'Three branches share power in Washington',
-    sub: 'Congress makes the laws, the president carries them out, and the courts decide what they mean. Each branch can check the other two.',
-    cols: [120, 12, 120, 100, 236, 100, 120, 12, 120], gap: 96,
-    place: {voters: [1, 1, 9], pres: [2, 1], vp: [2, 3], senate: [2, 7], house: [2, 9], cabinet: [3, 1, 3], scotus: [3, 5], speaker: [3, 7, 3], appeals: [4, 5], district: [5, 5]},
-    edges: [['voters', 'pres', 'elect (Electoral College)', {lab: 'r'}], ['voters', 'senate', 'elect, 2 per state', {lab: 'l'}], ['voters', 'house', 'elect by district', {lab: 'l', w: 62}], ['vp', 'senate', 'presides, breaks ties', {fs: 'r', ts: 'l'}], ['pres', 'cabinet', 'appoints', {f: .3, lab: 'r', ly: .72}], ['pres', 'scotus', 'nominates judges', {f: .82, t: .25, y: .3, lx: .65, w: 80}], ['senate', 'scotus', 'confirms judges', {f: .18, t: .75, y: .3, lx: .4, w: 80}], ['house', 'speaker', 'elects', {lab: 'r'}], ['scotus', 'appeals', 'can overturn', {lab: 'r'}], ['appeals', 'district', 'can overturn', {lab: 'r'}],
-      ['exec', 'leg', 'can veto bills', {k: 'c', fs: 'r', ts: 'l', yref: 'vp', fy: .18, who: ['pres']}], ['leg', 'exec', 'override vetoes, impeach, control funding', {k: 'c', fs: 'l', ts: 'r', yref: 'vp', fy: .82, lab: 'b', w: 260, who: ['senate', 'house']}], ['scotus', 'exec', 'can rule against', {k: 'c', fs: 'l', ts: 'r', yref: 'scotus', fy: .32, w: 78, who: ['pres']}], ['scotus', 'leg', 'can strike down laws', {k: 'c', fs: 'r', ts: 'l', yref: 'scotus', fy: .3, w: 78, who: ['senate', 'house']}], ['leg', 'scotus', 'can impeach judges', {k: 'c', fs: 'l', ts: 'r', yref: 'scotus', fy: .74, lab: 'b', w: 78, who: ['house', 'senate']}]],
+    sub: 'Congress makes the laws, the president carries them out, and the courts decide what they mean. Each line starts at the office that holds that power.',
+    cols: [128, 16, 140, 112, 236, 170, 140, 16, 140],
+    rows: ['auto', '124px', 'auto', '132px', 'auto', '76px', 'auto', '76px', 'auto'],
+    place: {voters: [1, 1, 9], vp: [3, 1], pres: [3, 3], senate: [3, 7], house: [3, 9], cabinet: [5, 1], scotus: [5, 5], speaker: [5, 7, 3], appeals: [7, 5], district: [9, 5]},
+    /* The president sits next to Congress so his lines run straight across. The House's lines pass under the Senate,
+       and the courts' lines leave the whole judicial branch: any federal court can strike down a law. */
+    edges: [['voters', 'pres', 'elect (Electoral College)', {lab: 'r', ly: .3}], ['voters', 'senate', 'elect, 2 per state', {lab: 'l', ly: .3}], ['voters', 'house', 'elect by district', {lab: 'l', ly: .3, w: 62}],
+      ['pres', 'cabinet', 'appoints', {f: .1, ts: 'r', ty: .45, lab: 'l'}],
+      ['pres', 'jud', 'nominates judges', {f: .5, ts: 'l', via: [], tp: ['y', 'scotus', .52], ls: 1, lab: 'a', lt: .62, who: FED_COURTS}],
+      ['senate', 'jud', 'confirms judges', {fs: 'l', fy: .9, ts: 'r', via: [['mid', ['r', 'jud'], ['l', 'leg'], .3]], tp: ['y', 'scotus', .14], ls: 0, lab: 'a', w: 70, who: FED_COURTS}],
+      ['house', 'speaker', 'elects', {f: .82, lab: 'l'}], ['scotus', 'appeals', 'can overturn', {lab: 'r'}], ['appeals', 'district', 'can overturn', {lab: 'r'}],
+      ['pres', 'leg', 'can veto bills', {k: 'c', fs: 'r', ts: 'l', yref: 'pres', fy: .14, lab: 'a', lt: .25, who: FED_CHAMBERS}],
+      ['leg', 'pres', 'can override a veto', {k: 'c', fs: 'l', ts: 'r', yref: 'pres', fy: .3, lab: 'a', lt: .25, who: FED_CHAMBERS}],
+      ['senate', 'pres', 'tries impeachments, approves treaties', {k: 'c', fs: 'l', ts: 'r', yref: 'pres', fy: .46, lab: 'a', lt: .5, w: 300}],
+      ['leg', 'exec', 'controls funding', {k: 'c', fs: 'l', ts: 'r', yref: 'pres', fy: .62, lab: 'a', lt: .25, who: [...FED_CHAMBERS, 'pres', 'cabinet']}],
+      ['house', 'pres', 'can impeach', {k: 'c', fs: 'b', ts: 'b', f: .12, t: .88, d: 44, ls: 1, lab: 'a', lt: .55}],
+      ['house', 'jud', 'can impeach judges', {k: 'c', fs: 'b', f: .32, ts: 'r', via: [['b', 'house', 86], ['mid', ['r', 'jud'], ['l', 'leg'], .7]], tp: ['y', 'scotus', .46], ls: 1, lab: 'b', who: FED_COURTS}],
+      ['vp', 'senate', 'presides, breaks ties', {k: 'c', fs: 't', ts: 't', f: .6, t: .18, d: 34, ls: 1, lab: 'a'}],
+      ['pres', 'jud', 'can pardon', {k: 'c', f: .3, ts: 'l', via: [], tp: ['y', 'scotus', .86], ls: 1, lab: 'a', lt: .62, who: FED_COURTS}],
+      ['jud', 'leg', 'can strike down laws', {k: 'c', fs: 'r', ts: 'l', yref: 'scotus', fy: .8, lab: 'b', who: [...FED_COURTS, ...FED_CHAMBERS]}],
+      ['jud', 'pres', 'can rule against', {k: 'c', fs: 'l', ts: 'b', t: .7, via: [], fp: ['y', 'scotus', .2], ls: 0, lab: 'a', lt: .45, who: FED_COURTS}]],
     nodes: {
       voters: {t: 'Voters', s: ['Elect Congress and the president', 'Tennessee: 11 electoral votes, 2 senators, 9 representatives'], kind: 'voters',
         role: 'Tennessee voters choose 11 presidential electors, two U.S. senators for six-year terms and a U.S. representative every two years. The state legislature draws the congressional map. Federal judges are not elected.',
         powers: [V('pres', 'elect', 'Elect the president and vice president every four years through the Electoral College; it takes 270 of 538 electoral votes to win.'), V('senate', 'elect', 'Elect two senators statewide, each for a six-year term.'), V('house', 'elect', 'Elect a representative in each district every two years.')]},
-      leg: {t: 'Legislative branch', ab: 'Congress', s: ['Makes the laws'], sub: ['senate', 'house', 'speaker'], kind: 'branch', offices: ['us-senate', 'us-house'],
+      leg: {t: 'Legislative branch', ab: 'Congress', s: ['Makes the laws'], sub: ['senate', 'house', 'speaker'], kind: 'branch', offices: ['us-senate', 'us-house'], pad: {l: 34},
         role: 'Congress writes federal laws, sets taxes and the budget, declares war, and can impeach and remove federal officials. A bill becomes law only if the Senate and the House both pass it.',
         chosen: 'Voters elect every member: two senators per state for six-year terms, and 435 representatives in districts for two-year terms.',
-        checks: [V('exec', 'can veto', 'The president can veto bills Congress passes; it takes two-thirds of both chambers to override.'), V('jud', 'can strike down', 'Federal courts can strike down laws that break the Constitution.'), V('voters', 'elect', 'Voters elect every member of Congress.')],
-        powers: [V('exec', 'override, impeach, fund', 'Congress can override a veto with two-thirds of both chambers, controls the budget, and can impeach and remove the president. The Senate confirms the president\u2019s nominees.'), V('jud', 'confirm, impeach, set size', 'The Senate confirms judges; Congress can impeach and remove them, and decides how many judges and courts there are.')]},
-      exec: {t: 'Executive branch', ab: 'President', s: ['Carries out the laws'], sub: ['pres', 'vp', 'cabinet'], kind: 'branch', offices: ['president', 'vice-president'],
+        checks: [V('pres', 'can veto', 'The president can veto bills Congress passes; it takes two-thirds of both chambers to override.'), V('jud', 'can strike down', 'Federal courts can strike down laws that break the Constitution; the Supreme Court has the final word.'), V('voters', 'elect', 'Voters elect every member of Congress.')],
+        powers: [V('pres', 'can override a veto', 'Two-thirds of the House and two-thirds of the Senate can override a veto.'), V('exec', 'controls funding', 'Congress decides how much money the president and every department can spend.'), V('jud', 'sets up the courts', 'Congress decides how many judges and lower courts there are. The Senate confirms judges and the House can impeach them.')]},
+      exec: {t: 'Executive branch', ab: 'President', s: ['Carries out the laws'], sub: ['pres', 'vp', 'cabinet'], kind: 'branch', offices: ['president', 'vice-president'], pad: {r: 34},
         role: 'The president, the vice president and the federal departments carry out and enforce federal law, run the military and handle foreign policy.',
         chosen: 'The president and vice president are elected together every four years through the Electoral College. Department heads are appointed.',
-        checks: [V('leg', 'override, impeach, fund', 'Congress can override a veto with two-thirds of both chambers, controls the budget, and can impeach and remove the president.'), V('jud', 'can rule against', 'Courts can rule a president\u2019s actions unconstitutional or illegal.'), V('voters', 'elect', 'Voters elect the president and vice president every four years.')],
+        checks: [V('leg', 'controls funding', 'Congress decides how much money every department can spend.'), V('house', 'can impeach', 'The House can impeach the president, the vice president and other officials; the Senate holds the trial.'), V('jud', 'can rule against', 'Federal courts can rule the president\u2019s actions unconstitutional or illegal.'), V('voters', 'elect', 'Voters elect the president and vice president every four years.')],
         powers: [V('leg', 'can veto', 'The president can veto bills Congress passes.'), V('jud', 'nominates, pardons', 'The president nominates every federal judge and can pardon people for federal crimes.')]},
-      jud: {t: 'Judicial branch', ab: 'Courts', s: ['Decides what laws mean', 'Appointed for life, not elected'], sub: ['scotus', 'appeals', 'district'], kind: 'branch', offices: ['us-supreme-court'], by: 'president',
-        role: 'Federal courts decide cases under the Constitution and federal law, and can strike down laws and actions that break the Constitution.',
+      jud: {t: 'Judicial branch', ab: 'Courts', s: ['Decides what laws mean', 'Appointed for life, not elected'], sub: ['scotus', 'appeals', 'district'], kind: 'branch', offices: ['us-supreme-court'], by: 'president', pad: {l: 22, r: 22},
+        role: 'Federal courts decide cases under the Constitution and federal law. Any federal court can rule a law or a president\u2019s action unconstitutional; the Supreme Court has the last word.',
         chosen: 'The president nominates federal judges and the Senate confirms them. They serve for life during good behavior.',
-        checks: [V('exec', 'nominates, pardons', 'The president nominates every federal judge and can pardon people for federal crimes.'), V('leg', 'confirm, impeach, set size', 'The Senate confirms judges; Congress can impeach and remove them, and decides how many judges and courts there are.')],
-        powers: [V('leg', 'can strike down', 'Courts can strike down laws Congress passes when they break the Constitution.'), V('exec', 'can rule against', 'Courts can rule a president\u2019s actions unconstitutional or illegal.')]},
+        checks: [V('pres', 'nominates, pardons', 'The president nominates every federal judge and can pardon people for federal crimes.'), V('senate', 'confirms', 'The Senate confirms or rejects every judge.'), V('house', 'can impeach', 'The House can impeach a judge; the Senate holds the trial.'), V('leg', 'sets up the courts', 'Congress decides how many judges and lower courts there are.')],
+        powers: [V('leg', 'can strike down', 'Courts can strike down laws Congress passes when they break the Constitution.'), V('pres', 'can rule against', 'Courts can rule a president\u2019s actions unconstitutional or illegal.')]},
       senate: {t: 'Senate', s: ['100 senators, 2 per state', '6-year terms'], offices: ['us-senate'], split: [['Tennessee\u2019s 2', '@holders', 2], ['All 100 senators', 'usSenateSplit', 100, 'sheet']],
         role: 'Passes laws with the House, confirms the president\u2019s nominees, approves treaties by a two-thirds vote, and holds impeachment trials.',
         chosen: 'Each state elects two senators to six-year terms; about a third of the seats are up every two years. The vice president presides. When a Tennessee seat opens, the governor appoints a senator who serves until the next regular November election.',
-        checks: [V('pres', 'can veto', 'The president can veto its bills; two-thirds of both chambers override.'), V('house', 'must agree', 'A bill becomes law only if both chambers pass it.'), V('scotus', 'can strike down', 'The Supreme Court can strike down laws that break the Constitution.'), V('vp', 'breaks ties', 'The vice president presides over the Senate and casts the deciding vote in a tie.'), V('voters', 'elect', 'Tennessee voters elect both senators statewide.')],
-        powers: [V('pres', 'tries impeachment', 'After a House impeachment, the Senate holds the trial; two-thirds convicts and removes.'), V('cabinet', 'confirms', 'Confirms or rejects department heads and other top officials.'), V('scotus', 'confirms', 'Confirms or rejects Supreme Court justices.'), V('appeals', 'confirms', 'Confirms or rejects appeals court judges.'), V('district', 'confirms', 'Confirms or rejects district judges.')]},
+        checks: [V('pres', 'can veto', 'The president can veto its bills; two-thirds of both chambers override.'), V('house', 'must agree', 'A bill becomes law only if both chambers pass it.'), V('jud', 'can strike down', 'Federal courts can strike down laws that break the Constitution.'), V('vp', 'breaks ties', 'The vice president presides over the Senate and casts the deciding vote in a tie.'), V('voters', 'elect', 'Tennessee voters elect both senators statewide.')],
+        powers: [V('pres', 'tries impeachments, approves treaties', 'After a House impeachment, the Senate holds the trial; two-thirds of the senators present convicts and removes. Treaties the president makes need the same two-thirds.'), V('cabinet', 'confirms', 'Confirms or rejects department heads and other top officials.'), V('jud', 'confirms judges', 'Confirms or rejects every federal judge the president nominates.')]},
       house: {t: 'House', s: ['435 seats by population', '2-year terms'], offices: ['us-house'], split: [['Tennessee\u2019s 9', 'tnHouseSplit', 9], ['Your district', '@holders', 1], ['All 435 seats', 'usHouseSplit', 435, 'sheet']],
-        role: 'Passes laws with the Senate, starts every tax bill, and can impeach federal officials by a simple majority.',
+        role: 'Passes laws with the Senate, starts every tax bill, and alone can impeach federal officials, by a simple majority.',
         chosen: 'Seats are divided among the states by population; Tennessee has nine, in districts drawn by the legislature. Members serve two-year terms. An open seat is filled by special election, not appointment.',
-        checks: [V('pres', 'can veto', 'The president can veto its bills; two-thirds of both chambers override.'), V('senate', 'must agree', 'A bill becomes law only if both chambers pass it.'), V('scotus', 'can strike down', 'The Supreme Court can strike down laws that break the Constitution.'), V('voters', 'elect', 'Voters in each district elect a representative every two years.')],
-        powers: [V('pres', 'can impeach', 'Impeaches the president or other federal officials by a simple majority.'), V('cabinet', 'funds', 'Starts every tax bill and, with the Senate, funds every department.'), V('speaker', 'elects', 'Elects the Speaker when each new Congress meets.')]},
+        checks: [V('pres', 'can veto', 'The president can veto its bills; two-thirds of both chambers override.'), V('senate', 'must agree', 'A bill becomes law only if both chambers pass it.'), V('jud', 'can strike down', 'Federal courts can strike down laws that break the Constitution.'), V('voters', 'elect', 'Voters in each district elect a representative every two years.')],
+        powers: [V('pres', 'can impeach', 'Impeaches the president or other federal officials by a simple majority; the Senate then holds the trial.'), V('jud', 'can impeach judges', 'Can impeach a federal judge; the Senate holds the trial.'), V('speaker', 'elects', 'Elects the Speaker when each new Congress meets.')]},
       speaker: {t: 'Speaker of the House', s: ['Elected by the House', 'Second in line for president'],
         role: 'Presides over the House, sets its agenda and decides which bills come to a vote. The Speaker is second in line to become president, after the vice president.',
         chosen: 'Elected by the full House when each new Congress meets in January of odd-numbered years; the House can also vote to remove a Speaker.',
@@ -210,8 +254,8 @@ const MAPS = {
       pres: {t: 'President', s: ['4 years, two terms max', 'Commands the military'], offices: ['president'],
         role: 'Runs the executive branch, commands the military, signs or vetoes bills, makes treaties with the Senate\u2019s approval, and nominates judges, ambassadors and department heads.',
         chosen: 'Elected every four years through the Electoral College, on a ticket with the vice president. The 22nd Amendment allows no more than two terms.',
-        checks: [V('house', 'can impeach', 'The House can impeach the president with a simple majority.'), V('senate', 'tries impeachment', 'The Senate holds the trial; two-thirds must vote to convict and remove.'), V('scotus', 'can rule against', 'The Supreme Court can rule a president\u2019s actions unconstitutional or illegal.'), V('voters', 'elect', 'Voters choose the president every four years, through the Electoral College.')],
-        powers: [V('house', 'can veto', 'Can veto any bill; overriding takes two-thirds of the House and the Senate.'), V('senate', 'can veto', 'Can veto any bill; overriding takes two-thirds of the Senate and the House.'), V('cabinet', 'appoints', 'Appoints department heads, with the Senate\u2019s approval, and can remove them.'), V('scotus', 'nominates', 'Nominates Supreme Court justices.'), V('appeals', 'nominates', 'Nominates appeals court judges.'), V('district', 'nominates, pardons', 'Nominates district judges, and can pardon people for federal crimes.')]},
+        checks: [V('leg', 'can override a veto', 'Two-thirds of the House and two-thirds of the Senate can override a veto.'), V('house', 'can impeach', 'The House can impeach the president with a simple majority.'), V('senate', 'tries impeachments', 'The Senate holds the trial; two-thirds of the senators present must vote to convict and remove. Treaties need the same two-thirds.'), V('jud', 'can rule against', 'Federal courts can rule a president\u2019s actions unconstitutional or illegal; the Supreme Court has the final word.'), V('voters', 'elect', 'Voters choose the president every four years, through the Electoral College.')],
+        powers: [V('leg', 'can veto', 'Can veto any bill Congress passes; overriding takes two-thirds of the House and the Senate.'), V('cabinet', 'appoints', 'Appoints department heads, with the Senate\u2019s approval, and can remove them.'), V('jud', 'nominates judges', 'Nominates every federal judge, from the district courts to the Supreme Court.'), V('jud', 'can pardon', 'Can pardon people for federal crimes or shorten their sentences, except in impeachments.')]},
       vp: {t: 'Vice President', s: ['Elected with the president', 'Breaks Senate ties'], offices: ['vice-president'],
         role: 'Presides over the Senate and casts the deciding vote in a tie, and is first in line to become president.',
         chosen: 'Elected on the same ticket as the president, every four years.',
@@ -220,13 +264,13 @@ const MAPS = {
       cabinet: {t: 'Cabinet', s: ['Department heads', 'Senate confirms them'], kind: 'staff',
         role: 'Run the executive departments, from Defense to Agriculture, and carry out federal law.',
         chosen: 'Nominated by the president and confirmed by the Senate; they serve at the president\u2019s pleasure.',
-        checks: [V('pres', 'appoints', 'The president appoints and can remove them.'), V('senate', 'confirms', 'The Senate must confirm them.'), V('house', 'funds', 'Congress funds their departments and can impeach officials.')]},
+        checks: [V('pres', 'appoints', 'The president appoints and can remove them.'), V('senate', 'confirms', 'The Senate must confirm them.'), V('leg', 'controls funding', 'Congress funds their departments; the House can impeach department heads and the Senate tries them.')]},
       scotus: {t: 'Supreme Court', s: ['9 justices, serve for life', 'Final word on the Constitution'], offices: ['us-supreme-court'], kind: 'court', by: 'president', clab: 'Named by',
         listNote: 'Judges have no party, so the bars show the party of the president who nominated each justice.',
         role: 'The nation\u2019s highest court. It takes appeals from the lower federal courts and from state supreme courts on federal questions. Its rulings on federal law bind every other court.',
         chosen: 'The president nominates and the Senate confirms. Justices serve for life during good behavior; Congress can remove one only by impeachment.',
         checks: [V('pres', 'nominates', 'The president nominates every justice.'), V('senate', 'confirms', 'The Senate confirms or rejects them.'), V('house', 'can impeach', 'The House can impeach a justice; the Senate holds the trial.')],
-        powers: [V('house', 'can strike down', 'Can strike down laws Congress passes when they break the Constitution.'), V('senate', 'can strike down', 'Can strike down laws Congress passes when they break the Constitution.'), V('pres', 'can rule against', 'Can rule a president\u2019s actions unconstitutional or illegal.'), V('appeals', 'can overturn', 'Can review and overturn decisions of the courts of appeals.')]},
+        powers: [V('leg', 'final word on laws', 'Has the final word when courts strike down laws Congress passes.'), V('pres', 'can rule against', 'Has the final word on whether a president\u2019s actions are unconstitutional or illegal.'), V('appeals', 'can overturn', 'Can review and overturn decisions of the courts of appeals.')]},
       appeals: {t: 'Courts of appeals', s: ['13 circuits', 'Tennessee is in the 6th'], kind: 'court',
         role: 'Hear appeals from the district courts. The Supreme Court takes only a small share of appeals, so these courts have the last word in most federal cases.',
         chosen: 'Judges are nominated by the president and confirmed by the Senate, and serve for life.',
@@ -292,7 +336,8 @@ function relTags(M, sel, nid) {
   if (!ins.length && !outs.length) return '';
   return `<span class="rtags">${ins.length ? `<span class="rtag in">${esc(ins.join(' \u00b7 '))}</span>` : ''}${outs.length ? `<span class="rtag out">${esc((s.ab || s.t) + ': ' + outs.join(' \u00b7 '))}</span>` : ''}</span>`;
 }
-const parentOf = (M, nid) => Object.keys(M.nodes).find(k => (M.nodes[k].sub || []).includes(nid));
+const kidsOf = n => n.sub || n.parts;
+const parentOf = (M, nid) => Object.keys(M.nodes).find(k => (kidsOf(M.nodes[k]) || []).includes(nid));
 /* Dim a box that has nothing to do with the tapped one. A branch and its own parts stay lit together. */
 const dimmed = (M, sel, nid) => { if (!sel || sel === nid) return false; const p = parentOf(M, nid); return !related(M, sel, nid) && p !== sel && parentOf(M, sel) !== nid && !(p && related(M, sel, p)); };
 /* A piece of a layer, shown inside the big picture: its name and party bar; tapping it opens that layer's map. */
@@ -326,16 +371,19 @@ function mapBlock(lvId) {
     if (!g.sub) continue;
     h += `<div class="gframe${sel === gid ? ' on' : ''}${dimmed(M, sel, gid) ? ' dim' : ''}" data-g="${esc(gid)}" data-parts="${esc(g.sub.join(' '))}"><button class="gflab" data-act="mnode" data-map="${esc(id)}" data-id="${esc(gid)}" aria-pressed="${sel === gid}">${relTags(M, sel, gid)}<b>${esc(g.t)}</b><span class="gs">${lines(g)}</span></button></div>`;
   }
-  h += `</div><div class="glabels" aria-hidden="true"></div><div class="ggrid" style="grid-template-columns:${M.cols.map(w => w + 'px').join(' ')};row-gap:${M.gap || 90}px">`;
+  /* rows sets each row's height (gap rows included), for maps that need more room between some rows than others. */
+  h += `</div><div class="glabels" aria-hidden="true"></div><div class="ggrid" style="grid-template-columns:${M.cols.map(w => w + 'px').join(' ')};${M.rows ? `grid-template-rows:${M.rows.join(' ')};row-gap:0` : `row-gap:${M.gap || 90}px`}">`;
   for (const [nid, [r, c, span]] of Object.entries(M.place)) {
     const n = M.nodes[nid], pos = `grid-row:${r};grid-column:${c} / span ${span || 1}`;
     if (!n) continue;
     const cls = `gnode k-${esc(n.kind || 'body')}${sel === nid ? ' on' : ''}${dimmed(M, sel, nid) ? ' dim' : ''}`;
     const title = `<b>${esc(n.t)}</b><span class="gs">${lines(n)}</span>`;
     if (n.chips) h += `<div class="${cls} gnode-grp" data-n="${esc(nid)}" style="${pos}"><button class="gtitle" data-act="mnode" data-map="${esc(id)}" data-id="${esc(nid)}" aria-pressed="${sel === nid}">${relTags(M, sel, nid)}${title}</button><div class="gchips ${(span || 1) > 1 ? 'b3' : 'rows'}">${n.chips.map(ch => chipHtml(n.open, ch)).join('')}</div></div>`;
+    /* A box made of parts (the General Assembly's two chambers): each part is its own button, so a line can start at it. */
+    else if (n.parts) h += `<div class="${cls} gnode-grp gnode-cmp" data-n="${esc(nid)}" style="${pos}"><button class="gtitle" data-act="mnode" data-map="${esc(id)}" data-id="${esc(nid)}" aria-pressed="${sel === nid}">${relTags(M, sel, nid)}${title}</button><div class="gparts${n.partsRow ? ' row' : ''}">${n.parts.map(pid => { const q = M.nodes[pid]; return q ? `<button class="gpart${sel === pid ? ' on' : ''}${dimmed(M, sel, pid) ? ' dim' : ''}" data-act="mnode" data-map="${esc(id)}" data-id="${esc(pid)}" aria-pressed="${sel === pid}">${relTags(M, sel, pid)}<span class="gname"><b>${esc(q.ab || q.t)}</b><span class="gs">${lines(q)}</span></span>${compLine(q)}</button>` : ''; }).join('')}</div></div>`;
     else h += `<button class="${cls}" style="${pos}" data-act="mnode" data-map="${esc(id)}" data-id="${esc(nid)}" data-n="${esc(nid)}" aria-pressed="${sel === nid}">${n.tag ? `<span class="vtag">${esc(n.tag)}</span>` : ''}${relTags(M, sel, nid)}${title}${compLine(n)}</button>`;
   }
-  h += `</div></div></div><p class="ghint small muted">Pinch or tap + to zoom in, then drag to move around. Full screen gives the map more room.</p><p class="gfstip small">Turn your phone sideways for a bigger map.</p>`;
+  h += `</div><svg class="gwires top" aria-hidden="true"></svg></div></div><p class="ghint small muted">Pinch or tap + to zoom in, then drag to move around. Full screen gives the map more room.</p><p class="gfstip small">Turn your phone sideways for a bigger map.</p>`;
   if (sel && M.nodes[sel]) h += mapPanel(id, sel);
   else h += `<p class="note">${id === 'overview' ? 'Tap a piece to open it in its layer\u2019s map, or a layer\u2019s name to see what it does.' : 'Tap any box to see what it does, who checks it, and who holds it now.'}</p>`;
   return h + '</section>';
@@ -348,7 +396,7 @@ function mapPanel(id, nid) {
   let h = `<div class="mpanel" aria-live="polite">${par ? `<p class="kick">${esc(M.nodes[par].t)}</p>` : ''}<div class="hd2"><h4>${esc(n.t)}</h4><button class="tbtn" data-act="mclear" data-map="${esc(id)}" aria-label="Close">${ICON.x}</button></div><p>${esc(n.role)}</p>`;
   if (n.checks && n.checks.length) h += `<h5>Checks on it</h5>` + n.checks.map(v => item(v)).join('');
   if (n.powers && n.powers.length) h += `<h5>What it checks</h5>` + n.powers.map(v => item(v, true)).join('');
-  if (n.sub) h += `<h5>What\u2019s in it</h5>` + n.sub.map(k => `<button class="chk" data-act="mnode" data-map="${esc(id)}" data-id="${esc(k)}"><b>${esc(M.nodes[k].t)}</b>${ICON.right}<small>${lines(M.nodes[k]).replace(/<br>/g, ' \u00b7 ')}</small></button>`).join('');
+  if (kidsOf(n)) h += `<h5>What\u2019s in it</h5>` + kidsOf(n).map(k => `<button class="chk" data-act="mnode" data-map="${esc(id)}" data-id="${esc(k)}"><b>${esc(M.nodes[k].t)}</b>${ICON.right}<small>${lines(M.nodes[k]).replace(/<br>/g, ' \u00b7 ')}</small></button>`).join('');
   h += `<div class="btns col">`;
   if (n.offices || n.chosen) h += `<button class="btn pri" data-act="gnode" data-map="${esc(id)}" data-id="${esc(nid)}">${ICON.people}${n.offices ? `Who\u2019s in it${hs.length ? ' (' + hs.length + ')' : ''}, and more` : 'More about it'}</button>`;
   if (n.open && id === 'overview') h += `<button class="btn" data-act="lv" data-id="${esc(Object.keys(MAPLV).find(k => MAPLV[k] === n.open && k !== 'big') || n.open)}">${ICON.right}Open the ${esc(n.t)} map</button>`;
@@ -380,15 +428,16 @@ function layoutMap(view) {
   /* A box, a branch frame, or a piece inside a layer on the big picture ("federal.scotus"). */
   const rect = nid => {
     if (FR[nid]) return FR[nid];
-    const [g, c] = nid.split('.'), el = c ? grid.querySelector(`[data-n="${g}"] [data-id="${c}"]`) : grid.querySelector(`:scope > [data-n="${nid}"]`);
+    const [g, c] = nid.split('.'), el = c ? grid.querySelector(`[data-n="${g}"] :is(.gchip, .gsubc, .gpart)[data-id="${c}"]`) : grid.querySelector(`:scope > [data-n="${nid}"]`);
     return el ? rectEl(el) : null;
   };
   /* Frames around a branch's boxes, with room at the bottom for the branch's name. */
   let bottom = grid.offsetTop + grid.offsetHeight;
   for (const fr of box.querySelectorAll('.gframe')) {
-    const rs = (M.nodes[fr.dataset.g].sub || []).map(rect).filter(Boolean);
+    const g = M.nodes[fr.dataset.g], rs = (g.sub || []).map(rect).filter(Boolean), pd = g.pad || {};
     if (!rs.length) continue;
-    const x1 = Math.min(...rs.map(r => r.x)) - 9, y1 = Math.min(...rs.map(r => r.y)) - 9, x2 = Math.max(...rs.map(r => r.x + r.w)) + 9;
+    /* pad widens a frame's margin on a side, so lines that stop at the branch end clear of the boxes inside it. */
+    const x1 = Math.min(...rs.map(r => r.x)) - 9 - (pd.l || 0), y1 = Math.min(...rs.map(r => r.y)) - 9 - (pd.t || 0), x2 = Math.max(...rs.map(r => r.x + r.w)) + 9 + (pd.r || 0);
     const lab = fr.querySelector('.gflab'), y2 = Math.max(...rs.map(r => r.y + r.h)) + 12 + lab.offsetHeight + 8;
     Object.assign(fr.style, {left: x1 + 'px', top: y1 + 'px', width: (x2 - x1) + 'px', height: (y2 - y1) + 'px'});
     FR[fr.dataset.g] = {x: x1, y: y1, w: x2 - x1, h: y2 - y1};
@@ -397,19 +446,29 @@ function layoutMap(view) {
   box.style.height = Math.ceil(bottom + PAD) + 'px';
   /* Lines: solid gray for who chooses whom, dashed orange for checks and balances. Each leaves its box from its own spot
      and enters its target at another, so lines don't share a path. A label sits beside a line or above a run. */
-  const sel = (S.msel || {})[id] || '', lit = new Set(sel ? [sel, ...((M.nodes[sel] || {}).sub || [])] : []);
-  let p = '', labs = '';
+  const sel = (S.msel || {})[id] || '', sn = M.nodes[sel] || {}, lit = new Set(sel ? [sel, ...(sn.sub || []), ...(sn.parts || [])] : []);
+  /* A line to a piece inside a box ("ga.house", "state.ga") lights with the piece or the box around it. */
+  const hit = e => e.split('.').some(k => lit.has(k));
+  let p = '', labs = '', top = '', clips = '', ei = 0;
   for (const [a, b, text, o0] of M.edges) {
     const o = o0 || {}, A = rect(a), B = rect(b);
     if (!A || !B) continue;
-    const pts = routeLine(A, B, o, o.yref ? rect(o.yref) : null), kind = o.k === 'c' ? 'c' : 'w';
-    const on = lit.has(a) || lit.has(b) || (o.who || []).some(w => lit.has(w)) ? ' on' : '';
+    const pts = routeLine(A, B, o, o.yref ? rect(o.yref) : null, rect), kind = o.k === 'c' ? 'c' : 'w';
+    const on = hit(a) || hit(b) || (o.who || []).some(w => lit.has(w)) ? ' on' : '';
     /* Pull the end back a pixel so the arrowhead's tip touches the box. */
     const [q1, q2] = pts.slice(-2), dx = Math.sign(q2[0] - q1[0]), dy = Math.sign(q2[1] - q1[1]);
     pts[pts.length - 1] = [q2[0] - dx, q2[1] - dy];
     const d = pts.map(([x, y], i) => i ? (Math.abs(x - pts[i - 1][0]) < 0.5 ? `V${r1(y)}` : `H${r1(x)}`) : `M${r1(x)} ${r1(y)}`).join('');
     if (kind === 'c') p += `<path d="${d}" class="halo"/>`;
     p += `<path d="${d}" class="${kind}${on}" data-a="${esc(a)}" data-b="${esc(b)}" marker-end="url(#${kind}${on ? 'on' : ''}-${id})"/>`;
+    /* Boxes cover the lines, so a line that starts or ends at a piece inside a box (the General Assembly's House) is drawn
+       again on top, clipped to that box: it then visibly leaves the piece itself, not the box's edge. */
+    const hosts = [a, b].filter(e => e.includes('.')).map(e => rect(e.split('.')[0])).filter(Boolean);
+    if (hosts.length) {
+      clips += `<clipPath id="k${ei}-${id}">${hosts.map(r => `<rect x="${r1(r.x)}" y="${r1(r.y)}" width="${r1(r.w)}" height="${r1(r.h)}"/>`).join('')}</clipPath>`;
+      top += `<path d="${d}" class="${kind}${on} stub" clip-path="url(#k${ei}-${id})" marker-end="url(#${kind}${on ? 'on' : ''}-${id})"/>`;
+    }
+    ei++;
     /* Label: the segment ls (default: the run of an elbow, or the longer leg), beside it (r/l) or above/below it (a/b). */
     const segs = pts.slice(1).map((q, i) => [pts[i], q]), len = sg => Math.abs(sg[1][0] - sg[0][0]) + Math.abs(sg[1][1] - sg[0][1]);
     let si = o.ls ?? (segs.length === 3 && len(segs[1]) >= 30 ? 1 : segs.indexOf(segs.reduce((m, sg) => len(sg) > len(m) ? sg : m)));
@@ -422,6 +481,8 @@ function layoutMap(view) {
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
   const mk = (n, c) => `<marker id="${n}-${id}" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="${c}"/></marker>`;
   svg.innerHTML = `<defs>${mk('w', 'ah')}${mk('won', 'ahon')}${mk('c', 'ahc')}${mk('con', 'ahcon')}</defs>` + p;
+  const svgTop = box.querySelector('.gwires.top');
+  if (svgTop) { svgTop.setAttribute('viewBox', `0 0 ${W} ${H}`); svgTop.setAttribute('width', W); svgTop.setAttribute('height', H); svgTop.innerHTML = `<defs>${clips}</defs>${top}`; }
   box.querySelector('.glabels').innerHTML = labs;
   box.classList.toggle('picked', !!sel);
   /* The view: starts with the whole map in the frame; zoom and position stay put while you tap around. */
@@ -435,11 +496,33 @@ function layoutMap(view) {
   bindView(view, id);
 }
 const r1 = v => Math.round(v * 10) / 10;
+/* A spot measured from a box or frame: ['x', id, f] or ['y', id, f] a share of its width or height; ['l', id, d],
+   ['r', id, d], ['t', id, d] or ['b', id, d] d units beyond that edge; ['mid', a, b, t] part way between two spots. */
+function spot(v, R) {
+  if (typeof v === 'number') return v;
+  if (v[0] === 'mid') { const p = spot(v[1], R), q = spot(v[2], R); return p + (q - p) * (v[3] ?? 0.5); }
+  const r = R(v[1]), d = v[2] || 0;
+  if (!r) return 0;
+  return {x: r.x + r.w * d, y: r.y + r.h * d, l: r.x - d, r: r.x + r.w + d, t: r.y - d, b: r.y + r.h + d}[v[0]];
+}
 /* Route an orthogonal line from box A to box B. Sides: fs/ts (t, b, l, r); f/t: where along a top or bottom edge;
    fy/ty: where along a side (of yref instead, when given); y/x: where the run sits between the two; d: how far a
-   same-side bracket reaches out. With no f or t, a line drops straight when one box sits over the other. */
-function routeLine(A, B, o, Y) {
+   same-side bracket reaches out. With no f or t, a line drops straight when one box sits over the other.
+   via lists the turns of a longer route (a y after a vertical run, an x after a level one); fp/tp pin where the line
+   leaves A and enters B to a spot, so it can line up with another box. */
+function routeLine(A, B, o, Y, R) {
   const fs = o.fs || 'b', ts = o.ts || {b: 't', t: 'b', r: 'l', l: 'r'}[fs], vert = s => s === 't' || s === 'b';
+  if (o.via) {
+    const at = (Bx, s, fr, sp) => sp ? spot(sp, R) : vert(s) ? Bx.x + Bx.w * (fr ?? 0.5) : Y ? Y.y + Y.h * (fr ?? 0.5) : Bx.y + Bx.h * (fr ?? 0.5);
+    const end = (Bx, s, a) => s === 't' ? [a, Bx.y] : s === 'b' ? [a, Bx.y + Bx.h] : s === 'l' ? [Bx.x, a] : [Bx.x + Bx.w, a];
+    const P = end(A, fs, at(A, fs, vert(fs) ? o.f : o.fy, o.fp)), Q = end(B, ts, at(B, ts, vert(ts) ? o.t : o.ty, o.tp));
+    const pts = [P];
+    let v = vert(fs);
+    for (const sp of o.via) { const c = spot(sp, R), q = pts[pts.length - 1]; pts.push(v ? [q[0], c] : [c, q[1]]); v = !v; }
+    const q = pts[pts.length - 1];
+    pts.push(v ? [q[0], Q[1]] : [Q[0], q[1]], Q);
+    return pts.filter((p, i) => !i || Math.abs(p[0] - pts[i - 1][0]) > 0.5 || Math.abs(p[1] - pts[i - 1][1]) > 0.5);
+  }
   const sideY = (R, fr) => Y ? Y.y + Y.h * fr : R.y + R.h * fr, inX = (x, R) => x >= R.x + 10 && x <= R.x + R.w - 10;
   if (vert(fs) && vert(ts)) {
     let px = o.f !== undefined ? A.x + A.w * o.f : null, qx = o.t !== undefined ? B.x + B.w * o.t : null;
@@ -521,7 +604,7 @@ window.addEventListener('popstate', e => { if (MAPFS && !(e.state && (e.state.hu
 function mapReveal(m, nid) {
   const view = document.querySelector(`.gview[data-map="${m}"]`), st = MVIEW[m];
   if (!view || !st) return;
-  const el = view.querySelector(`[data-n="${nid}"], .gframe[data-g="${nid}"] .gflab`), vr = view.getBoundingClientRect();
+  const el = view.querySelector(`[data-n="${nid}"], .gframe[data-g="${nid}"] .gflab, .gpart[data-id="${nid}"]`), vr = view.getBoundingClientRect();
   if (el) {
     const r = el.getBoundingClientRect();
     if (r.left < vr.left || r.right > vr.right || r.top < vr.top || r.bottom > vr.bottom) { st.x += vr.left + vr.width / 2 - (r.left + r.width / 2); st.y += vr.top + vr.height / 2 - (r.top + r.height / 2); applyView(view, m); }
@@ -618,7 +701,7 @@ function sGnode(sh) {
   h += `<h3>What it does</h3><p>${esc(n.role)}</p>`;
   if (n.chosen) h += `<h3>How it\u2019s chosen</h3><p>${esc(n.chosen)}</p>`;
   const jump = (v, out) => v[0] && M.nodes[v[0]] ? `<button class="chk" data-act="gnode" data-map="${esc(sh.map)}" data-id="${esc(v[0])}" data-from="${esc(sh.id)}">${out ? `${esc(v[1])} \u2192 <b>${esc(M.nodes[v[0]].t)}</b>` : `<b>${esc(M.nodes[v[0]].t)}</b> ${esc(v[1])}`}${ICON.right}<small>${esc(v[2])}</small></button>` : `<p class="chk plain"><small>${esc(v[2])}</small></p>`;
-  if (n.sub) h += `<h3>What\u2019s in it</h3>${n.sub.map(k => `<button class="chk" data-act="gnode" data-map="${esc(sh.map)}" data-id="${esc(k)}" data-from="${esc(sh.id)}"><b>${esc(M.nodes[k].t)}</b>${ICON.right}<small>${lines(M.nodes[k]).replace(/<br>/g, ' \u00b7 ')}</small></button>`).join('')}`;
+  if (kidsOf(n)) h += `<h3>What\u2019s in it</h3>${kidsOf(n).map(k => `<button class="chk" data-act="gnode" data-map="${esc(sh.map)}" data-id="${esc(k)}" data-from="${esc(sh.id)}"><b>${esc(M.nodes[k].t)}</b>${ICON.right}<small>${lines(M.nodes[k]).replace(/<br>/g, ' \u00b7 ')}</small></button>`).join('')}`;
   if (n.checks && n.checks.length) h += `<h3>Checks on it</h3>${n.checks.map(v => jump(v)).join('')}`;
   if (n.powers && n.powers.length) h += `<h3>What it checks</h3>${n.powers.map(v => jump(v, true)).join('')}`;
   if (n.chips) h += `<h3>Its pieces</h3><div class="gchips big">${n.chips.map(ch => chipHtml(n.open, ch, true)).join('')}</div>`;

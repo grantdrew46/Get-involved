@@ -1,6 +1,7 @@
 """Checks the Learn maps: one structure map per layer, party bars, arrows with labels that don't overlap, tapping a box,
 checks that jump between boxes, the member list with Back from an official, the big picture's pieces that open a
-layer's map, judges counted by who appointed them, judge details without message drafts, and redrawing on resize."""
+layer's map, judges counted by who appointed them, judge details without message drafts, and redrawing on resize.
+Also the federal map's three branches with their parts in line, and checks shown as tags inside each related box."""
 import asyncio, functools, http.server, os, re, shutil, sys, tempfile, threading, urllib.parse
 from playwright.async_api import async_playwright
 
@@ -20,6 +21,11 @@ BASE = 'http://localhost:8799/'
 FAILS, ERRORS = [], []
 OVERLAP = """() => { const r = [...document.querySelectorAll('.glabels .wl > span')].map(e => e.getBoundingClientRect()); let n = 0;
   for (let i = 0; i < r.length; i++) for (let j = 0; j < i; j++) { const a = r[i], b = r[j]; if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) n++; } return n; }"""
+# Tags: none may overlap another, and each must sit fully inside its own box.
+TAGS = """() => { const t = [...document.querySelectorAll('.gmap .rtag')], r = t.map(e => e.getBoundingClientRect()); let hit = 0, out = 0;
+  for (let i = 0; i < r.length; i++) for (let j = 0; j < i; j++) { const a = r[i], b = r[j]; if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) hit++; }
+  t.forEach((e, i) => { const box = e.closest('.gnode.gsub, .gtitle, button.gnode').getBoundingClientRect(), a = r[i]; if (a.left < box.left - 1 || a.right > box.right + 1 || a.top < box.top - 1 || a.bottom > box.bottom + 1) out++; });
+  return {n: t.length, hit, out}; }"""
 
 
 def ok(cond, label):
@@ -46,7 +52,7 @@ async def main():
         await pg.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=''))
         await pg.goto(BASE + '#learn'); await pg.wait_for_timeout(1200)
 
-        want = {'overview': (5, 4), 'city': (6, 5), 'county': (10, 8), 'state': (7, 8), 'federal': (7, 7)}
+        want = {'overview': (5, 4), 'city': (6, 5), 'county': (10, 8), 'state': (7, 8), 'federal': (13, 2)}
         for lv, (nn, ne) in want.items():
             await pg.locator(f'.lvchips [data-id="{lv}"]').click(); await pg.wait_for_timeout(350)
             n = await pg.locator('.gmap .gnode').count()
@@ -79,10 +85,14 @@ async def main():
         ok('27 R \u00b7 6 D' in ga and '69 R \u00b7 30 D' in ga and red == 'rgb(200, 16, 46)', 'the General Assembly box shows both chambers\u2019 party splits in color')
         ok('3 R' in offi and '1 R' in agt and 'Named by' in crts and '5 R' in crts, 'state officers and the Attorney General show their party; justices are counted by the governor who named them')
         await pg.locator('.gnode[data-n="gov"]').click(); await pg.wait_for_timeout(300)
-        dashed = await pg.evaluate("document.querySelectorAll('.gwires path.c').length")
         dim = await pg.locator('.gnode.dim').count()
         panel = await pg.locator('.mpanel').inner_text()
-        ok(dashed >= 3 and dim >= 1 and 'Checks on it' in panel and 'What it checks' in panel, 'tapping the Governor shows its checks as dashed arrows and a summary')
+        ga_in = await pg.locator('.gnode[data-n="ga"] .rtag.in').inner_text(); ga_out = await pg.locator('.gnode[data-n="ga"] .rtag.out').inner_text()
+        cab = await pg.locator('.gnode[data-n="cabinet"] .rtag.out').inner_text(); vin = await pg.locator('.gnode[data-n="voters"] .rtag.in').inner_text()
+        tg = await pg.evaluate(TAGS)
+        print('C2 governor tags:', ga_in, '/', ga_out, '/', cab, '/', vin, '|', tg, '| curves', await pg.evaluate("document.querySelectorAll('.gwires path.c, .glabels .cl').length"))
+        ok(dim >= 1 and 'Checks on it' in panel and 'What it checks' in panel and 'overrides veto' in ga_in and 'Governor: can veto' in ga_out and cab == 'Governor: appoints' and vin == 'elect', 'tapping the Governor tags each related box with its check, and lists them below')
+        ok(tg['n'] >= 5 and tg['hit'] == 0 and tg['out'] == 0 and await pg.evaluate("document.querySelectorAll('.gwires path.c, .glabels .cl').length") == 0, 'check tags never overlap and stay inside their own boxes; no labeled curves are left')
         await pg.locator('.mpanel .chk', has_text='overrides veto').click(); await pg.wait_for_timeout(500)
         ok((await pg.locator('.mpanel h4').inner_text()) == 'General Assembly' and await pg.locator('.gnode[data-n="ga"].on').count() == 1, 'tapping a check jumps to the other box')
         await pg.locator('.mpanel [data-act="gnode"]').click(); await pg.wait_for_timeout(300)
@@ -126,24 +136,53 @@ async def main():
         ok('9 nonpartisan' in cc and '1 nonpartisan' in ct and 'Council confirms them' in team, 'the city map shows the council, the City Court judge and the mayor\u2019s appointees')
 
         await pg.locator('.lvchips [data-id="federal"]').click(); await pg.wait_for_timeout(300)
-        pres = await pg.locator('.gnode[data-n="pres"]').inner_text(); fc = await pg.locator('.gnode[data-n="courts"]').inner_text()
-        print('F federal:', pres.replace('\n', ' | '), '/', fc.replace('\n', ' | '))
-        ok('2 R' in pres and 'Named by' in fc and '6 R \u00b7 3 D' in fc, 'the federal map shows the president and vice president, and the justices by the party of the president who named them')
-        await pg.locator('.gnode[data-n="courts"]').click(); await pg.wait_for_timeout(250)
+        lanes = await pg.evaluate("[...document.querySelectorAll('.gnode-lane')].map(l => [l.dataset.n, l.querySelector('.gtitle b').textContent, [...l.querySelectorAll('.gsub')].map(x => x.dataset.n)])")
+        print('F lanes:', lanes)
+        ok(lanes == [['leg', 'Legislative branch', ['senate', 'house', 'speaker']], ['exec', 'Executive branch', ['pres', 'vp', 'cabinet']], ['jud', 'Judicial branch', ['scotus', 'appeals', 'district']]], 'the federal map has three branches side by side, each with its own parts')
+        tops = await pg.evaluate("[0, 1, 2].map(i => [...document.querySelectorAll('.gnode-lane')].map(l => Math.round(l.querySelectorAll('.gsub')[i].getBoundingClientRect().top)))")
+        hts = await pg.evaluate("[0, 1, 2].map(i => [...document.querySelectorAll('.gnode-lane')].map(l => Math.round(l.querySelectorAll('.gsub')[i].getBoundingClientRect().height)))")
+        print('F part rows (tops):', tops, '| heights', hts)
+        ok(all(max(r) - min(r) <= 1 for r in tops) and all(max(r) - min(r) <= 1 for r in hts), 'the parts line up in rows across the three branches')
+        pres = await pg.locator('.gnode[data-n="pres"]').inner_text(); vp = await pg.locator('.gnode[data-n="vp"]').inner_text(); fc = await pg.locator('.gnode[data-n="scotus"]').inner_text()
+        print('F federal:', pres.replace('\n', ' | '), '/', vp.replace('\n', ' | '), '/', fc.replace('\n', ' | '))
+        ok('1 R' in pres and '1 R' in vp and 'Named by' in fc and '6 R \u00b7 3 D' in fc, 'the federal map shows the president, the vice president, and the justices by the party of the president who named them')
+        await pg.locator('.gnode-lane[data-n="leg"] > .gtitle').click(); await pg.wait_for_timeout(300)
+        ex = await pg.locator('.gnode-lane[data-n="exec"] > .gtitle .rtags').inner_text(); jd = await pg.locator('.gnode-lane[data-n="jud"] > .gtitle .rtags').inner_text()
+        lp = await pg.locator('.mpanel').inner_text()
+        print('F legislative tapped:', ex.replace('\n', ' / '), '|', jd.replace('\n', ' / '))
+        ok(await pg.locator('.gnode-lane[data-n="leg"].on').count() == 1 and 'can veto' in ex and 'Congress: override, impeach, fund' in ex and 'can strike down' in jd and 'Congress: confirm, impeach, set size' in jd and 'What\u2019s in it' in lp, 'tapping a branch tags the other two branches with their checks and lists its parts')
+        await pg.locator('.gnode[data-n="pres"]').click(); await pg.wait_for_timeout(300)
+        hs = await pg.locator('.gnode[data-n="house"] .rtags').inner_text(); sc = await pg.locator('.gnode[data-n="scotus"] .rtags').inner_text(); tg = await pg.evaluate(TAGS)
+        print('F president tapped:', hs.replace('\n', ' / '), '|', sc.replace('\n', ' / '), '|', tg)
+        ok('can impeach' in hs and 'President: can veto' in hs and 'can rule against' in sc and 'President: nominates' in sc and tg['hit'] == 0 and tg['out'] == 0, 'tapping the President tags the House and the Supreme Court with the checks both ways, with no overlap')
+        ok((await pg.locator('.mpanel .kick').inner_text()) == 'Executive branch', 'a part\u2019s summary says which branch it belongs to')
         await pg.locator('.mpanel [data-act="gnode"]').click(); await pg.wait_for_timeout(300)
+        prow = await pg.locator('#sheet .mrow').first.inner_text()
+        ok('Nov 7, 2028 (general)' in prow and 'Donald' in prow, 'the president shows the 2028 general as the next election')
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
+        await pg.locator('.gnode[data-n="vp"]').click(); await pg.wait_for_timeout(250)
+        await pg.locator('.mpanel [data-act="gnode"]').click(); await pg.wait_for_timeout(300)
+        vrow = await pg.locator('#sheet .mrow', has_text='JD Vance').inner_text()
+        ok('Nov 7, 2028 (general)' in vrow, 'the vice president shows the 2028 general as the next election')
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
+        await pg.locator('.gnode[data-n="scotus"]').click(); await pg.wait_for_timeout(250)
+        await pg.locator('.mpanel [data-act="gnode"]').click(); await pg.wait_for_timeout(300)
+        kick = await pg.locator('#sheet .kick').first.inner_text()
         heads = await pg.evaluate("[...document.querySelectorAll('#sheet .pgh')].map(e => e.textContent.trim())")
-        print('F justice groups:', heads)
+        print('F justice groups:', heads, '| kicker', kick)
         ok(any('Named by a Republican president' in h and '(6)' in h for h in heads) and any('Named by a Democratic president' in h and '(3)' in h for h in heads), 'the justices are grouped by the party of the president who named them')
+        ok(kick == 'Federal government \u00b7 Judicial branch' and await pg.locator('#sheet .chk', has_text='Judicial branch').count() == 1, 'a part\u2019s details name its branch, with a button to open the branch')
         await pg.locator('#sheet .mrow', has_text='Elena Kagan').click(); await pg.wait_for_timeout(300)
         kt = await pg.locator('#sheet').inner_text()
         ok('A Democratic president' in kt and 'For life' in kt and 'Write to them' not in kt, 'a justice\u2019s details show who appointed them and the life term')
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
-        await pg.locator('.gnode[data-n="pres"]').click(); await pg.wait_for_timeout(250)
         await pg.locator('.mpanel [data-act="gnode"]').click(); await pg.wait_for_timeout(300)
-        prow = await pg.locator('#sheet .mrow').first.inner_text()
-        vrow = await pg.locator('#sheet .mrow', has_text='JD Vance').inner_text()
-        ok('Nov 7, 2028 (general)' in prow and 'Nov 7, 2028 (general)' in vrow, 'the president and vice president both show the 2028 general as their next election')
+        await pg.locator('#sheet .chk', has_text='Judicial branch').click(); await pg.wait_for_timeout(300)
+        bt = await pg.locator('#sheet').inner_text()
+        ok('What\u2019s in it' in bt and 'Courts of appeals' in bt and 'Back to Supreme Court' in bt, 'the branch\u2019s details list its parts and lead back to where you came from')
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
+        await pg.locator('.gnode[data-n="pres"]').click(); await pg.wait_for_timeout(250)
+        await pg.locator('.gmapsec').screenshot(path=f'{OUT}/federal-president.png')
 
         await pg.locator('.lvchips [data-id="overview"]').click(); await pg.wait_for_timeout(300)
         await pg.locator('.gnode[data-n="state"] .gtitle').click(); await pg.wait_for_timeout(300)

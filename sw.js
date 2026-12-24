@@ -1,5 +1,5 @@
 /* Offline support. Change VERSION whenever you upload new app files, so installed copies update. */
-const VERSION = 'hub-v10';
+const VERSION = 'hub-v11';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'manifest.webmanifest', 'fonts/archivo-variable.woff2', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-64.png'];
 
 /* cache: 'reload' skips the browser's own copy (GitHub keeps files for 10 minutes), so a new version installs its new files. */

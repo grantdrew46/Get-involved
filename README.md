@@ -104,7 +104,7 @@ Each state's Learn content lives in its own file, `source/data/gov_tn.py`. To ad
 ## Keeping the app itself up to date
 
 - **Rows the app can't read:** they are listed under **For organizers** on the **Start here** page, with the reason, such as a missing start time.
-- **App changes:** upload the new files, then change `VERSION` in `sw.js` (for example to `hub-v5`) so phones that installed the app get the new version.
+- **App changes:** upload the new files, then change `VERSION` in `sw.js` (for example to `hub-v6`) so phones that installed the app get the new version.
 - **New tabs in the sheet:** if you ever recreate the Elections or Officials tab, put its new tab ID (the number after `gid=` in the sheet's address) in `tabs` in `config.js`, so fix links open the right tab.
 
 ## Downloaded copies and the preview

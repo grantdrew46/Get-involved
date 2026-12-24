@@ -113,14 +113,15 @@ function sReport(sh) {
     idea: ['Suggest a change', 'What would you change or add, and why?']})[sh.what] || ['Report a mistake', 'What\u2019s wrong, and what should it say?'];
   let h = `<div class="shead"><div><p class="kick">${kick}</p><h2 id="sh-t">${esc(about.replace(/^[A-Za-z ]+: /, ''))}</h2></div><button class="x" data-act="close" aria-label="Close">${ICON.x}</button></div>`;
   h += `<label class="fld" for="rp-text">${ask}<textarea id="rp-text" rows="5" maxlength="1500"></textarea></label>`;
+  if (sh.what === 'event') h += `<label class="fld" for="rp-link">Link to the post or event page <small>Optional. A Facebook post or event works.</small><input id="rp-link" type="url" inputmode="url" autocomplete="off" maxlength="500" placeholder="https://"></label>`;
   h += `<label class="fld" for="rp-from">Your name or email <small>Optional, in case the organizers have a question.</small><input id="rp-from" type="text" autocomplete="email" maxlength="120" value="${esc(ME.name)}"></label>`;
   h += `<div class="btns">${r.form || r.email ? `<button class="btn pri" data-act="rsend">${ICON.check}Send to the organizers</button>` : ''}<button class="btn${r.form || r.email ? ' ghost' : ' pri'}" data-act="rcopy">${ICON.copy}Copy it</button></div>`;
   h += `<p class="muted small">${r.form ? 'Send opens a short form with your note filled in. ' : r.email ? 'Send opens an email to the organizers with your note filled in. ' : 'This copy of the app doesn\u2019t have a report inbox yet, so copy your note and send it to whoever shared the app with you. '}The people who keep this app current check each report against official sources before changing anything.</p>`;
   return h;
 }
 function reportText() {
-  const el = $('rp-text'), fr = $('rp-from'), sh = S.sheet || {};
-  const text = el ? tv(el.value) : '', from = fr ? tv(fr.value) : '';
+  const el = $('rp-text'), fr = $('rp-from'), lk = $('rp-link'), sh = S.sheet || {};
+  const link = lk ? tv(lk.value) : '', text = (el ? tv(el.value) : '') + (link ? (el && tv(el.value) ? '\n\n' : '') + 'Link: ' + link : ''), from = fr ? tv(fr.value) : '';
   return {about: reportAbout(sh), text, from, all: reportAbout(sh) + '\n\n' + text + (from ? '\n\nFrom: ' + from : '')};
 }
 function sCopy(sh) {

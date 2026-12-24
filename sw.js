@@ -1,5 +1,5 @@
 /* Offline support. Change VERSION whenever you upload new app files, so installed copies update. */
-const VERSION = 'hub-v4';
+const VERSION = 'hub-v5';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'manifest.webmanifest', 'fonts/archivo-variable.woff2', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-64.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL))); });

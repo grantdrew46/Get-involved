@@ -14,7 +14,11 @@ function outlookUrl(o) {
 function rrule(ev) {
   const BY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
   let r = '';
-  if (ev.freq === 'weekly') r = 'FREQ=WEEKLY;BYDAY=' + BY[ev.wd];
+  /* A weekly meeting that skips a week becomes a monthly rule that keeps the other weeks, like the 2nd to 5th Mondays. */
+  if (ev.freq === 'weekly' && ev.skip && ev.skip.length) {
+    const pos = ev.skip.some(n => n > 0) ? [1, 2, 3, 4, 5].filter(n => !ev.skip.includes(n)) : [-2, -3, -4, -5];
+    r = 'FREQ=MONTHLY;BYDAY=' + BY[ev.wd] + ';BYSETPOS=' + pos.join(',');
+  } else if (ev.freq === 'weekly') r = 'FREQ=WEEKLY;BYDAY=' + BY[ev.wd];
   else if (ev.freq === 'biweekly') r = 'FREQ=WEEKLY;INTERVAL=2;BYDAY=' + BY[dowOf(ev.from)];
   else if (ev.freq === 'monthly') r = 'FREQ=MONTHLY;BYDAY=' + ev.nth + BY[ev.wd];
   if (r && isYmd(ev.until)) r += ';UNTIL=' + ev.until.replace(/-/g, '') + 'T235959Z';
@@ -191,7 +195,8 @@ function groupCards() {
   if (!list.length) return `<p class="muted">No groups match \u201c${esc(S.q)}\u201d.</p>`;
   return list.map(g => {
     const evs = D.events.filter(e => e.group === g.id), nx = groupNext(g);
-    return `<article class="gcard" data-act="group" data-id="${esc(g.id)}">${gBadge(g)}<div class="gbody"><h3>${esc(g.name)}</h3>${g.focus ? `<p class="muted">${esc(g.focus)}</p>` : ''}${evs.length ? `<p class="meets">${esc(schedText(evs[0]))}${evs.length > 1 ? ` <span class="muted">+${evs.length - 1} more</span>` : ''}</p>` : `<p class="muted when2">${esc(g.when || 'No regular schedule listed')}</p>`}${nx ? `<p>Next: <b>${esc(fDate(dayIn(nx.s, hubTz())))}</b>, ${esc(nx.ev.title)}</p>` : ''}${g.tags.length ? `<div class="tags">${g.tags.map(x => `<span class="pill">${esc(tagLabel(x))}</span>`).join('')}</div>` : ''}<div class="btns"><a class="btn" href="#group-${esc(g.id)}">Details${ICON.right}</a>${followBtn(g)}</div></div></article>`;
+    const top = leadersOf(g)[0];
+    return `<article class="gcard" data-act="group" data-id="${esc(g.id)}">${gBadge(g)}<div class="gbody"><h3>${esc(g.name)}</h3>${g.focus ? `<p class="muted">${esc(g.focus)}</p>` : ''}${top ? `<p class="lead1">${esc(top.role.length > 30 ? 'Led by' : top.role)}: ${esc(top.name)}</p>` : ''}${evs.length ? `<p class="meets">${esc(schedText(evs[0]))}${evs.length > 1 ? ` <span class="muted">+${evs.length - 1} more</span>` : ''}</p>` : `<p class="muted when2">${esc(g.when || 'No regular schedule listed')}</p>`}${nx ? `<p>Next: <b>${esc(fDate(dayIn(nx.s, hubTz())))}</b>, ${esc(nx.ev.title)}</p>` : ''}${g.tags.length ? `<div class="tags">${g.tags.map(x => `<span class="pill">${esc(tagLabel(x))}</span>`).join('')}</div>` : ''}<div class="btns"><a class="btn" href="#group-${esc(g.id)}">Details${ICON.right}</a>${followBtn(g)}</div></div></article>`;
   }).join('');
 }
 function vGroups() {
@@ -216,15 +221,38 @@ function vGroup(g) {
   h += `<div class="btns">${okUrl(g.signup) ? `<a class="btn acc" href="${esc(okUrl(g.signup))}" target="_blank" rel="noopener">${ICON.check}Join or sign up</a>` : ''}${followBtn(g)}${okUrl(g.web) ? `<a class="btn ghost" href="${esc(okUrl(g.web))}" target="_blank" rel="noopener">${ICON.link}Website</a>` : ''}${okUrl(g.social) ? `<a class="btn ghost" href="${esc(okUrl(g.social))}" target="_blank" rel="noopener">${ICON.link}Social page</a>` : ''}${editing() ? `<button class="btn" data-act="edit-group" data-id="${esc(g.id)}">${ICON.edit}Edit group</button>` : ''}</div>`;
   h += '<div class="cols"><div><section class="sec"><h3>When they meet</h3>' + (evs.length ? (g.when ? `<p class="muted">${esc(g.when)}</p>` : '') + evs.map(seriesBlock).join('') : `<p>${esc(g.when || 'No regular schedule is listed yet.')}</p>`);
   if (!evs.length && okUrl(g.agenda)) h += `<div class="btns"><a class="btn ghost" href="${esc(okUrl(g.agenda))}" target="_blank" rel="noopener">${ICON.list}Meeting dates and agendas</a></div>`;
-  if (!evs.length) h += suggestBox(g.id, 'Know when they meet next?');
+  if (!evs.length) h += suggestBox(g.id, /facebook\.com/i.test(g.social || '') ? 'Saw an upcoming event on their Facebook page? Send it in, with the link, and it can go on the calendar.' : 'Know when they meet next?');
   if (editing()) h += `<button class="btn acc" data-act="new-event" data-group="${esc(g.id)}">${ICON.plus}Add a meeting</button>`;
   h += '</section></div><div>';
   if (g.tip) h += `<section class="sec"><h3>First time?</h3><p class="tip">${esc(g.tip)}</p></section>`;
   if (g.about) h += `<section class="sec"><h3>About</h3><p>${esc(g.about)}</p></section>`;
   if (g.membership) h += `<section class="sec"><h3>Membership</h3><p>${esc(g.membership)}</p></section>`;
+  h += leadBlock(g);
   if (g.contact || mail) h += `<section class="sec"><h3>Contact</h3>${g.contact ? `<p>${esc(g.contact)}</p>` : ''}${mail ? `<p>${ICON.mail.replace('<svg ', '<svg style="vertical-align:-6px;margin-right:8px" ')}<a href="mailto:${esc(mail)}">${esc(mail)}</a></p>` : ''}</section>`;
   h += `<div class="srcs">${okUrl(g.src) ? `<a class="srcl" href="${esc(okUrl(g.src))}" target="_blank" rel="noopener">${ICON.link}Source: ${esc(host(okUrl(g.src)))}</a>` : ''}${reportBtn('group', g.id)}</div>`;
   return h + '</div></div>';
+}
+/* Who runs a group: its Leaders rows, or for a government body the officers on the Officials list. */
+const GOV_OF = {council: ['city-council'], commission: ['county-commission'], schoolboard: ['school-board', 'superintendent']};
+const rankOf = t => /^(chair|chairman|chairwoman|president)$/i.test(t) ? 0 : /vice|pro tem/i.test(t) ? 1 : 2;
+function leadersOf(g) {
+  const own = (D.leaders || []).filter(l => l.group === g.id).sort((a, b) => a.order - b.order);
+  if (own.length) return own;
+  const offs = GOV_OF[g.id];
+  if (!offs || typeof C === 'undefined' || !C.officials) return [];
+  return offs.flatMap(k => C.officials.filter(x => x.office === k && isCurrent(x) && (x.title || offOf(x).seat === 'none')).map(x => ({name: x.name, role: x.title || offOf(x).label, off: x.id, rank: x.title ? rankOf(x.title) : 3})))
+    .sort((a, b) => a.rank - b.rank);
+}
+function leadBlock(g) {
+  const L = leadersOf(g), gov = GOV_OF[g.id];
+  if (!L.length && !g.lead) return '';
+  let h = '<section class="sec"><h3>Who runs it</h3>';
+  if (g.lead) h += `<p class="muted">${esc(g.lead)}</p>`;
+  if (L.length) h += '<ul class="leaders">' + L.map(l => `<li>${l.off ? `<button class="lnk" data-act="off" data-id="${esc(l.off)}">${esc(l.name)}</button>` : `<b>${esc(l.name)}</b>`}<span>${esc(l.role)}</span></li>`).join('') + '</ul>';
+  const src = (L.find(l => l.src) || {}).src, chk = L.map(l => l.checked).filter(Boolean).sort().pop();
+  if (src || chk) h += `<p class="small muted">${src ? `As listed on <a href="${esc(src)}" target="_blank" rel="noopener">${esc(host(src))}</a>` : 'Checked'}${chk ? (src ? ', checked ' : ' ') + esc(fShort(chk) + ', ' + chk.slice(0, 4)) : ''}. Something changed? Use \u201cReport a mistake\u201d below.</p>`;
+  if (gov) h += `<div class="btns"><button class="btn ghost" data-act="offq" data-q="${esc((C.offices[gov[0]] || {}).label || '')}">${ICON.gov}See every member</button></div>`;
+  return h + '</section>';
 }
 function matches() {
   if (!S.picks.length) return '<p class="muted mt">Choose one or more to see the groups that fit.</p>';

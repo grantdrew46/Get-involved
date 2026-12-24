@@ -26,9 +26,9 @@ day = lambda s: D(*map(int, s.split('-'))) if s else None
 tm = lambda s: T(*map(int, s.split(':'))) if s else None
 gname = {g['id']: g['name'] for g in HUB['groups']}
 
-groups = [[g['id'], g['name'], g['short'], NAMES.get(g['color'], g['color']), g['focus'], g['about'], ', '.join(TAGL[t] for t in g['tags']), g['membership'], g['tip'], g['contact'], g['email'], g['web'], g['social'], g['signup'], g['src'], g.get('when', ''), g.get('agenda', '')] for g in HUB['groups']]
-G_HEAD = ['id', 'name', 'badge letters', 'color', 'description', 'about', 'good for', 'membership', 'first-time tip', 'contact', 'email', 'website', 'social page', 'sign-up link', 'source link', 'schedule note', 'agenda link']
-meetings = [[e['id'], gname[e['group']], e['title'], e['type'], REP[e['freq']], NTHN[e['nth']] if e['freq'] == 'monthly' else '', WDN[e['wd']] if e['freq'] in ('weekly', 'monthly') else '', day(e['from']), day(e['until']), tm(e['start']), tm(e['end']), '', e['place'], e['address'], e['online'], 'yes' if e['first'] else 'no', e['notes'], e['sure'], e['src'], e.get('agenda', ''), e.get('watch', '')] for e in HUB['events']]
+groups = [[g['id'], g['name'], g['short'], NAMES.get(g['color'], g['color']), g['focus'], g['about'], ', '.join(TAGL[t] for t in g['tags']), g['membership'], g['tip'], g['contact'], g['email'], g['web'], g['social'], g['signup'], g['src'], g.get('when', ''), g.get('agenda', ''), g.get('lead', '')] for g in HUB['groups']]
+G_HEAD = ['id', 'name', 'badge letters', 'color', 'description', 'about', 'good for', 'membership', 'first-time tip', 'contact', 'email', 'website', 'social page', 'sign-up link', 'source link', 'schedule note', 'agenda link', 'leadership note']
+meetings = [[e['id'], gname[e['group']], e['title'], e['type'], REP[e['freq']], NTHN[e['nth']] if e['freq'] == 'monthly' else ('except ' + ' and '.join(NTHN[n] for n in e['skip']) if e.get('skip') else ''), WDN[e['wd']] if e['freq'] in ('weekly', 'monthly') else '', day(e['from']), day(e['until']), tm(e['start']), tm(e['end']), '', e['place'], e['address'], e['online'], 'yes' if e['first'] else 'no', e['notes'], e['sure'], e['src'], e.get('agenda', ''), e.get('watch', '')] for e in HUB['events']]
 M_HEAD = ['id', 'group', 'name', 'kind', 'repeats', 'which week', 'day', 'first date', 'last date', 'starts', 'ends', 'time zone', 'where', 'address', 'online', 'good first event', 'notes', 'how sure', 'source link', 'agenda link', 'watch link']
 changes = []
 C_HEAD = ['meeting', 'date', "what's happening", 'new date', 'new start', 'new end', 'new place', 'note']
@@ -46,20 +46,23 @@ txt = lambda v: v or ''
 officials = [[x['id'], x['name'], CIVIC['offices'][x['office']]['label'], x['district'], PARTYN[x['party']], x['title'], txt(x['since']), txt(x['term']), txt(x['last']), day(x['from']), day(x['until']), x['phone'], x['email'], x['web'], x['address'], x['area'], x['note'], x['src'], ''] for x in CIVIC['officials']]
 O_HEAD = ['id', 'name', 'office', 'district', 'party', 'title', 'in office since', 'current term began', 'last elected', 'takes office', 'leaves office', 'phone', 'email', 'website', 'address', 'area', 'notes', 'source link', 'lock']
 L_HEAD = ['date', 'tab', 'row', 'what changed', 'before', 'after', 'source', 'by']
+LE_HEAD = ['group', 'name', 'role', 'order', 'source link', 'checked', 'lock']
+leaders = [[gname[l['group']], l['name'], l['role'], l['order'], l['src'], dt.date.fromisoformat(l['checked']) if l.get('checked') else '', ''] for l in HUB.get('leaders', [])]
 CA_HEAD = ['election id', 'office', 'district', 'name', 'party', 'incumbent', 'website', 'source link', 'lock']
 candidates = [[c['election'], CIVIC['offices'][c['office']]['label'], c['district'], c['name'], PARTYN[c['party']], 'yes' if c.get('incumbent') else '', c.get('web', ''), c.get('src', ''), ''] for c in CIVIC['candidates']]
 OFFICE_LIST = ','.join(o['label'] for o in CIVIC['offices'].values())
 
 GUIDE = [
     ('How this sheet works', None),
-    ('The app reads the Groups, Meetings, Changes, Settings, FAQ, Links, Elections, Officials and Candidates tabs. Keep those tab names and each header row exactly as they are.', None),
+    ('The app reads the Groups, Meetings, Changes, Settings, FAQ, Links, Elections, Officials, Candidates and Leaders tabs. Keep those tab names and each header row exactly as they are.', None),
     ('Edit the white cells under each header. Dropdowns show the allowed choices; anything else gets a red warning in the corner of the cell.', None),
     ('Changes show up in the app within a few minutes. People who already have it open see them the next time they open it.', None),
     ('The app reads this sheet through a view-only link, so anyone could see it. Leave out private details like personal phone numbers or home addresses.', None),
     ('', None),
     ('Where the rows came from', 'Gathered from public sources on ' + AS_OF + '. Each row has a source link. Meetings marked "reported" come from a party page or news story, not an official calendar, so the app tells people to confirm them.'),
     ('Add a group', 'Groups tab. Give it a short id (letters and numbers, never changed later), a name, a color and what it is good for.'),
-    ('Add a meeting', 'Meetings tab. Pick the group, how often it repeats and the day. Monthly meetings also need "which week". One-time events and every-other-week meetings need a "first date".'),
+    ('Add a meeting', 'Meetings tab. Pick the group, how often it repeats and the day. Monthly meetings also need "which week". A weekly meeting that skips one week of each month gets "except 1st" (or "except last") in "which week". One-time events and every-other-week meetings need a "first date".'),
+    ('Leaders tab', 'One row per person who runs a group: the group, their name, their role (like "Chair") and an order number (1 shows first). Use only names and roles the group posts publicly, never personal phone numbers or emails. Put the page that lists them in "source link" and the day you checked it in "checked". Government bodies take their officers from the Officials tab, so they need no rows here. A short note on how a group is run goes in "leadership note" on the Groups tab.'),
     ('Cancel or move one date', 'Changes tab. Pick the meeting, the date it was supposed to happen, then "cancelled" or "moved". For a move, fill in the new date or time. The note shows up in the app.'),
     ('Elections tab', 'One row per election. "date status" is "posted" once an election office lists the date, or "set by state law" before then. Add deadlines as they are posted; people can add them to their calendar with alerts. "seats" lists what is on the ballot, separated by semicolons, like: county-commission; school-board 3,5,6,8,9; state-senate odd; us-senate class 1. The app uses it to match elections to each voter and to show every official\'s next election.'),
     ('Officials tab', 'Office must match one of the dropdown choices (listed in column D of this tab). When someone wins, add a row with "takes office", and put the date in the old officeholder\'s "leaves office". The app switches them over on that day.'),
@@ -152,13 +155,13 @@ for r in range(4, 8):
     guide.merge_cells(start_row=r, start_column=1, end_row=r, end_column=2)
     guide.cell(r, 1).fill = NOTE
 
-g = sheet(wb, 'Groups', G_HEAD, groups, [10, 34, 9, 10, 44, 50, 30, 30, 44, 34, 28, 30, 30, 30, 34, 50, 34], wrap='EFHIJP')
+g = sheet(wb, 'Groups', G_HEAD, groups, [10, 34, 9, 10, 44, 50, 30, 30, 44, 34, 28, 30, 30, 30, 34, 50, 34, 50], wrap='EFHIJPR')
 choices(g, 'D', '"red,rose,orange,gold,green,teal,blue,indigo,slate,brown"')
 m = sheet(wb, 'Meetings', M_HEAD, meetings, [18, 32, 28, 12, 14, 11, 12, 14, 14, 10, 10, 11, 32, 30, 20, 10, 44, 11, 34, 34, 34], dates='HI', times='JK', wrap='MQ')
 choices(m, 'B', 'Groups!$B$2:$B$200')
 choices(m, 'D', '"meeting,social,volunteer shift,training,forum or call"')
 choices(m, 'E', '"every week,every other week,monthly,one time"')
-choices(m, 'F', '"1st,2nd,3rd,4th,last"')
+choices(m, 'F', '"1st,2nd,3rd,4th,last,except 1st,except last"')
 choices(m, 'G', '"Sunday,Monday,Tuesday,Wednesday,Thursday,Friday,Saturday"')
 choices(m, 'L', '"Eastern,Central,Mountain,Arizona,Pacific,Alaska,Hawaii"')
 choices(m, 'P', '"yes,no"')
@@ -188,6 +191,9 @@ choices(ca, 'B', OFFICE_RANGE)
 choices(ca, 'E', '"Republican,Democrat,Independent,Nonpartisan"')
 choices(ca, 'F', '"yes,no"')
 choices(ca, 'I', '"yes,no"')
+le = sheet(wb, 'Leaders', LE_HEAD, leaders, [34, 26, 40, 8, 40, 14, 8], dates='F', wrap='C')
+choices(le, 'A', 'Groups!$B$2:$B$200')
+choices(le, 'G', '"yes,no"')
 sheet(wb, 'Change log', L_HEAD, [], [12, 12, 6, 50, 30, 30, 40, 16], wrap='DEFG')
 wb.save(XLSX)
 

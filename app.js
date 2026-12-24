@@ -162,10 +162,14 @@ function norm(r) {
   const events = (Array.isArray(r.events) ? r.events : []).filter(e => e && okId(e.id) && ids.has(e.group) && e.title && isHm(e.start) && ['weekly', 'biweekly', 'monthly', 'once'].includes(e.freq)).map(e => Object.assign({}, e, {
     wd: Math.min(6, Math.max(0, +e.wd || 0)),
     nth: [1, 2, 3, 4, -1].includes(+e.nth) ? +e.nth : 1,
+    skip: (Array.isArray(e.skip) ? e.skip : []).map(Number).filter(n => [1, 2, 3, 4, 5, -1].includes(n)),
     tz: validTz(e.tz) ? e.tz : '',
     changes: e.changes && typeof e.changes === 'object' && !Array.isArray(e.changes) ? e.changes : {}
   }));
-  return {v: 1, hub: h, groups, events};
+  /* Who runs each group, as the group publishes it: name, role and where that's listed. */
+  const leaders = (Array.isArray(r.leaders) ? r.leaders : []).filter(l => l && ids.has(l.group) && l.name && l.role).map((l, i) => ({group: l.group,
+    name: String(l.name).slice(0, 80), role: String(l.role).slice(0, 140), order: l.order !== '' && isFinite(+l.order) ? +l.order : 1000 + i, src: okUrl(l.src) || '', checked: isYmd(l.checked) ? l.checked : ''}));
+  return {v: 1, hub: h, groups, events, leaders};
 }
 let D;
 try { D = norm(JSON.parse($('hub-data').textContent)); } catch (e) { D = norm({}); }
@@ -193,7 +197,11 @@ function scheduled(ev, from, to) {
   const hi = isYmd(ev.until) && ev.until < to ? ev.until : to;
   if (lo > hi) return out;
   if (ev.freq === 'weekly') {
-    for (let d = addDays(lo, (ev.wd - dowOf(lo) + 7) % 7); d <= hi; d = addDays(d, 7)) out.push(d);
+    /* "skip" drops a week of each month, like every Monday except the first: 1-5 count from the start, -1 is the last. */
+    for (let d = addDays(lo, (ev.wd - dowOf(lo) + 7) % 7); d <= hi; d = addDays(d, 7)) {
+      if (ev.skip && ev.skip.length && (ev.skip.includes(Math.ceil(+d.slice(8, 10) / 7)) || ev.skip.includes(-1) && addDays(d, 7).slice(5, 7) !== d.slice(5, 7))) continue;
+      out.push(d);
+    }
   } else if (ev.freq === 'biweekly') {
     if (!isYmd(ev.from)) return out;
     const gap = Math.round((pd(lo) - pd(ev.from)) / 864e5);
@@ -240,7 +248,7 @@ function upcoming(days) {
   return out.sort((a, b) => a.s - b.s || a.ev.title.localeCompare(b.ev.title));
 }
 function rule(ev) {
-  if (ev.freq === 'weekly') return 'Every ' + WD[ev.wd];
+  if (ev.freq === 'weekly') return 'Every ' + WD[ev.wd] + (ev.skip && ev.skip.length ? ' except the ' + ev.skip.map(n => ({1: '1st', 2: '2nd', 3: '3rd', 4: '4th', 5: '5th', '-1': 'last'})[n]).join(' and ') + ' ' + WD[ev.wd] + ' of the month' : '');
   if (ev.freq === 'biweekly') return isYmd(ev.from) ? 'Every other ' + WD[dowOf(ev.from)] : 'Every other week';
   if (ev.freq === 'monthly') return (ev.nth === -1 ? 'Last ' : NTH[ev.nth] + ' ') + WD[ev.wd] + ' of the month';
   return isYmd(ev.from) ? 'One time, ' + fDate(ev.from) : 'One time';
@@ -272,7 +280,11 @@ function outlookUrl(o) {
 function rrule(ev) {
   const BY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
   let r = '';
-  if (ev.freq === 'weekly') r = 'FREQ=WEEKLY;BYDAY=' + BY[ev.wd];
+  /* A weekly meeting that skips a week becomes a monthly rule that keeps the other weeks, like the 2nd to 5th Mondays. */
+  if (ev.freq === 'weekly' && ev.skip && ev.skip.length) {
+    const pos = ev.skip.some(n => n > 0) ? [1, 2, 3, 4, 5].filter(n => !ev.skip.includes(n)) : [-2, -3, -4, -5];
+    r = 'FREQ=MONTHLY;BYDAY=' + BY[ev.wd] + ';BYSETPOS=' + pos.join(',');
+  } else if (ev.freq === 'weekly') r = 'FREQ=WEEKLY;BYDAY=' + BY[ev.wd];
   else if (ev.freq === 'biweekly') r = 'FREQ=WEEKLY;INTERVAL=2;BYDAY=' + BY[dowOf(ev.from)];
   else if (ev.freq === 'monthly') r = 'FREQ=MONTHLY;BYDAY=' + ev.nth + BY[ev.wd];
   if (r && isYmd(ev.until)) r += ';UNTIL=' + ev.until.replace(/-/g, '') + 'T235959Z';
@@ -450,7 +462,8 @@ function groupCards() {
   if (!list.length) return `<p class="muted">No groups match \u201c${esc(S.q)}\u201d.</p>`;
   return list.map(g => {
     const evs = D.events.filter(e => e.group === g.id), nx = groupNext(g);
-    return `<article class="gcard" data-act="group" data-id="${esc(g.id)}">${gBadge(g)}<div class="gbody"><h3>${esc(g.name)}</h3>${g.focus ? `<p class="muted">${esc(g.focus)}</p>` : ''}${evs.length ? `<p class="meets">${esc(schedText(evs[0]))}${evs.length > 1 ? ` <span class="muted">+${evs.length - 1} more</span>` : ''}</p>` : `<p class="muted when2">${esc(g.when || 'No regular schedule listed')}</p>`}${nx ? `<p>Next: <b>${esc(fDate(dayIn(nx.s, hubTz())))}</b>, ${esc(nx.ev.title)}</p>` : ''}${g.tags.length ? `<div class="tags">${g.tags.map(x => `<span class="pill">${esc(tagLabel(x))}</span>`).join('')}</div>` : ''}<div class="btns"><a class="btn" href="#group-${esc(g.id)}">Details${ICON.right}</a>${followBtn(g)}</div></div></article>`;
+    const top = leadersOf(g)[0];
+    return `<article class="gcard" data-act="group" data-id="${esc(g.id)}">${gBadge(g)}<div class="gbody"><h3>${esc(g.name)}</h3>${g.focus ? `<p class="muted">${esc(g.focus)}</p>` : ''}${top ? `<p class="lead1">${esc(top.role.length > 30 ? 'Led by' : top.role)}: ${esc(top.name)}</p>` : ''}${evs.length ? `<p class="meets">${esc(schedText(evs[0]))}${evs.length > 1 ? ` <span class="muted">+${evs.length - 1} more</span>` : ''}</p>` : `<p class="muted when2">${esc(g.when || 'No regular schedule listed')}</p>`}${nx ? `<p>Next: <b>${esc(fDate(dayIn(nx.s, hubTz())))}</b>, ${esc(nx.ev.title)}</p>` : ''}${g.tags.length ? `<div class="tags">${g.tags.map(x => `<span class="pill">${esc(tagLabel(x))}</span>`).join('')}</div>` : ''}<div class="btns"><a class="btn" href="#group-${esc(g.id)}">Details${ICON.right}</a>${followBtn(g)}</div></div></article>`;
   }).join('');
 }
 function vGroups() {
@@ -475,15 +488,38 @@ function vGroup(g) {
   h += `<div class="btns">${okUrl(g.signup) ? `<a class="btn acc" href="${esc(okUrl(g.signup))}" target="_blank" rel="noopener">${ICON.check}Join or sign up</a>` : ''}${followBtn(g)}${okUrl(g.web) ? `<a class="btn ghost" href="${esc(okUrl(g.web))}" target="_blank" rel="noopener">${ICON.link}Website</a>` : ''}${okUrl(g.social) ? `<a class="btn ghost" href="${esc(okUrl(g.social))}" target="_blank" rel="noopener">${ICON.link}Social page</a>` : ''}${editing() ? `<button class="btn" data-act="edit-group" data-id="${esc(g.id)}">${ICON.edit}Edit group</button>` : ''}</div>`;
   h += '<div class="cols"><div><section class="sec"><h3>When they meet</h3>' + (evs.length ? (g.when ? `<p class="muted">${esc(g.when)}</p>` : '') + evs.map(seriesBlock).join('') : `<p>${esc(g.when || 'No regular schedule is listed yet.')}</p>`);
   if (!evs.length && okUrl(g.agenda)) h += `<div class="btns"><a class="btn ghost" href="${esc(okUrl(g.agenda))}" target="_blank" rel="noopener">${ICON.list}Meeting dates and agendas</a></div>`;
-  if (!evs.length) h += suggestBox(g.id, 'Know when they meet next?');
+  if (!evs.length) h += suggestBox(g.id, /facebook\.com/i.test(g.social || '') ? 'Saw an upcoming event on their Facebook page? Send it in, with the link, and it can go on the calendar.' : 'Know when they meet next?');
   if (editing()) h += `<button class="btn acc" data-act="new-event" data-group="${esc(g.id)}">${ICON.plus}Add a meeting</button>`;
   h += '</section></div><div>';
   if (g.tip) h += `<section class="sec"><h3>First time?</h3><p class="tip">${esc(g.tip)}</p></section>`;
   if (g.about) h += `<section class="sec"><h3>About</h3><p>${esc(g.about)}</p></section>`;
   if (g.membership) h += `<section class="sec"><h3>Membership</h3><p>${esc(g.membership)}</p></section>`;
+  h += leadBlock(g);
   if (g.contact || mail) h += `<section class="sec"><h3>Contact</h3>${g.contact ? `<p>${esc(g.contact)}</p>` : ''}${mail ? `<p>${ICON.mail.replace('<svg ', '<svg style="vertical-align:-6px;margin-right:8px" ')}<a href="mailto:${esc(mail)}">${esc(mail)}</a></p>` : ''}</section>`;
   h += `<div class="srcs">${okUrl(g.src) ? `<a class="srcl" href="${esc(okUrl(g.src))}" target="_blank" rel="noopener">${ICON.link}Source: ${esc(host(okUrl(g.src)))}</a>` : ''}${reportBtn('group', g.id)}</div>`;
   return h + '</div></div>';
+}
+/* Who runs a group: its Leaders rows, or for a government body the officers on the Officials list. */
+const GOV_OF = {council: ['city-council'], commission: ['county-commission'], schoolboard: ['school-board', 'superintendent']};
+const rankOf = t => /^(chair|chairman|chairwoman|president)$/i.test(t) ? 0 : /vice|pro tem/i.test(t) ? 1 : 2;
+function leadersOf(g) {
+  const own = (D.leaders || []).filter(l => l.group === g.id).sort((a, b) => a.order - b.order);
+  if (own.length) return own;
+  const offs = GOV_OF[g.id];
+  if (!offs || typeof C === 'undefined' || !C.officials) return [];
+  return offs.flatMap(k => C.officials.filter(x => x.office === k && isCurrent(x) && (x.title || offOf(x).seat === 'none')).map(x => ({name: x.name, role: x.title || offOf(x).label, off: x.id, rank: x.title ? rankOf(x.title) : 3})))
+    .sort((a, b) => a.rank - b.rank);
+}
+function leadBlock(g) {
+  const L = leadersOf(g), gov = GOV_OF[g.id];
+  if (!L.length && !g.lead) return '';
+  let h = '<section class="sec"><h3>Who runs it</h3>';
+  if (g.lead) h += `<p class="muted">${esc(g.lead)}</p>`;
+  if (L.length) h += '<ul class="leaders">' + L.map(l => `<li>${l.off ? `<button class="lnk" data-act="off" data-id="${esc(l.off)}">${esc(l.name)}</button>` : `<b>${esc(l.name)}</b>`}<span>${esc(l.role)}</span></li>`).join('') + '</ul>';
+  const src = (L.find(l => l.src) || {}).src, chk = L.map(l => l.checked).filter(Boolean).sort().pop();
+  if (src || chk) h += `<p class="small muted">${src ? `As listed on <a href="${esc(src)}" target="_blank" rel="noopener">${esc(host(src))}</a>` : 'Checked'}${chk ? (src ? ', checked ' : ' ') + esc(fShort(chk) + ', ' + chk.slice(0, 4)) : ''}. Something changed? Use \u201cReport a mistake\u201d below.</p>`;
+  if (gov) h += `<div class="btns"><button class="btn ghost" data-act="offq" data-q="${esc((C.offices[gov[0]] || {}).label || '')}">${ICON.gov}See every member</button></div>`;
+  return h + '</section>';
 }
 function matches() {
   if (!S.picks.length) return '<p class="muted mt">Choose one or more to see the groups that fit.</p>';
@@ -1220,14 +1256,15 @@ function sReport(sh) {
     idea: ['Suggest a change', 'What would you change or add, and why?']})[sh.what] || ['Report a mistake', 'What\u2019s wrong, and what should it say?'];
   let h = `<div class="shead"><div><p class="kick">${kick}</p><h2 id="sh-t">${esc(about.replace(/^[A-Za-z ]+: /, ''))}</h2></div><button class="x" data-act="close" aria-label="Close">${ICON.x}</button></div>`;
   h += `<label class="fld" for="rp-text">${ask}<textarea id="rp-text" rows="5" maxlength="1500"></textarea></label>`;
+  if (sh.what === 'event') h += `<label class="fld" for="rp-link">Link to the post or event page <small>Optional. A Facebook post or event works.</small><input id="rp-link" type="url" inputmode="url" autocomplete="off" maxlength="500" placeholder="https://"></label>`;
   h += `<label class="fld" for="rp-from">Your name or email <small>Optional, in case the organizers have a question.</small><input id="rp-from" type="text" autocomplete="email" maxlength="120" value="${esc(ME.name)}"></label>`;
   h += `<div class="btns">${r.form || r.email ? `<button class="btn pri" data-act="rsend">${ICON.check}Send to the organizers</button>` : ''}<button class="btn${r.form || r.email ? ' ghost' : ' pri'}" data-act="rcopy">${ICON.copy}Copy it</button></div>`;
   h += `<p class="muted small">${r.form ? 'Send opens a short form with your note filled in. ' : r.email ? 'Send opens an email to the organizers with your note filled in. ' : 'This copy of the app doesn\u2019t have a report inbox yet, so copy your note and send it to whoever shared the app with you. '}The people who keep this app current check each report against official sources before changing anything.</p>`;
   return h;
 }
 function reportText() {
-  const el = $('rp-text'), fr = $('rp-from'), sh = S.sheet || {};
-  const text = el ? tv(el.value) : '', from = fr ? tv(fr.value) : '';
+  const el = $('rp-text'), fr = $('rp-from'), lk = $('rp-link'), sh = S.sheet || {};
+  const link = lk ? tv(lk.value) : '', text = (el ? tv(el.value) : '') + (link ? (el && tv(el.value) ? '\n\n' : '') + 'Link: ' + link : ''), from = fr ? tv(fr.value) : '';
   return {about: reportAbout(sh), text, from, all: reportAbout(sh) + '\n\n' + text + (from ? '\n\nFrom: ' + from : '')};
 }
 function sCopy(sh) {
@@ -1370,6 +1407,7 @@ document.addEventListener('click', e => {
   else if (act === 'share') { const ev = evById(a.dataset.ev), o = ev && occAt(ev, a.dataset.key); if (o) shareOcc(o); }
   else if (act === 'fplan') { S.f.plan = !S.f.plan; saveF(); rerender(a); }
   else if (act === 'off') openSheet({kind: 'off', id});
+  else if (act === 'offq') { S.oq = a.dataset.q || ''; S.of = 'all'; put(SSn, 'hub.ui', S); location.hash = '#officials'; }
   else if (act === 'ofil') { S.of = id; rerender(a); }
   else if (act === 'lv') { S.lv = id; rerender(a); const t = document.querySelector('.lvchips'); if (t && t.getBoundingClientRect().top < 0) t.scrollIntoView({block: 'start'}); }
   else if (act === 'golevel' || act === 'learn') {
@@ -1489,6 +1527,10 @@ const CFG = window.HUB_CONFIG || {};
 const SHEET_ID = (String(CFG.sheet || '').match(/\/d\/([\w-]{20,})/) || [])[1] || (/^[\w-]{20,}$/.test(String(CFG.sheet || '').trim()) ? String(CFG.sheet).trim() : '');
 const EDIT_LINK = okUrl(CFG.editLink) || (SHEET_ID ? 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/edit' : '');
 const SHEET_TABS = ['Groups', 'Meetings', 'Changes', 'Settings', 'FAQ', 'Links', 'Elections', 'Officials', 'Candidates'];
+/* Tabs a sheet may not have yet; a missing one is skipped instead of stopping the load. */
+const OPT_TABS = ['Leaders'];
+/* "except 1st" in "which week" on a weekly meeting skips that week of each month. */
+const skipWeeks = t => { t = String(t || '').toLowerCase(); if (!/\b(except|not|skip|skips|skipping|no|but)\b/.test(t)) return []; return [[/\b(1st|first)\b/, 1], [/\b(2nd|second)\b/, 2], [/\b(3rd|third)\b/, 3], [/\b(4th|fourth)\b/, 4], [/\b(5th|fifth)\b/, 5], [/\blast\b/, -1]].filter(([re]) => re.test(t)).map(x => x[1]); };
 const CACHE_KEY = 'hub.sheet.' + SHEET_ID;
 let ORGM = !!get(LS, 'hub.org', false);
 const TAB_IDS = CFG.tabs && typeof CFG.tabs === 'object' ? CFG.tabs : {};
@@ -1572,7 +1614,7 @@ function fromSheets(raw) {
     while (used.has(id)) id += 'x';
     used.add(id);
     const g = {id, name: r.name, short: pick(r, 'badgeletters', 'badge') || initials(r.name), color: okColor(r.color) || COLORS[keyOf(r.color)] || PALETTE[i % PALETTE.length], focus: pick(r, 'description', 'focus'), about: r.about || '', tags: tagsFrom(pick(r, 'goodfor', 'tags')), membership: r.membership || '', tip: pick(r, 'firsttimetip', 'tip'), contact: r.contact || '', email: okEmail(r.email), web: okUrl(r.website), social: okUrl(pick(r, 'socialpage', 'social')), signup: okUrl(pick(r, 'signuplink', 'signup')), src: okUrl(pick(r, 'sourcelink', 'source')),
-      when: pick(r, 'schedulenote', 'whentheymeet'), agenda: okUrl(pick(r, 'agendalink', 'agendas'))};
+      when: pick(r, 'schedulenote', 'whentheymeet'), agenda: okUrl(pick(r, 'agendalink', 'agendas')), lead: pick(r, 'leadershipnote', 'leadership')};
     if (sample) g.sample = true;
     groups.push(g);
     [g.id, keyOf(g.name), keyOf(g.short)].forEach(k => { if (k && !gmap.has(k)) gmap.set(k, g.id); });
@@ -1592,7 +1634,7 @@ function fromSheets(raw) {
     let id = keyOf(r.id).slice(0, 40) || (gid + keyOf(title).slice(0, 20));
     while (eused.has(id)) id += 'x';
     eused.add(id);
-    const ev = {id, group: gid, title, type: KINDS[keyOf(r.kind)] || 'meeting', freq, wd: Math.max(0, wd), nth: WEEKS[keyOf(r.whichweek)] || 1, from, until: sheetDate(r.lastdate), start, end: sheetTime(r.ends), tz: zoneFrom(r.timezone), place: r.where || '', address: r.address || '', online: r.online || '', first: yes(r.goodfirstevent), notes: r.notes || '', changes: {}, src: okUrl(pick(r, 'sourcelink', 'source')), agenda: okUrl(pick(r, 'agendalink', 'agenda')), watch: okUrl(pick(r, 'watchlink', 'livestreamlink', 'livestream')), sure: /^off/i.test(pick(r, 'howsure', 'sure')) ? 'official' : /^(rep|pub|lis|new)/i.test(pick(r, 'howsure', 'sure')) ? 'reported' : ''};
+    const ev = {id, group: gid, title, type: KINDS[keyOf(r.kind)] || 'meeting', freq, wd: Math.max(0, wd), nth: WEEKS[keyOf(r.whichweek)] || 1, skip: freq === 'weekly' ? skipWeeks(r.whichweek) : [], from, until: sheetDate(r.lastdate), start, end: sheetTime(r.ends), tz: zoneFrom(r.timezone), place: r.where || '', address: r.address || '', online: r.online || '', first: yes(r.goodfirstevent), notes: r.notes || '', changes: {}, src: okUrl(pick(r, 'sourcelink', 'source')), agenda: okUrl(pick(r, 'agendalink', 'agenda')), watch: okUrl(pick(r, 'watchlink', 'livestreamlink', 'livestream')), sure: /^off/i.test(pick(r, 'howsure', 'sure')) ? 'official' : /^(rep|pub|lis|new)/i.test(pick(r, 'howsure', 'sure')) ? 'reported' : ''};
     if (freq === 'monthly' && !WEEKS[keyOf(r.whichweek)]) note('Meetings', r.row, `\u201c${title}\u201d has no \u201cwhich week\u201d, so it shows the 1st ${WD[ev.wd]}`);
     if (sample) ev.sample = true;
     events.push(ev);
@@ -1617,7 +1659,17 @@ function fromSheets(raw) {
   const facts = {}, FACT_KEYS = {tennesseesenatepartysplit: 'senateSplit', statesenatepartysplit: 'senateSplit', tennesseehousepartysplit: 'houseSplit', statehousepartysplit: 'houseSplit'};
   for (const [k, f] of Object.entries(FACT_KEYS)) if (set[k] && !facts[f]) facts[f] = set[k];
   if (sheetDate(set.datalastchecked)) facts.checked = sheetDate(set.datalastchecked);
-  return {data: {v: 1, hub, groups, events}, civic: Object.assign(civicFromSheets(raw, note), {facts}), issues};
+  const leaders = [], leadT = raw.leaders ? table(raw.leaders, ['role']) : null;
+  /* No Leaders tab in this sheet: keep the leaders built into the app. */
+  if (!leadT) { try { leaders.push(...(JSON.parse($('hub-data').textContent).leaders || []).filter(l => l && groups.some(g => g.id === l.group))); } catch (e) {} }
+  (leadT || []).forEach((r, i) => {
+    if (!r.name && !r.role) return;
+    const gid = gmap.get(keyOf(r.group));
+    if (!gid) return note('Leaders', r.row, `\u201c${r.name || r.role}\u201d has no matching group`);
+    if (!r.name || !r.role) return note('Leaders', r.row, 'needs a name and a role');
+    leaders.push({group: gid, name: r.name, role: r.role, order: isFinite(parseFloat(r.order)) ? parseFloat(r.order) : 1000 + i, src: okUrl(pick(r, 'sourcelink', 'source')), checked: sheetDate(pick(r, 'checked', 'lastchecked'))});
+  });
+  return {data: {v: 1, hub, groups, events, leaders}, civic: Object.assign(civicFromSheets(raw, note), {facts}), issues};
 }
 const PARTIES = {r: 'R', rep: 'R', republican: 'R', d: 'D', dem: 'D', democrat: 'D', democratic: 'D', i: 'I', ind: 'I', independent: 'I', n: 'N', np: 'N', nonpartisan: 'N', nonpartisanseat: 'N'};
 function civicFromSheets(raw, note) {
@@ -1687,9 +1739,10 @@ async function loadSheet(manual) {
   loading = true;
   if (manual) toast('Checking the sheet for updates\u2026');
   try {
-    const texts = await Promise.all(SHEET_TABS.map(fetchTab));
+    const [texts, opt] = await Promise.all([Promise.all(SHEET_TABS.map(fetchTab)), Promise.all(OPT_TABS.map(t => fetchTab(t).catch(() => '')))]);
     const raw = {};
     SHEET_TABS.forEach((t, i) => { raw[t.toLowerCase()] = texts[i]; });
+    OPT_TABS.forEach((t, i) => { raw[t.toLowerCase()] = opt[i]; });
     const res = fromSheets(raw);
     if (res.template) {
       try { D = norm(JSON.parse($('hub-data').textContent)); } catch (e) {}

@@ -535,3 +535,69 @@ CANDIDATES = []
 CIVIC = {'v': 4, 'asOf': AS_OF, 'offices': OFFICES, 'officials': OFFICIALS, 'elections': ELECTIONS, 'rules': RULES, 'links': LINKS, 'zips': ZIPS,
          'facts': FACTS, 'gov': GOV, 'locale': LOCALE, 'pollwork': POLLWORK, 'candidates': CANDIDATES,
          'districts': {'cc': 9, 'comm': 11, 'hd': ['26', '27', '28', '29', '30'], 'sd': ['10', '11'], 'cd': ['3']}}
+
+# ---------- Group leadership (checked Dec. 24, 2026) ----------
+# Names and roles only, as each group publishes them on its own site or its party's site. No personal contact details:
+# people reach a group through its official contact. Government bodies get their officers from the Officials list instead.
+CEC = 'https://hcgop.com/hcgop-cec-members'
+LWV_BOARD = 'https://lwvchattanooga.org/meet-the-board/'
+LEADERS = [
+    {'group': 'hcgop', 'name': 'Gail Greene', 'role': 'Chair', 'src': CEC},
+    {'group': 'hcgop', 'name': 'Brett Lane', 'role': '1st Vice Chair', 'src': CEC},
+    {'group': 'hcgop', 'name': 'Sterling DuPre', 'role': '2nd Vice Chair', 'src': CEC},
+    {'group': 'hcgop', 'name': 'Dari Owens', 'role': '3rd Vice Chair', 'src': CEC},
+    {'group': 'hcgop', 'name': 'Anne Lowery', 'role': 'Secretary', 'src': CEC},
+    {'group': 'hcgop', 'name': 'Maria Wagner', 'role': 'Vice Secretary', 'src': CEC},
+    {'group': 'hcgop', 'name': 'Kimberly Fiorello', 'role': 'Treasurer', 'src': CEC},
+    {'group': 'hcgop', 'name': 'Tonya Miller', 'role': 'Vice Treasurer', 'src': CEC},
+    {'group': 'hcgop', 'name': 'Ken Meyer', 'role': 'State Executive Committee, District 10', 'src': CEC},
+    {'group': 'hcgop', 'name': 'Emily Goldberg', 'role': 'State Executive Committee, District 10', 'src': CEC},
+    {'group': 'hcgop', 'name': 'Derek Greene', 'role': 'State Executive Committee, District 11', 'src': CEC},
+    {'group': 'hcgop', 'name': 'Jane Armstrong', 'role': 'State Executive Committee, District 11', 'src': CEC},
+    {'group': 'hcyr', 'name': 'Mary Francis Hoots', 'role': 'Chair', 'src': CEC},
+    {'group': 'rwomen', 'name': 'Kimberley Evans', 'role': 'Tennessee Valley Republican Women, on the county party\u2019s executive committee', 'src': CEC},
+    {'group': 'lwv', 'name': 'Sandra McCrea', 'role': 'President', 'src': LWV_BOARD},
+    {'group': 'lwv', 'name': 'Marcia Noe', 'role': '1st Vice President', 'src': LWV_BOARD},
+    {'group': 'lwv', 'name': 'Jennifer Woods', 'role': '2nd Vice President', 'src': LWV_BOARD},
+    {'group': 'lwv', 'name': 'Wanda Gocher-Johnson', 'role': 'Secretary', 'src': LWV_BOARD},
+    {'group': 'lwv', 'name': 'Jenny Beck', 'role': 'Treasurer', 'src': LWV_BOARD},
+    {'group': 'lwv', 'name': 'Judy Sachsman', 'role': 'Director and Voter Services Co-Chair', 'src': LWV_BOARD},
+    {'group': 'lwv', 'name': 'Kristen Sheriden', 'role': 'Director', 'src': LWV_BOARD},
+    {'group': 'lwv', 'name': 'Ruth Walker', 'role': 'Appointed Director', 'src': LWV_BOARD},
+]
+for i, l in enumerate(LEADERS):
+    l['order'] = i + 1
+    l['checked'] = '2026-12-24'
+LEAD_NOTES = {
+    'hcgop': 'Officers as the county party lists them, plus the members who represent Hamilton County on the state party\u2019s executive committee.',
+    'hcyr': 'The county party lists the club\u2019s chair as a voting member of its executive committee. Other officers aren\u2019t posted publicly; ask on the club\u2019s Facebook page.',
+    'rwomen': 'Each club elects its own officers. They aren\u2019t posted on a public website; the clubs\u2019 Facebook pages are the place to ask.',
+    'pachyderm': 'Part of the National Federation of Pachyderm Clubs. The club\u2019s officers aren\u2019t posted on a current public page; ask at a meeting.',
+    'council': 'The nine members pick a chair and vice chair from among themselves each year.',
+    'commission': 'The 11 commissioners pick a chairman and a chairman pro tempore from among themselves.',
+    'schoolboard': 'The 11 board members pick a chair and vice chair. The board hires the superintendent, who runs the school system.',
+    'elections': 'Five commissioners, three from the majority party and two from the minority party, appointed by the State Election Commission every odd-numbered year. The Administrator of Elections runs the office day to day. The commission\u2019s website doesn\u2019t list their names.',
+    'lwv': 'Board as listed on the League\u2019s website, last updated in May 2025.',
+    'mocsvote': 'Run by UTC\u2019s Dean of Students office (423-425-2299). No staff or student leaders are named publicly.',
+}
+HUB['leaders'] = LEADERS
+for g in HUB['groups']:
+    g['lead'] = LEAD_NOTES.get(g['id'], '')
+
+# ---------- Pachyderm Club schedule, from its page on the National Federation of Pachyderm Clubs site ----------
+PACHY = 'https://www.pachyderms.org/content.aspx?page_id=4091&club_id=354992&item_id=2890580'
+for g in HUB['groups']:
+    if g['id'] == 'pachyderm':
+        g.update({'src': PACHY, 'social': 'https://www.facebook.com/groups/782156821862935',
+                  'focus': 'Republican club with weekly Monday meetings, most of them at noon',
+                  'tip': 'Noon meetings are at the Chattanooga Masonic Event Center. The first-Monday evening meeting moves around the county, so check the club\u2019s Facebook group for that one.',
+                  'about': 'A Republican club that meets every week to hear from candidates, officeholders and local leaders. It is part of the National Federation of Pachyderm Clubs.',
+                  'when': 'Mondays at noon, except the first Monday of the month, when it meets at 6:30 p.m. somewhere else in the county.'})
+for i, e in enumerate(HUB['events']):
+    if e['id'] == 'pachyderm-weekly':
+        e.update({'skip': [1], 'src': PACHY, 'sure': 'reported',
+                  'notes': 'Every Monday at noon except the first Monday of the month, as listed on the club\u2019s page on the National Federation of Pachyderm Clubs site.'})
+        HUB['events'].insert(i + 1, dict(e, id='pachyderm-evening', title='First-Monday evening meeting', freq='monthly', nth=1, wd=1, skip=[], start='18:30', end='',
+                                         place='Location varies', address='',
+                                         notes='On the first Monday of each month the club meets at 6:30 p.m. at a different place in the county. Check the club\u2019s Facebook group for the place.'))
+        break

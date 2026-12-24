@@ -139,6 +139,12 @@ details p{margin:0 0 16px;color:var(--mute);max-width:65ch}
 .editbar .btn.acc{background:var(--accent);color:var(--on-accent)}
 .note{font-size:15px;color:var(--mute);margin:14px 0 0}
 .note .btns{margin-top:10px}
+.leaders{list-style:none;margin:6px 0 10px;padding:0}
+.leaders li{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.leaders li:last-child{border-bottom:0}
+.leaders b,.leaders .lnk{font-size:17px}
+.leaders span{color:var(--mute);font-size:15px}
+.lead1{font-size:15px;margin:2px 0 0}
 .helpbox{margin:32px 0 8px;padding:18px 18px 12px;border-radius:var(--r);background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
 .helpbox h2{font-size:20px;margin:0 0 4px}
 .helpbox .muted{margin:0}

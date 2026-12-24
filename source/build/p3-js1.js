@@ -163,10 +163,14 @@ function norm(r) {
   const events = (Array.isArray(r.events) ? r.events : []).filter(e => e && okId(e.id) && ids.has(e.group) && e.title && isHm(e.start) && ['weekly', 'biweekly', 'monthly', 'once'].includes(e.freq)).map(e => Object.assign({}, e, {
     wd: Math.min(6, Math.max(0, +e.wd || 0)),
     nth: [1, 2, 3, 4, -1].includes(+e.nth) ? +e.nth : 1,
+    skip: (Array.isArray(e.skip) ? e.skip : []).map(Number).filter(n => [1, 2, 3, 4, 5, -1].includes(n)),
     tz: validTz(e.tz) ? e.tz : '',
     changes: e.changes && typeof e.changes === 'object' && !Array.isArray(e.changes) ? e.changes : {}
   }));
-  return {v: 1, hub: h, groups, events};
+  /* Who runs each group, as the group publishes it: name, role and where that's listed. */
+  const leaders = (Array.isArray(r.leaders) ? r.leaders : []).filter(l => l && ids.has(l.group) && l.name && l.role).map((l, i) => ({group: l.group,
+    name: String(l.name).slice(0, 80), role: String(l.role).slice(0, 140), order: l.order !== '' && isFinite(+l.order) ? +l.order : 1000 + i, src: okUrl(l.src) || '', checked: isYmd(l.checked) ? l.checked : ''}));
+  return {v: 1, hub: h, groups, events, leaders};
 }
 let D;
 try { D = norm(JSON.parse($('hub-data').textContent)); } catch (e) { D = norm({}); }
@@ -194,7 +198,11 @@ function scheduled(ev, from, to) {
   const hi = isYmd(ev.until) && ev.until < to ? ev.until : to;
   if (lo > hi) return out;
   if (ev.freq === 'weekly') {
-    for (let d = addDays(lo, (ev.wd - dowOf(lo) + 7) % 7); d <= hi; d = addDays(d, 7)) out.push(d);
+    /* "skip" drops a week of each month, like every Monday except the first: 1-5 count from the start, -1 is the last. */
+    for (let d = addDays(lo, (ev.wd - dowOf(lo) + 7) % 7); d <= hi; d = addDays(d, 7)) {
+      if (ev.skip && ev.skip.length && (ev.skip.includes(Math.ceil(+d.slice(8, 10) / 7)) || ev.skip.includes(-1) && addDays(d, 7).slice(5, 7) !== d.slice(5, 7))) continue;
+      out.push(d);
+    }
   } else if (ev.freq === 'biweekly') {
     if (!isYmd(ev.from)) return out;
     const gap = Math.round((pd(lo) - pd(ev.from)) / 864e5);
@@ -241,7 +249,7 @@ function upcoming(days) {
   return out.sort((a, b) => a.s - b.s || a.ev.title.localeCompare(b.ev.title));
 }
 function rule(ev) {
-  if (ev.freq === 'weekly') return 'Every ' + WD[ev.wd];
+  if (ev.freq === 'weekly') return 'Every ' + WD[ev.wd] + (ev.skip && ev.skip.length ? ' except the ' + ev.skip.map(n => ({1: '1st', 2: '2nd', 3: '3rd', 4: '4th', 5: '5th', '-1': 'last'})[n]).join(' and ') + ' ' + WD[ev.wd] + ' of the month' : '');
   if (ev.freq === 'biweekly') return isYmd(ev.from) ? 'Every other ' + WD[dowOf(ev.from)] : 'Every other week';
   if (ev.freq === 'monthly') return (ev.nth === -1 ? 'Last ' : NTH[ev.nth] + ' ') + WD[ev.wd] + ' of the month';
   return isYmd(ev.from) ? 'One time, ' + fDate(ev.from) : 'One time';

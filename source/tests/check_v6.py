@@ -139,6 +139,27 @@ async def main():
         ok(opened and pg.url.endswith('#upcoming') and await pg.locator('#sheet').is_hidden(), 'a shared event link opens the event, and Back lands on Events instead of leaving')
         await ctx.close()
 
+        # B3. Back swipes aren't blocked on popups, and a popup closes when swiped down.
+        ctx, pg = await page(tag='B3')
+        await pg.goto(BASE + '#groups'); await pg.wait_for_timeout(1000)
+        await pg.goto(BASE + '#upcoming'); await pg.wait_for_timeout(300)
+        await pg.locator('main button.ev').first.click(); await pg.wait_for_timeout(200)
+        ob = await pg.evaluate("[getComputedStyle(document.querySelector('#sheet .card')).overscrollBehaviorX, getComputedStyle(document.querySelector('#sheet .card')).overscrollBehaviorY]")
+        print('B3 popup overscroll x/y:', ob)
+        ok(ob == ['auto', 'contain'], 'popups no longer hold onto sideways (back) swipes')
+        swipe = '''(dy) => { const c = document.querySelector('#sheet .card'), r = c.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + 40;
+          const mk = yy => new Touch({identifier: 1, target: c, clientX: x, clientY: yy});
+          c.dispatchEvent(new TouchEvent('touchstart', {touches: [mk(y)], changedTouches: [mk(y)], bubbles: true}));
+          for (let i = 1; i <= 6; i++) c.dispatchEvent(new TouchEvent('touchmove', {touches: [mk(y + dy * i / 6)], changedTouches: [mk(y + dy * i / 6)], bubbles: true}));
+          c.dispatchEvent(new TouchEvent('touchend', {touches: [], changedTouches: [mk(y + dy)], bubbles: true})); }'''
+        await pg.evaluate(swipe, 60); await pg.wait_for_timeout(400)
+        ok(await pg.locator('#sheet').is_visible(), 'a short drag leaves the popup open')
+        await pg.evaluate(swipe, 220); await pg.wait_for_timeout(500)
+        ok(await pg.locator('#sheet').is_hidden() and pg.url.endswith('#upcoming'), 'swiping a popup down closes it and stays on Events')
+        await pg.go_back(); await pg.wait_for_timeout(300)
+        ok(pg.url.endswith('#groups'), 'after a swipe-down, Back goes to the page before (no extra step)')
+        await ctx.close()
+
         # C. Who's who under Learn, Vote, organizer tools and the time zone label.
         ctx, pg = await page(tag='C')
         await pg.goto(BASE + '#start'); await pg.wait_for_timeout(1000)

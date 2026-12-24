@@ -1822,6 +1822,26 @@ function onHash() {
   if (before !== S.tab + S.group) window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', onHash);
+/* Swipe a popup down to close it, like other phone apps. It starts only when the popup is scrolled to the top, and not in a text box. */
+let drag = null;
+document.addEventListener('touchstart', e => {
+  const c = S.sheet && e.touches.length === 1 && e.target.closest ? e.target.closest('#sheet .card') : null;
+  drag = c && c.scrollTop <= 0 && !e.target.closest('input,textarea,select,[contenteditable]') ? {c, x: e.touches[0].clientX, y: e.touches[0].clientY, dy: 0} : null;
+}, {passive: true});
+document.addEventListener('touchmove', e => {
+  if (!drag) return;
+  const t = e.touches[0], dy = t.clientY - drag.y, dx = Math.abs(t.clientX - drag.x);
+  if (dy <= 0 || dx > dy || drag.c.scrollTop > 0) { if (dy < -6 || dx > 14) { drag.c.style.transform = ''; drag = null; } return; }
+  drag.dy = dy; drag.c.style.transition = 'none'; drag.c.style.transform = `translateY(${dy}px)`;
+}, {passive: true});
+document.addEventListener('touchend', () => {
+  if (!drag) return;
+  const {c, dy} = drag; drag = null;
+  c.style.transition = 'transform .18s ease-out';
+  if (dy > 110) { c.style.transform = 'translateY(100%)'; setTimeout(() => { if (S.sheet) closeSheet(); }, 170); }
+  else c.style.transform = '';
+}, {passive: true});
+document.addEventListener('touchcancel', () => { if (drag) { drag.c.style.transform = ''; drag = null; } }, {passive: true});
 /* Forget everything this app saved on the phone: name, address, groups, plans, reminders list and passport. */
 function forgetAll() {
   for (const k of ['hub.my', 'hub.me', 'hub.follow', 'hub.plan', 'hub.pass', 'hub.rems', 'hub.picks', 'hub.filters', 'hub.setup', 'hub.org', 'hub.orgtools']) put(LS, k, null);

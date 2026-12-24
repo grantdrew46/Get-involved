@@ -253,10 +253,20 @@ OFFICES = {
     'tn-supreme-court': {'label': 'Tennessee Supreme Court', 'level': 'state', 'seat': 'none', 'term': 8, 'noParty': True, 'seats': 5,
                          'role': 'The state\u2019s highest court. It hears appeals and has the final word on Tennessee law.',
                          'chosen': 'Appointed by the governor and confirmed by the legislature; voters then decide in a yes-or-no vote whether to keep each justice',
-                         'nextText': 'Yes-or-no retention votes in August of even years'},
+                         'nextText': 'Yes-or-no retention votes in August of even years', 'apptBy': 'governor'},
     'president': {'label': 'President', 'level': 'federal', 'seat': 'nation', 'term': 4, 'limit': 'two terms at most',
                   'role': 'Heads the federal government and the military, and signs or vetoes bills passed by Congress.',
                   'who': 'Voters nationwide, through the Electoral College', 'how': 'National vote through the Electoral College'},
+    'vice-president': {'label': 'Vice President', 'level': 'federal', 'seat': 'nation', 'term': 4,
+                       'role': 'Presides over the U.S. Senate and casts the deciding vote in a tie, and is first in line to become president.',
+                       'who': 'Voters nationwide, through the Electoral College, on the same ticket as the president', 'how': 'Elected with the president'},
+    'us-supreme-court': {'label': 'U.S. Supreme Court', 'level': 'federal', 'seat': 'none', 'term': 0, 'noParty': True, 'seats': 9,
+                         'termText': 'For life', 'apptBy': 'president',
+                         'role': 'The nation\u2019s highest court. It has the final word on what the U.S. Constitution and federal law mean.',
+                         'chosen': 'Nominated by the president and confirmed by the U.S. Senate; justices serve for life'},
+    'city-judge': {'label': 'City Court Judge', 'level': 'courts', 'seat': 'city', 'term': 8, 'noParty': True,
+                   'role': 'Hears cases under Chattanooga city law, mostly traffic, animal and environmental (code) cases.',
+                   'who': 'Voters who live in the City of Chattanooga, in a nonpartisan race'},
 }
 # How to address someone in each office, for the "write to them" message starters.
 for k, hon in {'city-mayor': 'Mayor', 'city-council': 'Councilmember', 'county-mayor': 'Mayor', 'county-commission': 'Commissioner',
@@ -291,10 +301,10 @@ TNCOURTS = 'https://www.tncourts.gov/'
 OS_EXEC = 'https://github.com/openstates/people/tree/main/data/tn/executive'
 
 
-def o(oid, name, office, district='', party='', title='', since='', term='', last='', phone='', email='', web='', address='', area='', note='', src='', frm='', until=''):
+def o(oid, name, office, district='', party='', title='', since='', term='', last='', phone='', email='', web='', address='', area='', note='', src='', frm='', until='', appt=''):
     return {'id': oid, 'name': name, 'office': office, 'district': district, 'party': party, 'title': title, 'since': since,
             'term': term, 'last': last, 'from': frm, 'until': until, 'phone': phone, 'email': email, 'web': web,
-            'address': address, 'area': area, 'note': note, 'src': src}
+            'address': address, 'area': area, 'note': note, 'src': src, 'appt': appt}
 
 
 CLERK_NOTE = 'No personal city email is listed, so email goes to the Clerk to Council\u2019s office.'
@@ -390,6 +400,9 @@ OFFICIALS = (
         o('president', 'Donald J. Trump', 'president', '', 'R', since='Jan 2025 (also 2017-2021)', term='Jan 2025', last='Nov 5, 2024', phone='(202) 456-1111',
           web='https://www.whitehouse.gov/contact/', address='The White House, 1600 Pennsylvania Avenue NW, Washington, DC 20500', area='United States',
           note='Second term began Jan 20, 2025. The Constitution allows no more than two terms.', src='https://www.whitehouse.gov/administration/'),
+        o('vice-president', 'JD Vance', 'vice-president', '', 'R', since='Jan 2025', term='Jan 2025', last='Nov 5, 2024', phone='(202) 456-1111',
+          web='https://www.whitehouse.gov/contact/', address='The White House, 1600 Pennsylvania Avenue NW, Washington, DC 20500', area='United States',
+          note='Elected on the same ticket as the president. Presides over the U.S. Senate and breaks tie votes.', src='https://www.whitehouse.gov/administration/'),
         o('hagerty', 'Bill Hagerty', 'us-senate', 'Class 2', 'R', since='Jan 2021', last='Nov 3, 2026', phone='(423) 752-5337',
           web='https://www.hagerty.senate.gov/', address='Chattanooga office: 900 Georgia Ave, Suite 260, Chattanooga, TN 37402',
           note='Re-elected Nov. 3, 2026; the new six-year term starts Jan. 3, 2027. Washington office: (202) 224-4944.',
@@ -424,15 +437,25 @@ OFFICIALS = (
           address='State Capitol, Nashville, TN 37243-9034', src='https://comptroller.tn.gov/'),
         o('skrmetti', 'Jonathan Skrmetti', 'attorney-general', party='R', note='Appointed by the Tennessee Supreme Court for a term that ends Aug. 31, 2030. He was Gov. Bill Lee\u2019s chief legal counsel before that.', since='Sept 2022', term='Sept 2022', phone='615-741-3491',
           web='https://www.tn.gov/attorneygeneral.html', address='P.O. Box 20207, Nashville, TN 37202', src=OS_EXEC),
-        o('bivins', 'Jeff Bivins', 'tn-supreme-court', title='Chief Justice', since='July 2014', web=TNCOURTS,
+        o('bivins', 'Jeff Bivins', 'tn-supreme-court', appt='R', title='Chief Justice', since='July 2014', web=TNCOURTS,
           note='Chosen chief justice by the other justices for a term that began Sept. 1, 2025. He also led the court from 2016 to 2021.',
           src='https://tncourts.gov/node/10929075'),
-        o('campbell', 'Sarah Campbell', 'tn-supreme-court', web=TNCOURTS, src='https://ballotpedia.org/Tennessee_Supreme_Court'),
-        o('tarwater', 'Dwight Tarwater', 'tn-supreme-court', web=TNCOURTS, src='https://ballotpedia.org/Tennessee_Supreme_Court'),
-        o('wagner', 'Mary Wagner', 'tn-supreme-court', since='2024', web=TNCOURTS, src='https://ballotpedia.org/Tennessee_Supreme_Court'),
-        o('hixson', 'Kyle Hixson', 'tn-supreme-court', since='July 2026', web=TNCOURTS,
+        o('campbell', 'Sarah Campbell', 'tn-supreme-court', appt='R', web=TNCOURTS, src='https://ballotpedia.org/Tennessee_Supreme_Court'),
+        o('tarwater', 'Dwight Tarwater', 'tn-supreme-court', appt='R', web=TNCOURTS, src='https://ballotpedia.org/Tennessee_Supreme_Court'),
+        o('wagner', 'Mary Wagner', 'tn-supreme-court', appt='R', since='2024', web=TNCOURTS, src='https://ballotpedia.org/Tennessee_Supreme_Court'),
+        o('hixson', 'Kyle Hixson', 'tn-supreme-court', appt='R', since='July 2026', web=TNCOURTS,
           note='Appointed by Gov. Lee in January 2026 to replace the retiring Holly Kirby, and confirmed by the legislature in March.',
           src='https://tncourts.gov/node/11665741'),
+        # U.S. Supreme Court: appt is the party of the nominating president, from the Court's biographies
+        o('scotus-roberts', 'John G. Roberts, Jr.', 'us-supreme-court', '', 'N', title='Chief Justice', since='Sept 2005', note='Nominated by President George W. Bush.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='R'),
+        o('scotus-thomas', 'Clarence Thomas', 'us-supreme-court', '', 'N', title='', since='Oct 1991', note='Nominated by President George H. W. Bush.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='R'),
+        o('scotus-alito', 'Samuel A. Alito, Jr.', 'us-supreme-court', '', 'N', title='', since='Jan 2006', note='Nominated by President George W. Bush.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='R'),
+        o('scotus-sotomayor', 'Sonia Sotomayor', 'us-supreme-court', '', 'N', title='', since='Aug 2009', note='Nominated by President Barack Obama.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='D'),
+        o('scotus-kagan', 'Elena Kagan', 'us-supreme-court', '', 'N', title='', since='Aug 2010', note='Nominated by President Barack Obama.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='D'),
+        o('scotus-gorsuch', 'Neil M. Gorsuch', 'us-supreme-court', '', 'N', title='', since='Apr 2017', note='Nominated by President Donald J. Trump.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='R'),
+        o('scotus-kavanaugh', 'Brett M. Kavanaugh', 'us-supreme-court', '', 'N', title='', since='Oct 2018', note='Nominated by President Donald J. Trump.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='R'),
+        o('scotus-barrett', 'Amy Coney Barrett', 'us-supreme-court', '', 'N', title='', since='Oct 2020', note='Nominated by President Donald J. Trump.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='R'),
+        o('scotus-jackson', 'Ketanji Brown Jackson', 'us-supreme-court', '', 'N', title='', since='June 2022', note='Nominated by President Joseph Biden.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='D'),
         # Local trial judges: party as printed on the county's official results (2022, 2024, 2026)
         o('judge-chancery-1', 'Pamela A. Fleenor', 'chancellor', 'Part I', 'R', last='Aug 4, 2022', src='https://www.hamiltontn.gov/Directory.aspx'),
         o('judge-chancery-2', 'Jeffrey M. Atherton', 'chancellor', 'Part II', 'R', last='Aug 4, 2022', src='https://www.hamiltontn.gov/Directory.aspx'),
@@ -448,6 +471,10 @@ OFFICIALS = (
         o('judge-sessions-3', 'Larry Ables', 'sessions-judge', 'Division III', 'N', last='Aug 4, 2022', src='https://www.hamiltontn.gov/Directory.aspx'),
         o('judge-sessions-4', 'Lila Statom', 'sessions-judge', 'Division IV', 'N', last='Aug 4, 2022', src='https://www.hamiltontn.gov/Directory.aspx'),
         o('judge-juvenile', 'Robert D. Philyaw', 'juvenile-judge', '', 'R', last='Aug 4, 2022', src='https://www.hamiltontn.gov/Directory.aspx'),
+        o('city-judge', 'Sherry Paty', 'city-judge', '', 'N', since='Aug 2004', last='May 3, 2022', phone='(423) 643-7569',
+          web='https://chattanooga.gov/city-court/city-judges', address='City Court Building, 600 Market Street, Chattanooga, TN 37402',
+          note='Re-elected to an eight-year term on May 3, 2022, in the county\u2019s only nonpartisan judicial race. The council suspended City Court\u2019s second division in 2022, so she hears all its cases.',
+          src='https://chattanooga.gov/city-court/city-judges'),
     ]
 )
 
@@ -475,12 +502,12 @@ ELECTIONS = [
       'us-senate class 1; us-house; state-senate even; state-house; assessor; school-board 1,2,4,7,10,11', CTAS_DATES),
     e('e2028-11', 'State and federal general', '2028-11-07', 'general', 'law',
       'President; U.S. Senate special for the seat Blackburn is leaving; U.S. House; State Senate District 10; all 99 state House seats; some town races',
-      'president; us-senate class 1; us-house; state-senate even; state-house', CTAS_DATES),
+      'president; vice-president; us-senate class 1; us-house; state-senate even; state-house', CTAS_DATES),
     e('e2029-03', 'Chattanooga city election', '2029-03-06', 'city', 'official',
       'Mayor (open seat) and all nine council seats; April runoffs if needed', 'city-mayor; city-council', MTAS_CHA),
     e('e2030-05', 'County primary', '2030-05-07', 'primary', 'law',
-      'County mayor (Wamp has said he won\u2019t run again; the office has no term limit), all 11 commission seats, sheriff, trustee, clerks, register; school board Districts 3, 5, 6, 8 and 9; judges, district attorney and public defender',
-      COUNTY_SEATS + '; district-attorney; circuit-judge; criminal-judge; chancellor; juvenile-judge', CTAS_DATES),
+      'County mayor (Wamp has said he won\u2019t run again; the office has no term limit), all 11 commission seats, sheriff, trustee, clerks, register; school board Districts 3, 5, 6, 8 and 9; judges, district attorney and public defender; Chattanooga City Court judge (nonpartisan, city voters only)',
+      COUNTY_SEATS + '; district-attorney; circuit-judge; criminal-judge; chancellor; juvenile-judge; city-judge', CTAS_DATES),
     e('e2030-08', 'State and federal primary; county general', '2030-08-01', 'primary', 'law',
       'General election for county offices and judges; primaries for governor, U.S. Senate, U.S. House and the legislature; appellate court retention votes',
       COUNTY_SEATS + '; district-attorney; circuit-judge; criminal-judge; chancellor; sessions-judge; juvenile-judge; governor; us-senate class 1; us-house; state-senate odd; state-house', CTAS_DATES),
@@ -509,7 +536,7 @@ ELECTIONS = [
       'us-senate class 2; us-house; state-senate even; state-house; assessor; school-board 1,2,4,7,10,11', CTAS_DATES),
     e('e2032-11', 'State and federal general', '2032-11-02', 'general', 'law',
       'President; U.S. Senate (Hagerty\u2019s seat); U.S. House; State Senate District 10; all 99 state House seats',
-      'president; us-senate class 2; us-house; state-senate even; state-house', CTAS_DATES),
+      'president; vice-president; us-senate class 2; us-house; state-senate even; state-house', CTAS_DATES),
     e('e2033-03', 'Chattanooga city election', '2033-03-01', 'city', 'law',
       'Mayor and all nine council seats; April runoffs if needed', 'city-mayor; city-council', MTAS_CHA),
 ]

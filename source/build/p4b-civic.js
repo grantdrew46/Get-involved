@@ -51,7 +51,7 @@ function normCivic(r) {
     id: okId(x.id) ? String(x.id) : 'o' + i, name: s(x.name), office: s(x.office), district: s(x.district).replace(/^(district|dist\.?)\s*/i, ''),
     party: ['R', 'D', 'I', 'N'].includes(x.party) ? x.party : '', title: s(x.title), since: s(x.since), term: s(x.term), last: s(x.last),
     from: d8(x.from), until: d8(x.until), phone: s(x.phone), email: okEmail(x.email), web: okUrl(x.web), address: s(x.address), area: s(x.area),
-    note: s(x.note), src: okUrl(x.src), row: +x.row || 0
+    note: s(x.note), src: okUrl(x.src), appt: ['R', 'D', 'I'].includes(x.appt) ? x.appt : '', row: +x.row || 0
   }));
   const elections = (Array.isArray(r.elections) ? r.elections : []).filter(e => e && e.name && isYmd(e.date)).map((e, i) => ({
     id: okId(e.id) ? String(e.id) : 'e' + i, name: s(e.name), date: e.date, kind: s(e.kind), status: e.status === 'law' ? 'law' : 'official',

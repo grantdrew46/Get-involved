@@ -263,12 +263,24 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--brand);outline-o
 .gwires .ac{fill:var(--accent)}
 .glabels{position:absolute;inset:0;pointer-events:none;z-index:2}
 .gmap.picked .wl{opacity:.3}
-.mcomp .ml{font-weight:600;color:var(--mute)}
+.mcomp .ml{font-weight:600;color:var(--mute);font-size:12px}
 .wl,.cl{position:absolute;transform:translate(-50%,-50%);font-size:12px;line-height:1.45;color:var(--mute);max-width:104px;width:max-content;text-align:center}
 .wl>span,.cl>span{background:var(--bg);padding:1px 5px;border-radius:6px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .cl{color:var(--accent);font-weight:700;max-width:120px}
 .cl>span{background:var(--card);box-shadow:0 0 0 1px var(--accent)}
 .vtag{font-size:11px;font-weight:700;letter-spacing:.02em;color:var(--accent);border:1px solid currentColor;border-radius:999px;padding:0 7px;line-height:1.5}
+.gnode-grp{justify-content:flex-start;gap:8px;cursor:default}
+.gtitle{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;padding:2px 0;border:0;background:none;color:inherit;font:inherit;text-align:center;cursor:pointer;border-radius:10px}
+.gtitle b{font-size:15px;line-height:1.2}
+.gtitle:focus-visible,.gchip:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.gchips{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px;width:100%}
+.gchip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;padding:7px 5px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;text-align:center;cursor:pointer}
+.gchip>b{font-size:13px;line-height:1.2}
+.gchip .mcomp small{font-size:12px}
+.gchip .pbar{height:7px}
+.gchip:active{background:var(--panel)}
+.gchips.big{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin:6px 0 4px}
+.mlines{color:var(--mute);margin:-4px 0 12px;line-height:1.4}
 .ggrid{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:10px;row-gap:58px}
 .gnode{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;min-height:96px;padding:10px 8px;border:2px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
 .gnode b{font-size:15px;line-height:1.2}

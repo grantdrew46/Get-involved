@@ -148,6 +148,8 @@ document.addEventListener('click', e => {
   else if (act === 'off') openSheet({kind: 'off', id, from: a.dataset.from || ''});
   else if (act === 'mnode') { S.msel = S.msel || {}; const m = a.dataset.map; S.msel[m] = S.msel[m] === id && !a.classList.contains('chk') ? '' : id; render(); const g = document.querySelector(`.gmap[data-map="${m}"]`); if (g && a.classList.contains('chk')) g.scrollIntoView({block: 'start', behavior: 'smooth'}); }
   else if (act === 'mclear') { S.msel = S.msel || {}; S.msel[a.dataset.map] = ''; render(); }
+  /* A piece of the big-picture map: open that layer's map with the piece picked. */
+  else if (act === 'mjump') { if (a.dataset.close) closeSheet(); const m = a.dataset.map; S.msel = S.msel || {}; S.msel[m] = id; S.lv = a.dataset.lv || m; render(); const n = document.querySelector(`.gmap[data-map="${m}"] [data-n="${id}"]`); if (n) n.scrollIntoView({block: 'center'}); }
   else if (act === 'gnode') openSheet({kind: 'gnode', map: a.dataset.map, id, from: a.dataset.from || ''});
   else if (act === 'offq') { S.oq = a.dataset.q || ''; S.of = 'all'; put(SSn, 'hub.ui', S); location.hash = '#officials'; }
   else if (act === 'ofil') { S.of = id; rerender(a); }
@@ -470,7 +472,7 @@ function civicFromSheets(raw, note) {
       if (!office) { note('Officials', r.row, `\u201c${r.name}\u201d has an office this app doesn\u2019t know (\u201c${r.office}\u201d)`); return null; }
       return {id: keyOf(r.id).slice(0, 40) || 'of' + i, name: r.name, office, district: tv(r.district).replace(/^(district|dist\.?)\s*/i, ''), party: PARTIES[keyOf(r.party)] || '', title: r.title || '',
         since: r.inofficesince || '', term: r.currenttermbegan || '', last: r.lastelected || '', from: sheetDate(r.takesoffice), until: sheetDate(r.leavesoffice),
-        phone: r.phone || '', email: okEmail(r.email), web: okUrl(r.website), address: r.address || '', area: r.area || '', note: r.notes || '', src: okUrl(pick(r, 'sourcelink', 'source')), row: r.row};
+        phone: r.phone || '', email: okEmail(r.email), web: okUrl(r.website), address: r.address || '', area: r.area || '', note: r.notes || '', src: okUrl(pick(r, 'sourcelink', 'source')), appt: PARTIES[keyOf(r.appointedby)] || '', row: r.row};
     }).filter(Boolean);
   }
   return out;

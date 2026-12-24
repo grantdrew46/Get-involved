@@ -105,15 +105,27 @@ function seatHas(seat, district) {
 }
 const SEATS_CACHE = new Map();
 const seatsOf = e => { if (!SEATS_CACHE.has(e.seats)) SEATS_CACHE.set(e.seats, parseSeats(e.seats)); return SEATS_CACHE.get(e.seats); };
-/* The next one or two elections that put this official's seat on the ballot. */
-const nextElections = x => C.elections.filter(e => e.date >= today() && seatsOf(e).some(s => s.key === x.office && seatHas(s, x.district))).slice(0, 2);
-/* With two matches, the first is the primary and the second the general; a lone match is named by its kind. */
-const kindWord = (e, i, n) => e.kind === 'city' ? 'city election' : n > 1 ? (i ? 'general' : 'primary') : e.kind === 'primary' ? 'primary' : e.kind === 'special' ? 'special election' : 'general';
+/* Every election, past or future, that puts this official's seat on the ballot, oldest first. */
+const raceDates = x => C.elections.filter(e => seatsOf(e).some(s => s.key === x.office && seatHas(s, x.district))).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+const sameRace = (a, b) => pd(b.date) - pd(a.date) < 270 * 864e5;
+/* The seat's next race: a primary and the general it feeds come within months of each other, so both show.
+   A later election for the same seat (the President in 2028 and 2032) is a different race and stays out. */
+const nextElections = x => {
+  const all = raceDates(x), i = all.findIndex(e => e.date >= today());
+  if (i < 0) return [];
+  const L = [all[i]];
+  if (all[i + 1] && sameRace(all[i], all[i + 1])) L.push(all[i + 1]);
+  else if ((i > 0 && sameRace(all[i - 1], all[i])) || x.party === 'N' || offOf(x).noParty) L.general = true; /* nonpartisan seats have no primary */
+  return L;
+};
+/* With two matches, the first is the primary and the second the general. A lone match that follows a primary
+   months earlier is that race's general (August county generals sit on rows named for the state primary). */
+const kindWord = (e, i, n, L) => e.kind === 'city' ? 'city election' : n > 1 ? (i ? 'general' : 'primary') : L && L.general ? 'general' : e.kind === 'primary' ? 'primary' : e.kind === 'special' ? 'special election' : 'general';
 function nextText(x, short) {
   if (x.until && !isIncoming(x)) return short ? '' : 'Leaving office ' + fDateLong(x.until) + ', ' + x.until.slice(0, 4) + '.';
   const L = nextElections(x);
   if (!L.length) return short ? '' : 'Not scheduled yet. New dates show up here once they\u2019re added.';
-  return L.map((e, i) => (short ? fShort(e.date) + ', ' + e.date.slice(0, 4) : fDate(e.date) + ', ' + e.date.slice(0, 4)) + ' (' + kindWord(e, i, L.length) + ')').join(short ? ' \u00b7 ' : '; then ');
+  return L.map((e, i) => (short ? fShort(e.date) + ', ' + e.date.slice(0, 4) : fDate(e.date) + ', ' + e.date.slice(0, 4)) + ' (' + kindWord(e, i, L.length, L) + ')').join(short ? ' \u00b7 ' : '; then ');
 }
 function cleanMy(m) {
   if (!m || typeof m !== 'object') return null;

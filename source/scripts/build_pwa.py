@@ -205,7 +205,7 @@ p4, nt = re.subn(r"  \$\('tools'\)\.innerHTML = \(CAN \?.*\n", "  $('tools').inn
 if nt != 1:
     sys.exit('tools line not found')
 p4 = swap(p4, "return h + '</aside></div>';", "return h + '</aside></div>' + statusLine();")
-app = "/* Local groups hub: schedule engine, views, elections, officials and Google Sheet loading. */\n" + p3 + p4 + read('p4b-civic.js') + read('p4c-learn.js') + read('p4d-home.js') + read('p5pwa.js') + read('p6pwa.js')
+app = "/* Local groups hub: schedule engine, views, elections, officials and Google Sheet loading. */\n" + p3 + p4 + read('p4b-civic.js') + read('p4c-learn.js') + read('p4d-home.js') + read('p4e-maps.js') + read('p5pwa.js') + read('p6pwa.js')
 if 'installBtn()' not in app or '</script' in app or 'claude-header' in app:
     sys.exit('assembly check failed')
 open(OUT + 'app.js', 'w', encoding='utf-8').write(app)

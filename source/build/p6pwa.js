@@ -145,7 +145,10 @@ document.addEventListener('click', e => {
   }
   else if (act === 'share') { const ev = evById(a.dataset.ev), o = ev && occAt(ev, a.dataset.key); if (o) shareOcc(o); }
   else if (act === 'fplan') { S.f.plan = !S.f.plan; saveF(); rerender(a); }
-  else if (act === 'off') openSheet({kind: 'off', id});
+  else if (act === 'off') openSheet({kind: 'off', id, from: a.dataset.from || ''});
+  else if (act === 'mnode') { S.msel = S.msel || {}; const m = a.dataset.map; S.msel[m] = S.msel[m] === id && !a.classList.contains('chk') ? '' : id; render(); const g = document.querySelector(`.gmap[data-map="${m}"]`); if (g && a.classList.contains('chk')) g.scrollIntoView({block: 'start', behavior: 'smooth'}); }
+  else if (act === 'mclear') { S.msel = S.msel || {}; S.msel[a.dataset.map] = ''; render(); }
+  else if (act === 'gnode') openSheet({kind: 'gnode', map: a.dataset.map, id, from: a.dataset.from || ''});
   else if (act === 'offq') { S.oq = a.dataset.q || ''; S.of = 'all'; put(SSn, 'hub.ui', S); location.hash = '#officials'; }
   else if (act === 'ofil') { S.of = id; rerender(a); }
   else if (act === 'lv') { S.lv = id; rerender(a); const t = document.querySelector('.lvchips'); if (t && t.getBoundingClientRect().top < 0) t.scrollIntoView({block: 'start'}); }
@@ -262,6 +265,7 @@ function onHash() {
   if (before !== S.tab + S.group) window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', onHash);
+try { document.fonts && document.fonts.ready.then(() => drawMaps()); } catch (e) {}
 /* Swipe a popup down to close it, like other phone apps. It starts only when the popup is scrolled to the top, and not in a text box. */
 let drag = null;
 document.addEventListener('touchstart', e => {
@@ -423,7 +427,7 @@ function fromSheets(raw) {
     if (!Object.keys(c).length) { note('Changes', r.row, 'says moved but has no new date, time or place'); continue; }
     ev.changes[key] = c;
   }
-  const facts = {}, FACT_KEYS = {tennesseesenatepartysplit: 'senateSplit', statesenatepartysplit: 'senateSplit', tennesseehousepartysplit: 'houseSplit', statehousepartysplit: 'houseSplit'};
+  const facts = {}, FACT_KEYS = {tennesseesenatepartysplit: 'senateSplit', statesenatepartysplit: 'senateSplit', tennesseehousepartysplit: 'houseSplit', statehousepartysplit: 'houseSplit', ussenatepartysplit: 'usSenateSplit', ushousepartysplit: 'usHouseSplit'};
   for (const [k, f] of Object.entries(FACT_KEYS)) if (set[k] && !facts[f]) facts[f] = set[k];
   if (sheetDate(set.datalastchecked)) facts.checked = sheetDate(set.datalastchecked);
   const leaders = [], leadT = raw.leaders ? table(raw.leaders, ['role']) : null;

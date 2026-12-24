@@ -166,6 +166,7 @@ function vLearn() {
   h += `<div class="chips lvchips" role="group" aria-label="Level of government">${L.map(l => `<button class="chip" data-act="lv" data-id="${esc(l.id)}" aria-pressed="${!inQuiz && l === cur}">${esc(l.tab)}</button>`).join('')}${quiz ? `<button class="chip" data-act="lv" data-id="quiz" aria-pressed="${inQuiz}">${ICON.check}Quiz</button>` : ''}</div>`;
   if (inQuiz) return h + `<div class="lvhead lv-overview"><h3 class="big">Who chooses whom?</h3><p class="lede">${QUIZ().length} quick questions about who elects, appoints or hires each office. Tap an answer to see if you\u2019re right.</p></div>` + vQuiz();
   h += `<div class="lvhead lv-${esc(cur.id)}"><h3 class="big">${esc(cur.title)}</h3>${cur.intro ? `<p class="lede">${fill(cur.intro)}</p>` : ''}</div>`;
+  h += mapBlock(cur.id);
   h += (cur.blocks || []).map((b, j) => learnBlock(b, j, cur.id)).join('');
   h += '<div class="btns">' + (LVNAME[cur.id] ? `<button class="btn" data-act="golevel" data-id="${esc(cur.id)}">${ICON.gov}See the ${esc(LVNAME[cur.id])} officials</button>` : '')
     + (nx ? `<button class="btn ghost" data-act="lv" data-id="${esc(nx.id)}">Next: ${esc(nx.tab)}${ICON.right}</button>` : quiz ? `<button class="btn ghost" data-act="lv" data-id="quiz">${ICON.check}Take the quiz</button>` : `<button class="btn ghost" data-act="lv" data-id="${esc(L[0].id)}">Back to the start</button>`) + '</div>';

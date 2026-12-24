@@ -78,7 +78,7 @@ async def main():
         await pg.route('https://docs.google.com/**', lambda r: r.abort())
         await pg.goto(URL + '#officials'); await pg.wait_for_timeout(1500)
         print('B officials shown:', await pg.locator('.ocard').count(), '| folds:', await pg.locator('details.olv').count())
-        ok(await pg.locator('details.olv').count() == 5, 'built-in data shows when the sheet is unreachable')
+        ok(await pg.locator('details.olv').count() == 6, 'built-in data shows when the sheet is unreachable')
         await pg.goto(URL + '#me'); await pg.evaluate("localStorage.setItem('hub.orgtools', 'true'); location.hash = '#home'; location.hash = '#me';"); await pg.wait_for_timeout(300)
         org = await pg.locator('.org').inner_text()
         print('B organizer note:', org.replace('\n', ' | ')[:260])

@@ -155,7 +155,7 @@ async def main():
         await pg.locator('.chips .chip', has_text='Everyone').click(); await pg.wait_for_timeout(200)
         folds = await pg.evaluate("[...document.querySelectorAll('details.olv')].map(d => [d.querySelector('summary').textContent.trim(), d.open])")
         print('A folded levels:', folds, '| page height:', await pg.evaluate('document.documentElement.scrollHeight'))
-        ok(len(folds) == 5 and not any(f[1] for f in folds), 'Everyone list starts folded')
+        ok(len(folds) == 6 and not any(f[1] for f in folds), 'Everyone list starts folded')
         await shot(pg, 'a6-officials-folded')
         await pg.locator('details.olv summary', has_text='City of Chattanooga').click(); await pg.wait_for_timeout(150)
         await pg.evaluate('render()') if False else None

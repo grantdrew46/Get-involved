@@ -65,6 +65,9 @@ function sOff(sh) {
   DRAFTGEN = st.map(s => s[2]);
   if (x.email || x.web || tel) h += `<h3>Write to them</h3><p class="muted">Pick a starting point, fill in the parts in [brackets], then ${x.email ? 'open it in your email or copy it' : 'copy it into the contact form on their website'}.</p>` + meBox() + st.map(([label, subj, body], i) => `<details class="draft"><summary><span>${ICON.msg}${esc(label)}</span></summary>${x.email ? `<p class="small muted">To ${esc(x.email)} \u00b7 Subject: ${esc(subj)}</p>` : ''}<label class="fld" for="dr-${i}"><span class="sr-only">Your message</span><textarea id="dr-${i}" rows="8">${esc(body)}</textarea></label><div class="btns">${x.email ? `<button class="btn pri" data-act="mailgo" data-id="${esc(x.id)}" data-i="${i}">${ICON.mail}Open in email</button>` : ''}<button class="btn ghost" data-act="msgcopy" data-id="${esc(x.id)}" data-i="${i}">${ICON.copy}Copy</button>${!x.email && x.web ? `<a class="btn ghost" href="${esc(x.web)}" target="_blank" rel="noopener">${ICON.link}Their website</a>` : ''}</div></details>`).join('');
   h += `<div class="srcs">${srcA(x.src)}${reportBtn('off', x.id)}${fixA('officials', x.row)}</div>`;
+  /* Opened from a map's member list: a way back to that box. */
+  const fr = String(sh.from || '').split('|'), fm = fr[1] && typeof MAPS !== 'undefined' && MAPS[fr[0]] && MAPS[fr[0]].nodes[fr[1]];
+  if (fm) h += `<div class="foot"><button class="btn ghost" data-act="gnode" data-map="${esc(fr[0])}" data-id="${esc(fr[1])}">${ICON.left}Back to ${esc(fm.t)}</button></div>`;
   return h;
 }
 /* Your name and street address for the sign-off on messages. Saved on this phone only. */
@@ -151,7 +154,7 @@ let lastFocus = null;
 function renderSheet() {
   const el = $('sheet'), sh = S.sheet;
   let h = '';
-  if (sh) { try { h = ({occ: sOcc, off: sOff, elec: sElec, install: sInstall, report: sReport, copy: sCopy, addcal: sAddCal, help: sHelp, setup: sSetup, stamp: sStamp})[sh.kind](sh) || ''; } catch (e) { h = ''; } }
+  if (sh) { try { h = ({occ: sOcc, off: sOff, elec: sElec, install: sInstall, report: sReport, copy: sCopy, addcal: sAddCal, help: sHelp, setup: sSetup, stamp: sStamp, gnode: sGnode})[sh.kind](sh) || ''; } catch (e) { h = ''; } }
   if (!h) { S.sheet = null; el.hidden = true; el.innerHTML = ''; document.body.style.overflow = ''; return; }
   el.innerHTML = `<div class="card" role="dialog" aria-modal="true" aria-labelledby="sh-t">${h}</div>`;
   el.hidden = false;

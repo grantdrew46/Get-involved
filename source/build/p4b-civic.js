@@ -368,6 +368,13 @@ function nextUpCard(e) {
   const d = rel(e.date);
   return `<button class="nextel" data-act="elec" data-id="${esc(e.id)}"><span class="kick">Next election${d ? ' \u00b7 ' + esc(d) : ''}</span><b class="big">${esc(fDateLong(e.date))}, ${esc(e.date.slice(0, 4))}</b><span>${esc(e.name)}</span><span class="badges">${ballotPill(e)}${statusPill(e)}</span><span class="muted">${esc(e.ballot)}</span><span class="lnk">${C.candidates.some(c => c.election === e.id) ? 'Who\u2019s running, reminders and details' : 'Reminders and details'}${ICON.right}</span></button>`;
 }
+/* People in the county's other towns get a pointer to their own council, until its members are in the Officials tab. */
+function townCard() {
+  if (!MY || !MY.place || MY.place === LOC.city || MY.place === 'unincorporated' || MY.place === 'another town' || !inCounty()) return '';
+  if (C.officials.some(x => offOf(x).seat === 'town' && mineOff(x))) return '';
+  const slug = MY.place.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
+  return `<section class="sec town"><h3>Your town: ${esc(MY.place)}</h3><p>${esc(MY.place)} has its own elected council or commission. It passes the town\u2019s budget and local laws, separate from the county.</p><div class="btns"><a class="btn" href="https://www.mtas.tennessee.edu/directories/cities/${esc(slug)}" target="_blank" rel="noopener">${ICON.link}See who\u2019s on it</a></div><p class="muted small">From the University of Tennessee\u2019s town directory (MTAS).</p></section>`;
+}
 function soonCard(e) {
   const d = rel(e.date);
   return `<button class="nextel sm" data-act="elec" data-id="${esc(e.id)}"><span class="kick">Then${d ? ' \u00b7 ' + esc(d) : ''}</span><b>${esc(fDateLong(e.date))}, ${esc(e.date.slice(0, 4))}</b><span>${esc(e.name)}</span><span class="badges">${ballotPill(e)}${statusPill(e)}</span></button>`;
@@ -390,7 +397,7 @@ function vVote() {
   const next = upcomingElections(), past = pastElections();
   let h = '<div class="hd"><h2>Your vote</h2></div>';
   if (next.length) h += nextUpCard(next[0]) + (next[1] ? soonCard(next[1]) : '');
-  h += myMini() + upNext();
+  h += myMini() + townCard() + upNext();
   if (next.length) {
     const last = next[next.length - 1].date.slice(0, 4);
     h += `<section class="sec"><details class="pastbox"><summary>All elections through ${esc(last)} (${next.length})</summary><div class="scroll"><table class="etable"><thead><tr><th>Date</th><th>Election</th><th>On the ballot for ${esc(D.hub.place || 'local')} voters</th></tr></thead><tbody>${next.map(elecRow).join('')}</tbody></table></div>`;
@@ -438,7 +445,7 @@ function vOfficials() {
   h += `<div class="chips" role="group" aria-label="Show">${fl.map(([k, l]) => `<button class="chip" data-act="ofil" data-id="${k}" aria-pressed="${f === k}">${esc(l)}</button>`).join('')}</div>`;
   h += `<label class="search">${ICON.search}<input id="oq" type="search" placeholder="Search names, offices or areas" autocomplete="off" value="${esc(S.oq || '')}" aria-label="Search officials"></label>`;
   const ck = checkedOn();
-  return h + `<div id="olist">${offList(f, q)}</div>` + `<p class="note">Party is shown for partisan offices.${LOC.partyNote ? ' ' + esc(LOC.partyNote) : ''} Some state offices are filled by the legislature or the courts instead of by voters. Each person\u2019s next election comes from the elections on the Vote tab. <a href="#learn">How it all fits together</a>.</p>${ck ? `<p class="checked">${ICON.check}Data last checked ${esc(ck)}</p>` : ''}`;
+  return h + (f === 'mine' ? townCard() : '') + `<div id="olist">${offList(f, q)}</div>` + `<p class="note">Party is shown for partisan offices.${LOC.partyNote ? ' ' + esc(LOC.partyNote) : ''} Some state offices are filled by the legislature or the courts instead of by voters. Each person\u2019s next election comes from the elections on the Vote tab. <a href="#learn">How it all fits together</a>.</p>${ck ? `<p class="checked">${ICON.check}Data last checked ${esc(ck)}</p>` : ''}`;
 }
 function offList(f, q) {
   const list = C.officials.filter(x => shown(x) && (f === 'mine' ? mineOff(x) : f === 'all' || offOf(x).level === f) && (!q || textHas([x.name, offOf(x).label, x.area, x.title, dLabel(x), PARTY[x.party] || '', offOf(x).role || ''].join(' '), q)));

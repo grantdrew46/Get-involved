@@ -142,7 +142,7 @@ function vMe() {
   const rems = REMS.map(r => { const ev = evById(r.ev); return ev && (r.all || r.key >= today()) ? [r, ev] : null; }).filter(Boolean).reverse().slice(0, 8);
   let h = `<div class="hd"><h2>Your profile</h2></div><p class="muted">Everything here stays on this phone. There\u2019s no account to make.</p>`;
   h += `<section class="sec"><h3>About you</h3>${meBox(true)}</section>`;
-  h += myBlock();
+  h += myBlock() + townCard();
   h += `<section class="sec"><h3>Groups you follow</h3>${mine.length ? mine.map(g => `<div class="gpick">${gBadge(g, 'sm')}<a href="#group-${esc(g.id)}"><b>${esc(g.name)}</b></a>${followBtn(g)}</div>`).join('') : `<p class="muted">None yet.</p><div class="btns"><a class="btn" href="#start">${ICON.people}Find a group</a></div>`}</section>`;
   h += `<section class="sec"><h3>Your plan</h3>${plan.length ? plan.map(evRow).join('') : '<p class="muted">Tap \u201cI\u2019m going\u201d on an event to add it here.</p>'}</section>`;
   if (rems.length) h += `<section class="sec"><h3>Reminders you added</h3><p class="muted small">They\u2019re in your phone\u2019s calendar, with alerts.</p>${rems.map(([r, ev]) => `<p class="remrow">${ICON.bell}<span><b>${esc(ev.title)}</b><small>${r.all ? 'Every time it meets' : esc(fDateLong(r.key))}</small></span></p>`).join('')}</section>`;

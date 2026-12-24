@@ -1,7 +1,8 @@
-"""Checks the Learn maps: one structure map per layer, party bars, arrows with labels that don't overlap, tapping a box,
-checks that jump between boxes, the member list with Back from an official, the big picture's pieces that open a
-layer's map, judges counted by who appointed them, judge details without message drafts, and redrawing on resize.
-Also the federal map's three branches with their parts in line, and checks shown as tags inside each related box."""
+"""Checks the Learn maps, now drawn like the guide's chart: one large map per layer in a frame that zooms, drags and opens
+full screen. Covers boxes and labeled arrows (no label over another label, a box or a line; no line through a box; no
+crossing lines), party bars, tapping a box (its arrows light up, related boxes get tags), the federal map's three
+branch frames, the big picture's pieces, the member lists, zoom buttons, mouse drag, touch pinch and pan, full screen
+with Back, and redrawing on resize."""
 import asyncio, functools, http.server, os, re, shutil, sys, tempfile, threading, urllib.parse
 from playwright.async_api import async_playwright
 
@@ -19,13 +20,57 @@ srv = http.server.ThreadingHTTPServer(('127.0.0.1', 8799), functools.partial(Qui
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 BASE = 'http://localhost:8799/'
 FAILS, ERRORS = [], []
-OVERLAP = """() => { const r = [...document.querySelectorAll('.glabels .wl > span')].map(e => e.getBoundingClientRect()); let n = 0;
-  for (let i = 0; i < r.length; i++) for (let j = 0; j < i; j++) { const a = r[i], b = r[j]; if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) n++; } return n; }"""
-# Tags: none may overlap another, and each must sit fully inside its own box.
+# Geometry of the map on screen. Everything scales together, so on-screen overlaps are the drawing's overlaps.
+GEOM = r"""() => {
+  const view = document.querySelector('.gview'), box = view.querySelector('.gmap'), R = e => e.getBoundingClientRect();
+  const C = R(box), V = R(view), s = C.width / box.offsetWidth;
+  const ov = (a, b, m) => a.left < b.right - m && b.left < a.right - m && a.top < b.bottom - m && b.top < a.bottom - m;
+  const boxes = [...box.querySelectorAll('.ggrid > .gnode')].map(e => ({id: e.dataset.n, r: R(e)}));
+  const labs = [...box.querySelectorAll('.glabels .wl > span')].map(R);
+  const edges = [...box.querySelectorAll('.gwires path.w')].map(p => {
+    const pts = []; let x = 0, y = 0;
+    for (const m of p.getAttribute('d').matchAll(/([MVH])\s*(-?[\d.]+)(?:\s+(-?[\d.]+))?/g)) {
+      if (m[1] === 'M') { x = +m[2]; y = +m[3]; } else if (m[1] === 'V') y = +m[2]; else x = +m[2];
+      pts.push([C.left + x * s, C.top + y * s]);
+    }
+    const segs = []; for (let i = 1; i < pts.length; i++) segs.push([pts[i - 1], pts[i]]);
+    return segs;
+  });
+  const segHits = (sg, r, m) => { const [[x1, y1], [x2, y2]] = sg, lo = Math.min, hi = Math.max;
+    if (Math.abs(y1 - y2) < 0.5) return y1 > r.top + m && y1 < r.bottom - m && hi(x1, x2) > r.left + m && lo(x1, x2) < r.right - m;
+    return x1 > r.left + m && x1 < r.right - m && hi(y1, y2) > r.top + m && lo(y1, y2) < r.bottom - m; };
+  let labLab = 0, labBox = 0, labLine = 0, lineBox = 0, labOut = 0, cross = 0, frameBad = 0;
+  for (let i = 0; i < labs.length; i++) for (let j = 0; j < i; j++) if (ov(labs[i], labs[j], 1)) labLab++;
+  for (const l of labs) { for (const b of boxes) if (ov(l, b.r, 1)) labBox++; if (l.left < C.left - 1 || l.right > C.right + 1 || l.top < C.top - 1 || l.bottom > C.bottom + 1) labOut++; }
+  for (const segs of edges) for (const sg of segs) { for (const l of labs) if (segHits(sg, l, 1)) labLine++; for (const b of boxes) if (segHits(sg, b.r, 3)) lineBox++; }
+  for (let i = 0; i < edges.length; i++) for (let j = 0; j < i; j++) for (const a of edges[i]) for (const b of edges[j]) {
+    const h = Math.abs(a[0][1] - a[1][1]) < .5 ? a : Math.abs(b[0][1] - b[1][1]) < .5 ? b : null, v = h === a ? b : a;
+    if (!h || Math.abs(v[0][1] - v[1][1]) < .5) continue;
+    const X = v[0][0], Y = h[0][1];
+    if (X > Math.min(h[0][0], h[1][0]) + 1 && X < Math.max(h[0][0], h[1][0]) - 1 && Y > Math.min(v[0][1], v[1][1]) + 1 && Y < Math.max(v[0][1], v[1][1]) - 1) cross++;
+  }
+  for (const fr of box.querySelectorAll('.gframe')) { const F = R(fr), mine = fr.dataset.g;
+    for (const b of boxes) { const inF = b.r.left >= F.left && b.r.right <= F.right && b.r.top >= F.top && b.r.bottom <= F.bottom, olap = ov(b.r, F, 1);
+      const member = (fr.dataset.parts || '').split(' ').includes(b.id);
+      if (member ? !inF : olap) frameBad++; } }
+  const fits = C.width <= V.width + 1 && C.height <= V.height + 1;
+  return {boxes: boxes.length, arrows: edges.length, labels: labs.length, labLab, labBox, labLine, lineBox, labOut, cross, frameBad, fits, s: +s.toFixed(3)};
+}"""
 TAGS = """() => { const t = [...document.querySelectorAll('.gmap .rtag')], r = t.map(e => e.getBoundingClientRect()); let hit = 0, out = 0;
   for (let i = 0; i < r.length; i++) for (let j = 0; j < i; j++) { const a = r[i], b = r[j]; if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) hit++; }
-  t.forEach((e, i) => { const box = e.closest('.gnode.gsub, .gtitle, button.gnode').getBoundingClientRect(), a = r[i]; if (a.left < box.left - 1 || a.right > box.right + 1 || a.top < box.top - 1 || a.bottom > box.bottom + 1) out++; });
+  t.forEach((e, i) => { const box = e.closest('.gnode, .gtitle, .gflab').getBoundingClientRect(), a = r[i]; if (a.left < box.left - 1 || a.right > box.right + 1 || a.top < box.top - 1 || a.bottom > box.bottom + 1) out++; });
   return {n: t.length, hit, out}; }"""
+XF = "(() => { const m = /translate\\(([-\\d.]+)px, ?([-\\d.]+)px\\) scale\\(([\\d.]+)\\)/.exec(document.querySelector('.gview .gmap').style.transform); return m ? [+m[1], +m[2], +m[3]] : null; })()"
+PINCH = """(k) => { const view = document.querySelector('.gview'), r = view.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const mk = (id, x, y) => new Touch({identifier: id, target: view, clientX: x, clientY: y});
+  const fire = (type, ts, ch) => view.dispatchEvent(new TouchEvent(type, {touches: ts, targetTouches: ts, changedTouches: ch || ts, bubbles: true, cancelable: true}));
+  fire('touchstart', [mk(1, cx - 30, cy), mk(2, cx + 30, cy)]);
+  for (const f of [0.5, 1]) fire('touchmove', [mk(1, cx - 30 - 30 * (k - 1) * f, cy), mk(2, cx + 30 + 30 * (k - 1) * f, cy)]);
+  fire('touchend', [], [mk(1, cx - 30 * k, cy), mk(2, cx + 30 * k, cy)]); }"""
+SWIPE = """([dx, dy]) => { const view = document.querySelector('.gview'), r = view.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const mk = (x, y) => new Touch({identifier: 7, target: view, clientX: x, clientY: y});
+  const fire = (type, ts, ch) => view.dispatchEvent(new TouchEvent(type, {touches: ts, targetTouches: ts, changedTouches: ch || ts, bubbles: true, cancelable: true}));
+  fire('touchstart', [mk(cx, cy)]); for (const f of [0.25, 0.5, 1]) fire('touchmove', [mk(cx + dx * f, cy + dy * f)]); fire('touchend', [], [mk(cx + dx, cy + dy)]); }"""
 
 
 def ok(cond, label):
@@ -36,7 +81,7 @@ def ok(cond, label):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--no-sandbox'])
-        ctx = await b.new_context(viewport={'width': 390, 'height': 844}, timezone_id='America/New_York', service_workers='block')
+        ctx = await b.new_context(viewport={'width': 390, 'height': 844}, timezone_id='America/New_York', service_workers='block', has_touch=True)
         pg = await ctx.new_page()
         pg.on('pageerror', lambda e: ERRORS.append(f'pageerror: {e}'))
         pg.on('console', lambda m: ERRORS.append(f'console: {m.text}') if m.type == 'error' and 'Failed to load resource' not in m.text else None)
@@ -52,18 +97,20 @@ async def main():
         await pg.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=''))
         await pg.goto(BASE + '#learn'); await pg.wait_for_timeout(1200)
 
-        want = {'overview': (5, 4), 'city': (6, 5), 'county': (10, 8), 'state': (7, 8), 'federal': (13, 2)}
+        want = {'overview': (5, 4), 'city': (6, 5), 'county': (10, 8), 'state': (7, 8), 'federal': (10, 10)}
         for lv, (nn, ne) in want.items():
             await pg.locator(f'.lvchips [data-id="{lv}"]').click(); await pg.wait_for_timeout(350)
-            n = await pg.locator('.gmap .gnode').count()
-            w = await pg.evaluate("document.querySelectorAll('.gwires path.w').length")
-            l = await pg.evaluate("document.querySelectorAll('.glabels .wl').length")
+            g = await pg.evaluate(GEOM)
             ov = await pg.evaluate("document.documentElement.scrollWidth > innerWidth + 1")
-            hit = await pg.evaluate(OVERLAP)
-            print(f'A {lv}: boxes {n}, arrows {w}, labels {l}, overlapping labels {hit}, overflow {ov}')
-            ok(n == nn and w == ne and l == ne and not ov and hit == 0, f'{lv} map: {nn} boxes and {ne} labeled arrows, labels clear of each other, no sideways scrolling')
-            await pg.locator('.gmapsec').screenshot(path=f'{OUT}/{lv}.png')
+            print(f'A {lv}:', g, '| sideways scroll', ov)
+            ok(g['boxes'] == nn and g['arrows'] == ne and g['labels'] == ne and not ov, f'{lv} map: {nn} boxes and {ne} labeled arrows, no sideways scrolling')
+            ok(g['labLab'] == 0 and g['labBox'] == 0 and g['labLine'] == 0 and g['labOut'] == 0, f'{lv} map: every label sits clear of other labels, boxes and lines, inside the drawing')
+            ok(g['lineBox'] == 0 and g['cross'] == 0 and g['frameBad'] == 0, f'{lv} map: no line runs through a box or crosses another line; frames hold only their own boxes')
+            ok(g['fits'] and await pg.locator('.gbtn[data-z="out"]').is_disabled() and await pg.locator('.gbtn[data-z="fit"]').is_disabled(), f'{lv} map starts with the whole drawing in the frame')
+            y0 = await pg.evaluate("document.querySelector('.gbar').getBoundingClientRect().top + scrollY"); y1 = await pg.evaluate("document.querySelector('.gview').getBoundingClientRect().bottom + scrollY")
+            await pg.screenshot(path=f'{OUT}/{lv}.png', clip={'x': 0, 'y': y0 - 4, 'width': 390, 'height': y1 - y0 + 8}, full_page=True)
 
+        red = await pg.evaluate("getComputedStyle(document.querySelector('.gnode .pseg.sR')).backgroundColor")
         await pg.locator('.lvchips [data-id="overview"]').click(); await pg.wait_for_timeout(300)
         chips = await pg.locator('.gmap .gchip').count()
         ga_chip = await pg.locator('.gchip', has_text='General Assembly').inner_text()
@@ -75,24 +122,28 @@ async def main():
         ok('State' in cur and ph == 'General Assembly', 'tapping a piece opens its layer\u2019s map with that piece picked')
 
         await pg.locator('.lvchips [data-id="state"]').click(); await pg.wait_for_timeout(300)
+        await pg.locator('.gnode[data-n="ga"]').click(); await pg.wait_for_timeout(300)
         ga = await pg.locator('.gnode[data-n="ga"]').inner_text()
         gov = await pg.locator('.gnode[data-n="gov"]').inner_text()
         offi = await pg.locator('.gnode[data-n="officers"]').inner_text(); agt = await pg.locator('.gnode[data-n="ag"]').inner_text()
         crts = await pg.locator('.gnode[data-n="courts"]').inner_text()
-        red = await pg.evaluate("getComputedStyle(document.querySelector('.gnode .pseg.sR')).backgroundColor")
         print('C state boxes:', gov.replace('\n', ' | '), '/', offi.replace('\n', ' | '), '/', crts.replace('\n', ' | '))
         ok('Two terms in a row max' in gov and 'Senate picks Lt. Gov.' in ga and 'Comptroller: 2 yrs' in offi and '8-year terms' in crts, 'the state boxes carry the same lines as the guide\u2019s chart')
         ok('27 R \u00b7 6 D' in ga and '69 R \u00b7 30 D' in ga and red == 'rgb(200, 16, 46)', 'the General Assembly box shows both chambers\u2019 party splits in color')
         ok('3 R' in offi and '1 R' in agt and 'Named by' in crts and '5 R' in crts, 'state officers and the Attorney General show their party; justices are counted by the governor who named them')
+        st_edges = await pg.evaluate("[...document.querySelectorAll('.glabels .wl')].map(e => e.textContent)")
+        ok(st_edges == ['elect', 'keep or remove (retention vote)', 'elect by district', 'appoints', 'appoints', 'confirms', 'elects', 'Supreme Court appoints'], 'the state map has the guide\u2019s eight arrows, labeled the same way')
         await pg.locator('.gnode[data-n="gov"]').click(); await pg.wait_for_timeout(300)
         dim = await pg.locator('.gnode.dim').count()
         panel = await pg.locator('.mpanel').inner_text()
         ga_in = await pg.locator('.gnode[data-n="ga"] .rtag.in').inner_text(); ga_out = await pg.locator('.gnode[data-n="ga"] .rtag.out').inner_text()
         cab = await pg.locator('.gnode[data-n="cabinet"] .rtag.out').inner_text(); vin = await pg.locator('.gnode[data-n="voters"] .rtag.in').inner_text()
+        lit = await pg.evaluate("[...document.querySelectorAll('.glabels .wl.on')].map(e => e.textContent)")
         tg = await pg.evaluate(TAGS)
-        print('C2 governor tags:', ga_in, '/', ga_out, '/', cab, '/', vin, '|', tg, '| curves', await pg.evaluate("document.querySelectorAll('.gwires path.c, .glabels .cl').length"))
+        print('C2 governor:', ga_in, '/', ga_out, '/', cab, '/', vin, '| lit arrows', lit, '|', tg)
         ok(dim >= 1 and 'Checks on it' in panel and 'What it checks' in panel and 'overrides veto' in ga_in and 'Governor: can veto' in ga_out and cab == 'Governor: appoints' and vin == 'elect', 'tapping the Governor tags each related box with its check, and lists them below')
-        ok(tg['n'] >= 5 and tg['hit'] == 0 and tg['out'] == 0 and await pg.evaluate("document.querySelectorAll('.gwires path.c, .glabels .cl').length") == 0, 'check tags never overlap and stay inside their own boxes; no labeled curves are left')
+        ok(sorted(lit) == ['appoints', 'appoints', 'elect'] and await pg.locator('.gwires path.w.on').count() == 3, 'tapping the Governor lights up its own three arrows: elected by voters, appoints the cabinet and the judges')
+        ok(tg['n'] >= 5 and tg['hit'] == 0 and tg['out'] == 0, 'check tags never overlap and stay inside their own boxes')
         await pg.locator('.mpanel .chk', has_text='overrides veto').click(); await pg.wait_for_timeout(500)
         ok((await pg.locator('.mpanel h4').inner_text()) == 'General Assembly' and await pg.locator('.gnode[data-n="ga"].on').count() == 1, 'tapping a check jumps to the other box')
         await pg.locator('.mpanel [data-act="gnode"]').click(); await pg.wait_for_timeout(300)
@@ -136,25 +187,30 @@ async def main():
         ok('9 nonpartisan' in cc and '1 nonpartisan' in ct and 'Council confirms them' in team, 'the city map shows the council, the City Court judge and the mayor\u2019s appointees')
 
         await pg.locator('.lvchips [data-id="federal"]').click(); await pg.wait_for_timeout(300)
-        lanes = await pg.evaluate("[...document.querySelectorAll('.gnode-lane')].map(l => [l.dataset.n, l.querySelector('.gtitle b').textContent, [...l.querySelectorAll('.gsub')].map(x => x.dataset.n)])")
-        print('F lanes:', lanes)
-        ok(lanes == [['leg', 'Legislative branch', ['senate', 'house', 'speaker']], ['exec', 'Executive branch', ['pres', 'vp', 'cabinet']], ['jud', 'Judicial branch', ['scotus', 'appeals', 'district']]], 'the federal map has three branches side by side, each with its own parts')
-        tops = await pg.evaluate("[0, 1, 2].map(i => [...document.querySelectorAll('.gnode-lane')].map(l => Math.round(l.querySelectorAll('.gsub')[i].getBoundingClientRect().top)))")
-        hts = await pg.evaluate("[0, 1, 2].map(i => [...document.querySelectorAll('.gnode-lane')].map(l => Math.round(l.querySelectorAll('.gsub')[i].getBoundingClientRect().height)))")
-        print('F part rows (tops):', tops, '| heights', hts)
-        ok(all(max(r) - min(r) <= 1 for r in tops) and all(max(r) - min(r) <= 1 for r in hts), 'the parts line up in rows across the three branches')
+        frames = await pg.evaluate("[...document.querySelectorAll('.gframe')].map(f => [f.dataset.g, f.querySelector('.gflab b').textContent])")
+        print('F frames:', frames)
+        ok(frames == [['leg', 'Legislative branch'], ['exec', 'Executive branch'], ['jud', 'Judicial branch']], 'the federal map frames its three branches')
+        inside = await pg.evaluate("""() => { const R = e => e.getBoundingClientRect(), res = {};
+          for (const f of document.querySelectorAll('.gframe')) { const F = R(f); res[f.dataset.g] = [...document.querySelectorAll('.ggrid > .gnode')].filter(b => { const r = R(b); return r.left >= F.left && r.right <= F.right && r.top >= F.top && r.bottom <= F.bottom; }).map(b => b.dataset.n); }
+          return res; }""")
+        print('F parts in frames:', inside)
+        ok(inside == {'leg': ['senate', 'house', 'speaker'], 'exec': ['pres', 'vp', 'cabinet'], 'jud': ['scotus', 'appeals', 'district']}, 'each branch frame holds its own three parts')
+        flabs = await pg.evaluate("[...document.querySelectorAll('.glabels .wl')].map(e => e.textContent)")
+        ok('nominates judges' in flabs and 'confirms judges' in flabs and 'presides, breaks ties' in flabs and 'elect (Electoral College)' in flabs, 'arrows show the president nominating judges, the Senate confirming them, and the vice president presiding over the Senate')
         pres = await pg.locator('.gnode[data-n="pres"]').inner_text(); vp = await pg.locator('.gnode[data-n="vp"]').inner_text(); fc = await pg.locator('.gnode[data-n="scotus"]').inner_text()
         print('F federal:', pres.replace('\n', ' | '), '/', vp.replace('\n', ' | '), '/', fc.replace('\n', ' | '))
         ok('1 R' in pres and '1 R' in vp and 'Named by' in fc and '6 R \u00b7 3 D' in fc, 'the federal map shows the president, the vice president, and the justices by the party of the president who named them')
-        await pg.locator('.gnode-lane[data-n="leg"] > .gtitle').click(); await pg.wait_for_timeout(300)
-        ex = await pg.locator('.gnode-lane[data-n="exec"] > .gtitle .rtags').inner_text(); jd = await pg.locator('.gnode-lane[data-n="jud"] > .gtitle .rtags').inner_text()
+        await pg.locator('.gframe[data-g="leg"] .gflab').click(); await pg.wait_for_timeout(300)
+        ex = await pg.locator('.gframe[data-g="exec"] .gflab .rtags').inner_text(); jd = await pg.locator('.gframe[data-g="jud"] .gflab .rtags').inner_text()
         lp = await pg.locator('.mpanel').inner_text()
         print('F legislative tapped:', ex.replace('\n', ' / '), '|', jd.replace('\n', ' / '))
-        ok(await pg.locator('.gnode-lane[data-n="leg"].on').count() == 1 and 'can veto' in ex and 'Congress: override, impeach, fund' in ex and 'can strike down' in jd and 'Congress: confirm, impeach, set size' in jd and 'What\u2019s in it' in lp, 'tapping a branch tags the other two branches with their checks and lists its parts')
+        ok(await pg.locator('.gframe[data-g="leg"].on').count() == 1 and 'can veto' in ex and 'Congress: override, impeach, fund' in ex and 'can strike down' in jd and 'Congress: confirm, impeach, set size' in jd and 'What\u2019s in it' in lp, 'tapping a branch\u2019s name tags the other two branches with their checks and lists its parts')
         await pg.locator('.gnode[data-n="pres"]').click(); await pg.wait_for_timeout(300)
         hs = await pg.locator('.gnode[data-n="house"] .rtags').inner_text(); sc = await pg.locator('.gnode[data-n="scotus"] .rtags').inner_text(); tg = await pg.evaluate(TAGS)
-        print('F president tapped:', hs.replace('\n', ' / '), '|', sc.replace('\n', ' / '), '|', tg)
+        lit = await pg.evaluate("[...document.querySelectorAll('.glabels .wl.on')].map(e => e.textContent)")
+        print('F president tapped:', hs.replace('\n', ' / '), '|', sc.replace('\n', ' / '), '|', tg, '| lit', lit)
         ok('can impeach' in hs and 'President: can veto' in hs and 'can rule against' in sc and 'President: nominates' in sc and tg['hit'] == 0 and tg['out'] == 0, 'tapping the President tags the House and the Supreme Court with the checks both ways, with no overlap')
+        ok(sorted(lit) == ['appoints', 'elect (Electoral College)', 'nominates judges'], 'the President\u2019s own arrows light up')
         ok((await pg.locator('.mpanel .kick').inner_text()) == 'Executive branch', 'a part\u2019s summary says which branch it belongs to')
         await pg.locator('.mpanel [data-act="gnode"]').click(); await pg.wait_for_timeout(300)
         prow = await pg.locator('#sheet .mrow').first.inner_text()
@@ -181,8 +237,59 @@ async def main():
         bt = await pg.locator('#sheet').inner_text()
         ok('What\u2019s in it' in bt and 'Courts of appeals' in bt and 'Back to Supreme Court' in bt, 'the branch\u2019s details list its parts and lead back to where you came from')
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
-        await pg.locator('.gnode[data-n="pres"]').click(); await pg.wait_for_timeout(250)
-        await pg.locator('.gmapsec').screenshot(path=f'{OUT}/federal-president.png')
+        await pg.locator('.mpanel [data-act="mclear"]').click(); await pg.wait_for_timeout(250)
+
+        # Zoom, drag, pinch
+        x0 = await pg.evaluate(XF)
+        await pg.locator('.gbtn[data-z="in"]').click(); await pg.wait_for_timeout(150)
+        x1 = await pg.evaluate(XF)
+        ta = await pg.evaluate("document.querySelector('.gview').style.touchAction")
+        print('G zoom:', x0, '->', x1, '| touch-action', ta)
+        ok(abs(x1[2] / x0[2] - 1.5) < 0.01 and ta == 'none' and not await pg.locator('.gbtn[data-z="out"]').is_disabled() and not await pg.locator('.gbtn[data-z="fit"]').is_disabled(), '+ zooms in by half again, and the map can then be dragged')
+        vb = await pg.locator('.gview').bounding_box()
+        await pg.mouse.move(vb['x'] + vb['width'] / 2, vb['y'] + vb['height'] / 2); await pg.mouse.down()
+        for i in range(1, 6): await pg.mouse.move(vb['x'] + vb['width'] / 2 - 20 * i, vb['y'] + vb['height'] / 2 - 12 * i)
+        await pg.mouse.up(); await pg.wait_for_timeout(150)
+        x2 = await pg.evaluate(XF)
+        picked = await pg.locator('.gnode.on, .gframe.on').count()
+        print('G mouse drag:', x1, '->', x2, '| picked after drag', picked)
+        ok(x2[0] < x1[0] - 50 and x2[1] < x1[1] - 30 and picked == 0, 'dragging with a mouse moves the map, and doesn\u2019t count as a tap on a box')
+        await pg.evaluate(SWIPE, [90, 70]); await pg.wait_for_timeout(150)
+        x3 = await pg.evaluate(XF)
+        print('G finger drag:', x2, '->', x3)
+        ok(x3[0] > x2[0] + 40 and x3[1] > x2[1] + 30, 'dragging with one finger moves the zoomed-in map')
+        await pg.locator('.gbtn[data-z="fit"]').click(); await pg.wait_for_timeout(150)
+        x4 = await pg.evaluate(XF)
+        print('G fit:', x0, '->', x4, '| touch-action', await pg.evaluate("document.querySelector('.gview').style.touchAction"))
+        ok(abs(x4[2] - x0[2]) < 0.001 and abs(x4[0] - x0[0]) < 1 and await pg.evaluate("document.querySelector('.gview').style.touchAction") == 'pan-y', 'Fit shows the whole map again, and a finger scrolls the page')
+        await pg.evaluate(PINCH, 2.5); await pg.wait_for_timeout(150)
+        x5 = await pg.evaluate(XF)
+        print('G pinch:', x4, '->', x5)
+        ok(2.3 < x5[2] / x4[2] < 2.7, 'pinching with two fingers zooms in')
+        await pg.locator('.gnode[data-n="scotus"]').click(); await pg.wait_for_timeout(300)
+        x6 = await pg.evaluate(XF)
+        ok(await pg.locator('.gnode[data-n="scotus"].on').count() == 1 and abs(x6[2] - x5[2]) < 0.001 and abs(x6[0] - x5[0]) < 1, 'a box can be tapped while zoomed in, and the zoom stays put')
+        await pg.locator('.gbtn[data-z="fit"]').click(); await pg.wait_for_timeout(150)
+        await pg.locator('.mpanel [data-act="mclear"]').click(); await pg.wait_for_timeout(200)
+
+        # Full screen
+        await pg.locator('.gbtn[data-act="mfs"]').click(); await pg.wait_for_timeout(400)
+        fsr = await pg.evaluate("(() => { const r = document.querySelector('.gmapsec.fs').getBoundingClientRect(); return [r.left, r.top, r.width, r.height, document.documentElement.classList.contains('mapfs'), !!(history.state && history.state.hubMapFs)]; })()")
+        vr = await pg.evaluate("document.querySelector('.gview').getBoundingClientRect().height")
+        print('H full screen:', fsr, '| view height', vr)
+        ok(fsr[0] == 0 and fsr[1] == 0 and fsr[2] == 390 and fsr[3] == 844 and fsr[4] and fsr[5] and vr > 700, 'Full screen covers the whole screen, with the map filling it')
+        await pg.screenshot(path=f'{OUT}/federal-fullscreen.png')
+        await pg.locator('.gnode[data-n="house"]').click(); await pg.wait_for_timeout(300)
+        mp = await pg.evaluate("(() => { const p = document.querySelector('.gmapsec.fs .mpanel'); if (!p) return null; const r = p.getBoundingClientRect(); return [Math.round(r.bottom), Math.round(r.height), getComputedStyle(p).position]; })()")
+        print('H panel in full screen:', mp)
+        ok(mp and mp[0] == 844 and mp[1] <= 422 and mp[2] == 'absolute', 'in full screen a tapped box\u2019s details slide up from the bottom')
+        await pg.screenshot(path=f'{OUT}/federal-fullscreen-house.png')
+        await pg.go_back(); await pg.wait_for_timeout(400)
+        ok(await pg.locator('.gmapsec.fs').count() == 0 and not await pg.evaluate("document.documentElement.classList.contains('mapfs')") and 'learn' in await pg.evaluate('location.hash'), 'Back closes full screen and stays on Learn')
+        await pg.locator('.gbtn[data-act="mfs"]').click(); await pg.wait_for_timeout(300)
+        await pg.locator('.gclose').click(); await pg.wait_for_timeout(400)
+        ok(await pg.locator('.gmapsec.fs').count() == 0 and not await pg.evaluate("document.documentElement.classList.contains('mapfs')"), 'Close leaves full screen')
+        await pg.locator('.mpanel [data-act="mclear"]').click(); await pg.wait_for_timeout(200)
 
         await pg.locator('.lvchips [data-id="overview"]').click(); await pg.wait_for_timeout(300)
         await pg.locator('.gnode[data-n="state"] .gtitle').click(); await pg.wait_for_timeout(300)
@@ -191,9 +298,9 @@ async def main():
         title = await pg.locator('.gmapsec .mtitle').inner_text()
         ok('State' in cur and 'Voters elect few officials' in title, 'a layer\u2019s name on the big picture opens its full map')
         await pg.set_viewport_size({'width': 820, 'height': 900}); await pg.wait_for_timeout(500)
-        w = await pg.evaluate("document.querySelectorAll('.gwires path.w').length")
-        span = await pg.evaluate("Math.round(document.querySelector('.gwires').getBoundingClientRect().width)")
-        ok(w == 8 and span > 600 and await pg.evaluate(OVERLAP) == 0, 'arrows are redrawn when the screen size changes')
+        g = await pg.evaluate(GEOM)
+        print('I after resize:', g)
+        ok(g['arrows'] == 8 and g['fits'] and g['labLab'] == 0 and g['labBox'] == 0 and g['s'] > 0.6, 'the map is redrawn and refitted when the screen size changes')
         await b.close()
     print('FAILS:', FAILS or 'none')
     print('ERRORS:', ERRORS or 'none')

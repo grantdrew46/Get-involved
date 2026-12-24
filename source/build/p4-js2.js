@@ -159,6 +159,7 @@ function render() {
   const view = ({home: vHome, upcoming: vUpcoming, calendar: vCalendar, groups: vGroups, start: vStart, vote: vVote, officials: vOfficials, learn: vLearn, me: vMe})[S.tab] || vHome;
   $('main').innerHTML = (home ? '' : `<h1 class="sr-only">${esc((D.hub.name || 'Get involved') + (tl ? ': ' + tl : ''))}</h1>`) + siteNote() + view() + (S.tab === 'me' ? '' : helpBtn());
   if (S.tab === 'learn' && typeof drawMaps === 'function') { drawMaps(); requestAnimationFrame(drawMaps); }
+  else if (typeof MAPFS !== 'undefined' && MAPFS) { MAPFS = null; document.documentElement.classList.remove('mapfs'); }
   put(SSn, 'hub.ui', S);
 }
 /* One button at the end of every page opens the three ways to help: suggest an event, report a problem, suggest a change. */

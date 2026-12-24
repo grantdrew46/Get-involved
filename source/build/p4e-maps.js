@@ -9,8 +9,9 @@ const MAPS = {
   overview: {
     title: 'How the layers fit together',
     sub: 'Each layer splits power between a leader who runs it, a body that writes its laws, and courts. Tap any piece to open it in its own map.',
-    rows: [['federal:3'], ['state:3'], ['county', 'school', 'city']],
-    edges: [['federal', 'state', 'U.S. law comes first'], ['state', 'county', 'sets its powers'], ['state', 'school', 'sets school law'], ['state', 'city', 'charter under state law']],
+    cols: [236, 24, 236, 24, 236], gap: 92,
+    place: {federal: [1, 1, 5], state: [2, 1, 5], county: [3, 1], school: [3, 3], city: [3, 5]},
+    edges: [['federal', 'state', 'U.S. law comes first', {lab: 'r'}], ['state', 'county', 'sets its powers', {lab: 'r'}], ['state', 'school', 'sets school law', {lab: 'r'}], ['state', 'city', 'charter under state law', {lab: 'r', w: 105}]],
     nodes: {
       federal: {t: 'Federal government', ab: 'Federal', s: 'Laws for the whole country', offices: ['president', 'vice-president', 'us-senate', 'us-house', 'us-supreme-court'], open: 'federal',
         chips: [['pres', 'President'], ['senate', 'Senate'], ['house', 'House'], ['scotus', 'Supreme Court']],
@@ -39,8 +40,9 @@ const MAPS = {
   city: {
     title: 'A strong mayor runs the city; the council writes its laws',
     sub: 'City races are nonpartisan, and it takes a majority to win. The council confirms the mayor\u2019s department heads and board members.',
-    rows: [['voters:3'], ['mayor', '', 'council'], ['team', 'court', 'atty']],
-    edges: [['voters', 'mayor', 'elect citywide'], ['voters', 'court', 'elect, 8-year term'], ['voters', 'council', 'elect by district'], ['mayor', 'team', 'appoints'], ['council', 'atty', 'picks with the mayor']],
+    cols: [236, 24, 236, 24, 236], gap: 96,
+    place: {voters: [1, 1, 5], mayor: [2, 1], council: [2, 5], team: [3, 1], court: [3, 3], atty: [3, 5]},
+    edges: [['voters', 'mayor', 'elect citywide', {lab: 'r'}], ['voters', 'court', 'elect, 8-year term', {lab: 'r'}], ['voters', 'council', 'elect by district', {lab: 'l'}], ['mayor', 'team', 'appoints', {lab: 'r'}], ['council', 'atty', 'picks with the mayor', {lab: 'r', w: 100}]],
     nodes: {
       voters: {t: 'City voters', s: ['Only residents inside city limits vote', 'Runoff if no one wins a majority'], kind: 'voters',
         role: 'City voters elect the mayor, the nine council members and the City Court judge. Charter amendments also go to city voters, as in March 2025.',
@@ -72,8 +74,9 @@ const MAPS = {
   county: {
     title: 'The mayor runs the county; the commission holds the purse',
     sub: 'Voters elect the mayor, the commission, the school board, the county officers and the judges. Most county races are partisan.',
-    rows: [['voters:3'], ['mayor', 'comm', 'school'], ['depts', 'officers', 'supt'], ['', 'courts', 'ecomm'], ['', 'clerk', '']],
-    edges: [['voters', 'mayor', 'elect countywide'], ['voters', 'comm', 'elect by district'], ['voters', 'school', 'elect by district'], ['mayor', 'depts', 'appoints'], ['comm', 'depts', 'confirms'], ['comm', 'officers', 'fills vacancies'], ['school', 'supt', 'hires'], ['courts', 'clerk', 'chancellors appoint']],
+    cols: [236, 24, 236, 24, 236], gap: 92,
+    place: {voters: [1, 1, 5], mayor: [2, 1], comm: [2, 3], school: [2, 5], depts: [3, 1], officers: [3, 3], supt: [3, 5], courts: [4, 3], ecomm: [4, 5], clerk: [5, 3]},
+    edges: [['voters', 'mayor', 'elect countywide', {lab: 'r'}], ['voters', 'comm', 'elect by district', {lab: 'r'}], ['voters', 'school', 'elect by district', {lab: 'r'}], ['mayor', 'depts', 'appoints', {f: .3, lab: 'r', ly: .72}], ['comm', 'depts', 'confirms', {f: .15, t: .8, y: .32}], ['comm', 'officers', 'fills vacancies', {f: .6, lab: 'r'}], ['school', 'supt', 'hires', {lab: 'r'}], ['courts', 'clerk', 'chancellors appoint', {lab: 'r'}]],
     nodes: {
       voters: {t: 'County voters', s: 'Also elect the sheriff, trustee, register, clerks and assessor (4-year terms)', kind: 'voters',
         role: 'County voters, inside and outside the cities, elect the county mayor, eleven commissioners, eleven school board members, the county officers, and the judges, district attorney and public defender.',
@@ -122,8 +125,9 @@ const MAPS = {
   },
   state: {
     title: 'Voters elect few officials; other branches pick the rest', sub: 'Voters choose the governor, legislators and trial judges directly. The governor, the legislature and the Supreme Court pick nearly everyone else.',
-    rows: [['voters:3'], ['gov', '', 'ga'], ['cabinet', 'courts', 'officers'], ['', 'ag', '']],
-    edges: [['voters', 'gov', 'elect'], ['voters', 'courts', 'keep or remove (retention vote)'], ['voters', 'ga', 'elect by district'], ['gov', 'cabinet', 'appoints'], ['gov', 'courts', 'appoints'], ['ga', 'courts', 'confirms'], ['ga', 'officers', 'elects'], ['courts', 'ag', 'Supreme Court appoints']],
+    cols: [236, 24, 236, 24, 236], gap: 84,
+    place: {voters: [1, 1, 5], gov: [2, 1], ga: [2, 5], cabinet: [3, 1], courts: [3, 3], officers: [3, 5], ag: [4, 3]},
+    edges: [['voters', 'gov', 'elect', {lab: 'r'}], ['voters', 'courts', 'keep or remove (retention vote)', {lab: 'r'}], ['voters', 'ga', 'elect by district', {lab: 'l'}], ['gov', 'cabinet', 'appoints', {f: .36, lab: 'r'}], ['gov', 'courts', 'appoints', {f: .86, t: .27}], ['ga', 'courts', 'confirms', {f: .14, t: .73}], ['ga', 'officers', 'elects', {f: .64, lab: 'r'}], ['courts', 'ag', 'Supreme Court appoints', {lab: 'r'}]],
     nodes: {
       voters: {t: 'Voters', s: 'Also elect trial judges, district attorneys and public defenders (8-year terms)', kind: 'voters',
         role: 'Tennessee voters elect only one statewide executive, the governor, plus their state senator and representative. They keep or remove appellate judges in retention votes.',
@@ -161,23 +165,24 @@ const MAPS = {
   federal: {
     title: 'Three branches share power in Washington',
     sub: 'Congress makes the laws, the president carries them out, and the courts decide what they mean. Each branch can check the other two.',
-    rows: [['voters:3'], ['leg', 'exec', 'jud']],
-    edges: [['voters', 'leg', 'elect'], ['voters', 'exec', 'elect']],
+    cols: [120, 12, 120, 24, 236, 24, 120, 12, 120], gap: 96,
+    place: {voters: [1, 1, 9], pres: [2, 1], vp: [2, 3], senate: [2, 7], house: [2, 9], cabinet: [3, 1, 3], scotus: [3, 5], speaker: [3, 7, 3], appeals: [4, 5], district: [5, 5]},
+    edges: [['voters', 'pres', 'elect (Electoral College)', {lab: 'r'}], ['voters', 'senate', 'elect, 2 per state', {lab: 'l'}], ['voters', 'house', 'elect by district', {lab: 'l'}], ['vp', 'senate', 'presides, breaks ties', {fs: 'r', ts: 'l'}], ['pres', 'cabinet', 'appoints', {f: .3, lab: 'r', ly: .72}], ['pres', 'scotus', 'nominates judges', {f: .82, t: .25, y: .3}], ['senate', 'scotus', 'confirms judges', {f: .18, t: .75, y: .3}], ['house', 'speaker', 'elects', {lab: 'r'}], ['scotus', 'appeals', 'can overturn', {lab: 'r'}], ['appeals', 'district', 'can overturn', {lab: 'r'}]],
     nodes: {
       voters: {t: 'Voters', s: ['Elect Congress and the president', 'Tennessee: 11 electoral votes, 2 senators, 9 representatives'], kind: 'voters',
         role: 'Tennessee voters choose 11 presidential electors, two U.S. senators for six-year terms and a U.S. representative every two years. The state legislature draws the congressional map. Federal judges are not elected.',
-        powers: [V('leg', 'elect', 'Elect two senators statewide for six-year terms and a representative in each district every two years.'), V('exec', 'elect', 'Elect the president and vice president every four years through the Electoral College; it takes 270 of 538 electoral votes to win.')]},
-      leg: {t: 'Legislative branch', ab: 'Congress', s: ['Congress makes the laws'], sub: ['senate', 'house', 'speaker'], kind: 'branch', offices: ['us-senate', 'us-house'],
+        powers: [V('pres', 'elect', 'Elect the president and vice president every four years through the Electoral College; it takes 270 of 538 electoral votes to win.'), V('senate', 'elect', 'Elect two senators statewide, each for a six-year term.'), V('house', 'elect', 'Elect a representative in each district every two years.')]},
+      leg: {t: 'Legislative branch', ab: 'Congress', s: ['Makes the laws'], sub: ['senate', 'house', 'speaker'], kind: 'branch', offices: ['us-senate', 'us-house'],
         role: 'Congress writes federal laws, sets taxes and the budget, declares war, and can impeach and remove federal officials. A bill becomes law only if the Senate and the House both pass it.',
         chosen: 'Voters elect every member: two senators per state for six-year terms, and 435 representatives in districts for two-year terms.',
         checks: [V('exec', 'can veto', 'The president can veto bills Congress passes; it takes two-thirds of both chambers to override.'), V('jud', 'can strike down', 'Federal courts can strike down laws that break the Constitution.'), V('voters', 'elect', 'Voters elect every member of Congress.')],
         powers: [V('exec', 'override, impeach, fund', 'Congress can override a veto with two-thirds of both chambers, controls the budget, and can impeach and remove the president. The Senate confirms the president\u2019s nominees.'), V('jud', 'confirm, impeach, set size', 'The Senate confirms judges; Congress can impeach and remove them, and decides how many judges and courts there are.')]},
-      exec: {t: 'Executive branch', ab: 'President', s: ['The president carries out the laws'], sub: ['pres', 'vp', 'cabinet'], kind: 'branch', offices: ['president', 'vice-president'],
+      exec: {t: 'Executive branch', ab: 'President', s: ['Carries out the laws'], sub: ['pres', 'vp', 'cabinet'], kind: 'branch', offices: ['president', 'vice-president'],
         role: 'The president, the vice president and the federal departments carry out and enforce federal law, run the military and handle foreign policy.',
         chosen: 'The president and vice president are elected together every four years through the Electoral College. Department heads are appointed.',
         checks: [V('leg', 'override, impeach, fund', 'Congress can override a veto with two-thirds of both chambers, controls the budget, and can impeach and remove the president.'), V('jud', 'can rule against', 'Courts can rule a president\u2019s actions unconstitutional or illegal.'), V('voters', 'elect', 'Voters elect the president and vice president every four years.')],
         powers: [V('leg', 'can veto', 'The president can veto bills Congress passes.'), V('jud', 'nominates, pardons', 'The president nominates every federal judge and can pardon people for federal crimes.')]},
-      jud: {t: 'Judicial branch', ab: 'Courts', s: ['The courts decide what laws mean', 'Appointed, not elected'], sub: ['scotus', 'appeals', 'district'], kind: 'branch', offices: ['us-supreme-court'], by: 'president',
+      jud: {t: 'Judicial branch', ab: 'Courts', s: ['Decides what laws mean', 'Appointed for life, not elected'], sub: ['scotus', 'appeals', 'district'], kind: 'branch', offices: ['us-supreme-court'], by: 'president',
         role: 'Federal courts decide cases under the Constitution and federal law, and can strike down laws and actions that break the Constitution.',
         chosen: 'The president nominates federal judges and the Senate confirms them. They serve for life during good behavior.',
         checks: [V('exec', 'nominates, pardons', 'The president nominates every federal judge and can pardon people for federal crimes.'), V('leg', 'confirm, impeach, set size', 'The Senate confirms judges; Congress can impeach and remove them, and decides how many judges and courts there are.')],
@@ -262,7 +267,7 @@ function bar(c) {
 }
 function compLine(n) {
   const cs = comps(n);
-  if (!cs.length) return n.kind === 'voters' ? '<span class="mcomp muted">You</span>' : '';
+  if (!cs.length) return '';
   return cs.map(([lab, c]) => c ? `<span class="mcomp">${lab ? `<small class="ml">${esc(lab)}</small>` : ''}${bar(c)}<small>${esc(countText(c))}</small></span>` : '').join('');
 }
 const lines = n => (Array.isArray(n.s) ? n.s : [n.s]).filter(Boolean).map(esc).join('<br>');
@@ -285,32 +290,36 @@ function chipHtml(lv, nid, label) {
   return `<button class="gchip" data-act="mjump" data-map="${esc(lv)}" data-lv="${esc(lv)}" data-id="${esc(nid)}"><b>${esc(label)}</b>${compLine(n)}</button>`;
 }
 
-/* The map itself: boxes on a three-column grid; arrows are drawn after layout by drawMaps(). */
+/* Zoom and position of each map, kept outside S so a reload starts with the whole map in view.
+   MAPFS names the map open full screen. */
+const MVIEW = {};
+let MAPFS = null;
+
+/* The map itself: a large drawing laid out like the guide's chart (wide boxes, tall gaps, arrows that leave each box
+   from their own spot), shown in a frame that can be zoomed, dragged around and opened full screen. */
 function mapBlock(lvId) {
   const id = MAPLV[lvId], M = MAPS[id];
   if (!M) return '';
-  const sel = (S.msel || {})[id] || '';
-  let h = `<section class="sec gmapsec" aria-label="How it works"><p class="kick">How it works</p><h3 class="mtitle">${esc(M.title)}</h3><p class="muted">${esc(M.sub)}</p>`;
-  h += `<p class="small mlegend"><span><span class="lg solid"></span> Chooses</span><span>Tap a box to see <span class="rtag in">checks on it</span> and <span class="rtag out">what it checks</span></span></p>`;
-  h += `<div class="gmap" data-map="${esc(id)}"><svg class="gwires" aria-hidden="true"></svg><div class="glabels" aria-hidden="true"></div><div class="ggrid">`;
-  M.rows.forEach((row, r) => {
-    let col = 1;
-    for (const cell of row) {
-      const [nid, span] = cell.split(':'), w = +span || 1;
-      if (nid) {
-        const n = M.nodes[nid], pos = `grid-row:${r + 1};grid-column:${col} / span ${w}`;
-        const cls = k => `gnode k-${esc(M.nodes[k].kind || 'body')}${sel === k ? ' on' : ''}${dimmed(M, sel, k) ? ' dim' : ''}`;
-        const box = (k, extra) => { const b = M.nodes[k]; return `<button class="${cls(k)}${extra || ''}" data-act="mnode" data-map="${esc(id)}" data-id="${esc(k)}" data-n="${esc(k)}" aria-pressed="${sel === k}">${b.tag ? `<span class="vtag">${esc(b.tag)}</span>` : ''}${relTags(M, sel, k)}<b>${esc(b.t)}</b><span class="gs">${lines(b)}</span>${compLine(b)}</button>`; };
-        const title = lane => `<button class="gtitle${lane && dimmed(M, sel, nid) ? ' dim' : ''}" data-act="mnode" data-map="${esc(id)}" data-id="${esc(nid)}" aria-pressed="${sel === nid}">${relTags(M, sel, nid)}<b>${esc(n.t)}</b><span class="gs">${lines(n)}</span></button>`;
-        /* A branch: a column holding its own parts. A layer on the big picture: its pieces as chips. */
-        if (n.sub) h += `<div class="gnode gnode-lane${sel === nid ? ' on' : ''}" data-n="${esc(nid)}" style="${pos}">${title(true)}<div class="gsubs">${n.sub.map(k => box(k, ' gsub')).join('')}</div></div>`;
-        else if (n.chips) h += `<div class="${cls(nid)} gnode-grp" data-n="${esc(nid)}" style="${pos}">${title(false)}<div class="gchips">${n.chips.map(([cid, lab]) => chipHtml(n.open, cid, lab)).join('')}</div></div>`;
-        else h += box(nid).replace('" data-act="mnode"', `" style="${pos}" data-act="mnode"`);
-      }
-      col += w;
-    }
-  });
-  h += '</div></div>';
+  const sel = (S.msel || {})[id] || '', fs = MAPFS === id;
+  let h = `<section class="sec gmapsec${fs ? ' fs' : ''}" aria-label="How it works"><p class="kick">How it works</p><h3 class="mtitle">${esc(M.title)}</h3><p class="muted">${esc(M.sub)}</p>`;
+  h += `<p class="small mlegend"><span><span class="lg solid"></span> Arrows show who chooses whom</span><span>Tap a box to see <span class="rtag in">checks on it</span> and <span class="rtag out">what it checks</span></span></p>`;
+  h += `<div class="gbar">${fs ? `<button class="gbtn gclose" data-act="mfs" aria-label="Close full screen">${ICON.x}<span>Close</span></button><b class="gfst">${esc(M.title)}</b>` : ''}<span class="gzoom" role="group" aria-label="Zoom the map"><button class="gbtn" data-act="mzoom" data-z="out" aria-label="Zoom out">${ICON.minus}</button><button class="gbtn" data-act="mzoom" data-z="in" aria-label="Zoom in">${ICON.plus}</button><button class="gbtn" data-act="mzoom" data-z="fit" aria-label="Show the whole map">${ICON.fit}<span>Fit</span></button>${fs ? '' : `<button class="gbtn" data-act="mfs" aria-label="Open the map full screen">${ICON.expand}<span>Full screen</span></button>`}</span></div>`;
+  h += `<div class="gview" data-map="${esc(id)}"><div class="gmap" data-map="${esc(id)}"><svg class="gwires" aria-hidden="true"></svg><div class="gframes">`;
+  /* A branch with parts (the federal map) is a frame drawn around its boxes, with its name at the bottom. */
+  for (const [gid, g] of Object.entries(M.nodes)) {
+    if (!g.sub) continue;
+    h += `<div class="gframe${sel === gid ? ' on' : ''}${dimmed(M, sel, gid) ? ' dim' : ''}" data-g="${esc(gid)}" data-parts="${esc(g.sub.join(' '))}"><button class="gflab" data-act="mnode" data-map="${esc(id)}" data-id="${esc(gid)}" aria-pressed="${sel === gid}">${relTags(M, sel, gid)}<b>${esc(g.t)}</b><span class="gs">${lines(g)}</span></button></div>`;
+  }
+  h += `</div><div class="glabels" aria-hidden="true"></div><div class="ggrid" style="grid-template-columns:${M.cols.map(w => w + 'px').join(' ')};row-gap:${M.gap || 90}px">`;
+  for (const [nid, [r, c, span]] of Object.entries(M.place)) {
+    const n = M.nodes[nid], pos = `grid-row:${r};grid-column:${c} / span ${span || 1}`;
+    if (!n) continue;
+    const cls = `gnode k-${esc(n.kind || 'body')}${sel === nid ? ' on' : ''}${dimmed(M, sel, nid) ? ' dim' : ''}`;
+    const title = `<b>${esc(n.t)}</b><span class="gs">${lines(n)}</span>`;
+    if (n.chips) h += `<div class="${cls} gnode-grp" data-n="${esc(nid)}" style="${pos}"><button class="gtitle" data-act="mnode" data-map="${esc(id)}" data-id="${esc(nid)}" aria-pressed="${sel === nid}">${relTags(M, sel, nid)}${title}</button><div class="gchips">${n.chips.map(([cid, lab]) => chipHtml(n.open, cid, lab)).join('')}</div></div>`;
+    else h += `<button class="${cls}" style="${pos}" data-act="mnode" data-map="${esc(id)}" data-id="${esc(nid)}" data-n="${esc(nid)}" aria-pressed="${sel === nid}">${n.tag ? `<span class="vtag">${esc(n.tag)}</span>` : ''}${relTags(M, sel, nid)}${title}${compLine(n)}</button>`;
+  }
+  h += `</div></div></div><p class="ghint small muted">Pinch or tap + to zoom in, then drag to move around. Full screen gives the map more room.</p><p class="gfstip small">Turn your phone sideways for a bigger map.</p>`;
   if (sel && M.nodes[sel]) h += mapPanel(id, sel);
   else h += `<p class="note">${id === 'overview' ? 'Tap a piece to open it in its layer\u2019s map, or a layer\u2019s name to see what it does.' : 'Tap any box to see what it does, who checks it, and who holds it now.'}</p>`;
   return h + '</section>';
@@ -331,62 +340,213 @@ function mapPanel(id, nid) {
   return h + '</div></div>';
 }
 
-/* Arrows: solid elbows for who chooses whom, with labels placed so they don't overlap. A tapped box's checks show as tags inside the related boxes. */
+/* Lays out every map on the page: frames, arrows and labels in the drawing's own units, then the zoom. */
 function drawMaps() {
-  for (const box of document.querySelectorAll('.gmap')) {
-    const M = MAPS[box.dataset.map];
-    if (!M) continue;
-    const svg = box.querySelector('.gwires'), labs = box.querySelector('.glabels'), R = box.getBoundingClientRect();
-    if (!R.width) continue;
-    /* Branch columns: titles, then each row of parts, take the height of the tallest, so the parts line up across columns. */
-    const lanes = [...box.querySelectorAll('.gnode-lane')];
-    if (lanes.length > 1) {
-      const rows = [lanes.map(l => l.querySelector(':scope > .gtitle'))];
-      const parts = lanes.map(l => [...l.querySelectorAll(':scope > .gsubs > .gsub')]);
-      for (let i = 0; i < Math.max(...parts.map(a => a.length)); i++) rows.push(parts.map(a => a[i]).filter(Boolean));
-      rows.flat().forEach(el => { el.style.minHeight = ''; });
-      for (const row of rows) { const mh = Math.max(...row.map(el => el.offsetHeight)); row.forEach(el => { el.style.minHeight = mh + 'px'; }); }
-    }
-    const rect = id => { const el = box.querySelector(`.gnode[data-n="${id}"]`); if (!el) return null; const r = el.getBoundingClientRect(); return {x: r.left - R.left, y: r.top - R.top, w: r.width, h: r.height, cx: r.left - R.left + r.width / 2}; };
-    let p = '';
-    const outs = {}, ins = {}, wl = [];
-    for (const [a, b] of M.edges) { (outs[a] = outs[a] || []).push(b); (ins[b] = ins[b] || []).push(a); }
-    const spread = (r, list, who, other) => { const sorted = list.slice().sort((u, v) => (rect(u) || {cx: 0}).cx - (rect(v) || {cx: 0}).cx), i = sorted.indexOf(other), k = sorted.length; return k < 2 ? null : r.x + r.w * (i + 1) / (k + 1); };
-    for (const [a, b, text] of M.edges) {
-      const A = rect(a), B = rect(b);
-      if (!A || !B) continue;
-      let ax = A.cx, bx = B.cx;
-      if (Math.abs(A.cx - B.cx) > 2 || (outs[a] || []).length > 1) { const s = spread(A, outs[a], a, b); if (s !== null) ax = A.w > R.width * 0.6 ? B.cx : s; }
-      if ((ins[b] || []).length > 1) { const s = spread(B, ins[b], b, a); if (s !== null) bx = s; }
-      if (A.w > R.width * 0.6) ax = bx;
-      /* A target sitting under its source gets a straight line: no small jog to crowd the labels. */
-      else if (bx >= A.x + 12 && bx <= A.x + A.w - 12) ax = bx;
-      const ay = A.y + A.h, by = B.y, my = ay + Math.max(14, (by - ay) / 2);
-      p += Math.abs(ax - bx) < 1 ? `<path d="M${ax} ${ay}V${by - 2}" class="w"/>` : `<path d="M${ax} ${ay}V${my}H${bx}V${by - 2}" class="w"/>`;
-      wl.push(Math.abs(ax - bx) < 1 ? {text, x: ax, y: (ay + by) / 2, lo: ay + 8, hi: by - 8} : {text, x1: Math.min(ax, bx), x2: Math.max(ax, bx), y: my, lo: ay + 8, hi: by - 8});
-    }
-    /* Labels: measured, then placed on their own line where they don't overlap one already placed.
-       Straight lines slide a label up or down; elbows slide it along the horizontal run first. */
-    labs.innerHTML = wl.map(l => `<span class="wl"><span>${esc(l.text)}</span></span>`).join('');
-    const els = [...labs.children], placed = [];
-    const clampX = (x, w) => Math.min(Math.max(x, w / 2 + 2), R.width - w / 2 - 2);
-    const free = (x, y, w, h) => !placed.some(q => Math.abs(q.x - x) < (q.w + w) / 2 + 3 && Math.abs(q.y - y) < (q.h + h) / 2 + 1);
-    const order = wl.map((l, i) => i).sort((i, j) => (wl[i].x1 === undefined ? 0 : 1) - (wl[j].x1 === undefined ? 0 : 1));
-    for (const i of order) {
-      const l = wl[i], r0 = els[i].firstChild.getBoundingClientRect(), w = r0.width, h = r0.height;
-      const tries = l.x1 === undefined ? [0, -12, 12, -22, 22].map(d => [clampX(l.x, w), l.y + d])
-        : [0.5, 0.72, 0.28, 0.88, 0.12].map(t => [clampX(l.x1 + (l.x2 - l.x1) * t, w), l.y]).concat([[clampX((l.x1 + l.x2) / 2, w), l.y + 14], [clampX((l.x1 + l.x2) / 2, w), l.y - 14]]);
-      const ok = tries.filter(([, y]) => y - h / 2 >= l.lo - 6 && y + h / 2 <= l.hi + 6);
-      const [x, y] = ok.find(([x, y]) => free(x, y, w, h)) || ok[0] || tries[0];
-      placed.push({x, y, w, h});
-      els[i].style.left = x + 'px'; els[i].style.top = y + 'px';
-    }
-    const sel = (S.msel || {})[box.dataset.map];
-    svg.setAttribute('viewBox', `0 0 ${R.width} ${R.height}`);
-    svg.setAttribute('width', R.width); svg.setAttribute('height', R.height);
-    svg.innerHTML = `<defs><marker id="ah-${box.dataset.map}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>` + p.replace(/class="w"/g, `class="w" marker-end="url(#ah-${box.dataset.map})"`);
-    box.classList.toggle('picked', !!sel);
+  const fsSec = document.querySelector('.gmapsec.fs');
+  if (MAPFS && !fsSec) {
+    /* Another map took this one's place while full screen (a piece or a layer was opened): keep full screen on it. */
+    const v = document.querySelector('.gview');
+    MAPFS = v ? v.dataset.map : null;
+    if (MAPFS) { render(); return; }
   }
+  document.documentElement.classList.toggle('mapfs', !!fsSec);
+  for (const view of document.querySelectorAll('.gview')) layoutMap(view);
+}
+function layoutMap(view) {
+  const id = view.dataset.map, M = MAPS[id], box = view.querySelector('.gmap');
+  if (!M || !box || !view.clientWidth) return;
+  const grid = box.querySelector('.ggrid'), PAD = 18;
+  box.style.height = '';
+  const rect = nid => { const el = grid.querySelector(`[data-n="${nid}"]`); return el ? {x: grid.offsetLeft + el.offsetLeft, y: grid.offsetTop + el.offsetTop, w: el.offsetWidth, h: el.offsetHeight} : null; };
+  /* Frames around a branch's boxes, with room at the bottom for the branch's name. */
+  let bottom = grid.offsetTop + grid.offsetHeight;
+  for (const fr of box.querySelectorAll('.gframe')) {
+    const rs = (M.nodes[fr.dataset.g].sub || []).map(rect).filter(Boolean);
+    if (!rs.length) continue;
+    const x1 = Math.min(...rs.map(r => r.x)) - 9, y1 = Math.min(...rs.map(r => r.y)) - 9, x2 = Math.max(...rs.map(r => r.x + r.w)) + 9;
+    const lab = fr.querySelector('.gflab'), y2 = Math.max(...rs.map(r => r.y + r.h)) + 12 + lab.offsetHeight + 8;
+    Object.assign(fr.style, {left: x1 + 'px', top: y1 + 'px', width: (x2 - x1) + 'px', height: (y2 - y1) + 'px'});
+    bottom = Math.max(bottom, y2);
+  }
+  box.style.height = Math.ceil(bottom + PAD) + 'px';
+  /* Arrows: each leaves its box from its own spot (f) and enters its target at another (t), so lines never share a path.
+     A straight line gets its label beside it (r or l); an elbow gets its label above the run between boxes. */
+  const sel = (S.msel || {})[id] || '', lit = new Set(sel ? [sel, ...((M.nodes[sel] || {}).sub || [])] : []);
+  let p = '', labs = '';
+  for (const [a, b, text, o0] of M.edges) {
+    const o = o0 || {}, A = rect(a), B = rect(b);
+    if (!A || !B) continue;
+    const on = lit.has(a) || lit.has(b) ? ' on' : '';
+    let d, L;
+    if ((o.fs || 'b') === 'b') {
+      let bx = B.x + B.w * (o.t ?? 0.5), ax;
+      if (o.f !== undefined) ax = A.x + A.w * o.f;
+      else ax = bx >= A.x + 10 && bx <= A.x + A.w - 10 ? bx : A.x + A.w / 2;
+      if (o.t === undefined && ax >= B.x + 10 && ax <= B.x + B.w - 10) bx = ax;
+      const ay = A.y + A.h, by = B.y;
+      if (Math.abs(ax - bx) < 1) { d = `M${ax} ${ay}V${by - 1}`; L = {k: o.lab || 'r', x: ax, y: ay + (by - ay) * (o.ly ?? 0.5)}; }
+      else { const my = Math.round(ay + (by - ay) * (o.y ?? 0.5)); d = `M${ax} ${ay}V${my}H${bx}V${by - 1}`; L = {k: o.lab === 'b' ? 'b' : 'a', x: ax + (bx - ax) * (o.lx ?? 0.5), y: my}; }
+    } else {
+      const ax = o.fs === 'r' ? A.x + A.w : A.x, bx = (o.ts || 'l') === 'l' ? B.x : B.x + B.w, ay = A.y + A.h / 2, by = B.y + B.h / 2, dir = bx > ax ? -1 : 1;
+      if (Math.abs(ay - by) < 1) d = `M${ax} ${ay}H${bx + dir}`;
+      else { const mx = Math.round((ax + bx) / 2); d = `M${ax} ${ay}H${mx}V${by}H${bx + dir}`; }
+      L = {k: o.lab === 'b' ? 'b' : 'a', x: (ax + bx) / 2, y: Math.min(ay, by)};
+    }
+    p += `<path d="${d}" class="w${on}" marker-end="url(#ah${on ? 'on' : ''}-${id})"/>`;
+    labs += `<span class="wl ${L.k}${on}" style="left:${Math.round(L.x)}px;top:${Math.round(L.y)}px${o.w ? `;max-width:${o.w}px` : ''}"><span>${esc(text)}</span></span>`;
+  }
+  const svg = box.querySelector('.gwires'), W = box.offsetWidth, H = box.offsetHeight;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
+  svg.innerHTML = `<defs><marker id="ah-${id}" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="ahon-${id}" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ahon"/></marker></defs>` + p;
+  box.querySelector('.glabels').innerHTML = labs;
+  box.classList.toggle('picked', !!sel);
+  /* The view: starts with the whole map in the frame; zoom and position stay put while you tap around. */
+  const st = MVIEW[id] || (MVIEW[id] = {}), fs = !!view.closest('.gmapsec.fs');
+  /* Fit the whole map in the frame, unless fitting the height would make it tiny (a phone held sideways): then fit the width. */
+  const tall = innerHeight * (matchMedia('(pointer: coarse)').matches ? 0.72 : 0.92), fw = Math.min(view.clientWidth / W, fs ? 1.25 : 1.1), fh = (fs ? view.clientHeight : tall) / H;
+  st.cw = W; st.ch = H; st.fit = fh >= fw * 0.6 ? Math.min(fw, fh) : fw;
+  if (!fs) view.style.height = Math.ceil(Math.max(220, Math.min(H * st.fit, tall)) + view.offsetHeight - view.clientHeight) + 'px';
+  if (!st.user || st.s < st.fit) { st.s = st.fit; st.x = null; st.user = false; }
+  applyView(view, id);
+  bindView(view, id);
+}
+function applyView(view, id) {
+  const st = MVIEW[id], box = view.querySelector('.gmap');
+  if (!st || !box) return;
+  /* Full screen: the map sits at the top, and a details panel open at the bottom leaves room to slide the map above it. */
+  const sec = view.closest('.gmapsec'), fs = sec && sec.classList.contains('fs'), panel = fs && sec.querySelector('.mpanel');
+  const vw = view.clientWidth, vh = Math.max(view.clientHeight * 0.4, view.clientHeight - (panel ? panel.offsetHeight : 0)), W = st.cw * st.s, H = st.ch * st.s;
+  if (st.x == null) { st.x = 0; st.y = 0; }
+  st.x = W <= vw ? (vw - W) / 2 : Math.min(0, Math.max(vw - W, st.x));
+  st.y = H <= vh ? (fs ? 0 : (vh - H) / 2) : Math.min(0, Math.max(vh - H, st.y));
+  box.style.transform = `translate(${st.x}px,${st.y}px) scale(${st.s})`;
+  const pan = W > vw + 1 || H > vh + 1;
+  view.style.touchAction = pan ? 'none' : 'pan-y';
+  view.classList.toggle('can-pan', pan);
+  const bar = view.parentElement.querySelector('.gbar');
+  if (bar) {
+    const zo = bar.querySelector('[data-z="out"]'), zi = bar.querySelector('[data-z="in"]'), zf = bar.querySelector('[data-z="fit"]');
+    if (zo) zo.disabled = st.s <= st.fit * 1.001;
+    if (zi) zi.disabled = st.s >= maxZoom(st) * 0.999;
+    if (zf) zf.disabled = !st.user;
+  }
+}
+const maxZoom = st => Math.max(1.6, st.fit * 4);
+function zoomAt(view, id, k, cx, cy) {
+  const st = MVIEW[id];
+  if (!st) return;
+  const s1 = Math.min(Math.max(st.s * k, st.fit), maxZoom(st));
+  if (cx == null) { cx = view.clientWidth / 2; cy = view.clientHeight / 2; }
+  st.x = cx - (cx - st.x) * (s1 / st.s); st.y = cy - (cy - st.y) * (s1 / st.s); st.s = s1;
+  st.user = s1 > st.fit * 1.001;
+  applyView(view, id);
+}
+/* The zoom buttons, and opening or closing full screen. Back closes full screen too. */
+function mapZoom(btn) {
+  const sec = btn.closest('.gmapsec'), view = sec && sec.querySelector('.gview');
+  if (!view) return;
+  const id = view.dataset.map, z = btn.dataset.z;
+  if (z === 'fit') { const st = MVIEW[id]; if (st) { st.user = false; st.s = st.fit; st.x = null; applyView(view, id); } }
+  else zoomAt(view, id, z === 'in' ? 1.5 : 1 / 1.5);
+}
+function mapFs(open) {
+  if (open) {
+    const v = document.querySelector('.gview');
+    MAPFS = v ? v.dataset.map : null;
+    if (MVIEW[MAPFS]) MVIEW[MAPFS].user = false;
+    try { if (!(history.state && history.state.hubMapFs)) history.pushState({hubMapFs: 1}, ''); } catch (e) {}
+  } else {
+    if (history.state && history.state.hubMapFs) { try { history.back(); return; } catch (e) {} }
+    if (MVIEW[MAPFS]) MVIEW[MAPFS].user = false;
+    MAPFS = null;
+  }
+  render();
+}
+window.addEventListener('popstate', e => { if (MAPFS && !(e.state && (e.state.hubMapFs || e.state.hubSheet))) { if (MVIEW[MAPFS]) MVIEW[MAPFS].user = false; MAPFS = null; render(); } });
+/* Brings a box into view after it's picked from a list or from the big picture. */
+function mapReveal(m, nid) {
+  const view = document.querySelector(`.gview[data-map="${m}"]`), st = MVIEW[m];
+  if (!view || !st) return;
+  const el = view.querySelector(`[data-n="${nid}"], .gframe[data-g="${nid}"] .gflab`), vr = view.getBoundingClientRect();
+  if (el) {
+    const r = el.getBoundingClientRect();
+    if (r.left < vr.left || r.right > vr.right || r.top < vr.top || r.bottom > vr.bottom) { st.x += vr.left + vr.width / 2 - (r.left + r.width / 2); st.y += vr.top + vr.height / 2 - (r.top + r.height / 2); applyView(view, m); }
+  }
+  if (!view.closest('.gmapsec.fs') && (vr.top < 60 || vr.top > innerHeight * 0.6)) view.scrollIntoView({block: 'start'});
+}
+/* Gestures: pinch to zoom, drag to move when zoomed in (one finger, or a mouse), Ctrl + wheel or a trackpad pinch to zoom.
+   At full view a finger scrolls the page as usual. A drag never counts as a tap on a box. */
+function bindView(view, id) {
+  if (view._bound) return;
+  view._bound = true;
+  let mode = null, g = null, moved = false;
+  const pt = t => { const r = view.getBoundingClientRect(); return [t.clientX - r.left, t.clientY - r.top]; };
+  const st = () => MVIEW[id];
+  view.addEventListener('touchstart', e => {
+    const v = st();
+    if (!v) return;
+    if (e.touches.length === 1) moved = false;
+    if (e.touches.length >= 2) {
+      e.preventDefault();
+      const [a, b] = [pt(e.touches[0]), pt(e.touches[1])];
+      mode = 'pinch'; g = {d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s: v.s, x: v.x, y: v.y};
+    } else if (view.classList.contains('can-pan')) { const a = pt(e.touches[0]); mode = 'pan'; g = {p: a, x: v.x, y: v.y}; }
+    else mode = null;
+  }, {passive: false});
+  view.addEventListener('touchmove', e => {
+    const v = st();
+    if (!v || !mode) return;
+    if (mode === 'pinch' && e.touches.length >= 2) {
+      e.preventDefault();
+      const [a, b] = [pt(e.touches[0]), pt(e.touches[1])], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const s1 = Math.min(Math.max(g.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / g.d, v.fit), maxZoom(v));
+      v.x = m[0] - (g.m[0] - g.x) * (s1 / g.s); v.y = m[1] - (g.m[1] - g.y) * (s1 / g.s); v.s = s1; v.user = s1 > v.fit * 1.001;
+      moved = true; applyView(view, id);
+    } else if (mode === 'pan' && e.touches.length === 1) {
+      const a = pt(e.touches[0]), dx = a[0] - g.p[0], dy = a[1] - g.p[1];
+      if (!moved && Math.hypot(dx, dy) < 6) return;
+      e.preventDefault(); moved = true;
+      v.x = g.x + dx; v.y = g.y + dy; applyView(view, id);
+    }
+  }, {passive: false});
+  view.addEventListener('touchend', e => {
+    const v = st();
+    if (!v) return;
+    if (e.touches.length === 1 && mode === 'pinch' && view.classList.contains('can-pan')) { const a = pt(e.touches[0]); mode = 'pan'; g = {p: a, x: v.x, y: v.y}; }
+    else if (!e.touches.length) mode = null;
+  });
+  let drag = null;
+  view.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    moved = false;
+    const v = st();
+    if (v && view.classList.contains('can-pan')) drag = {p: [e.clientX, e.clientY], x: v.x, y: v.y, id: e.pointerId};
+  });
+  view.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const v = st(), dx = e.clientX - drag.p[0], dy = e.clientY - drag.p[1];
+    if (!moved && Math.hypot(dx, dy) < 4) return;
+    if (!moved) { moved = true; view.classList.add('dragging'); }
+    v.x = drag.x + dx; v.y = drag.y + dy; applyView(view, id);
+  });
+  const endDrag = () => { drag = null; view.classList.remove('dragging'); };
+  view.addEventListener('pointerup', endDrag); view.addEventListener('pointercancel', endDrag); view.addEventListener('pointerleave', endDrag);
+  view.addEventListener('wheel', e => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    const [x, y] = pt(e);
+    zoomAt(view, id, Math.exp(-e.deltaY * 0.01), x, y);
+  }, {passive: false});
+  view.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+  /* Keyboard: a box reached with Tab slides into view. */
+  view.addEventListener('focusin', e => {
+    const el = e.target, v = st();
+    if (!v || !el.matches || !el.matches(':focus-visible')) return;
+    const r = el.getBoundingClientRect(), vr = view.getBoundingClientRect();
+    if (r.left >= vr.left && r.right <= vr.right && r.top >= vr.top && r.bottom <= vr.bottom) return;
+    v.x += vr.left + vr.width / 2 - (r.left + r.width / 2); v.y += vr.top + vr.height / 2 - (r.top + r.height / 2);
+    applyView(view, id);
+  });
 }
 let mapTimer = 0;
 window.addEventListener('resize', () => { clearTimeout(mapTimer); mapTimer = setTimeout(drawMaps, 120); });

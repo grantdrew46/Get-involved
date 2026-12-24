@@ -146,10 +146,12 @@ document.addEventListener('click', e => {
   else if (act === 'share') { const ev = evById(a.dataset.ev), o = ev && occAt(ev, a.dataset.key); if (o) shareOcc(o); }
   else if (act === 'fplan') { S.f.plan = !S.f.plan; saveF(); rerender(a); }
   else if (act === 'off') openSheet({kind: 'off', id, from: a.dataset.from || ''});
-  else if (act === 'mnode') { S.msel = S.msel || {}; const m = a.dataset.map; S.msel[m] = S.msel[m] === id && !a.classList.contains('chk') ? '' : id; render(); const g = document.querySelector(`.gmap[data-map="${m}"]`); if (g && a.classList.contains('chk')) g.scrollIntoView({block: 'start', behavior: 'smooth'}); }
+  else if (act === 'mnode') { S.msel = S.msel || {}; const m = a.dataset.map; S.msel[m] = S.msel[m] === id && !a.classList.contains('chk') ? '' : id; render(); if (a.classList.contains('chk')) mapReveal(m, S.msel[m]); }
   else if (act === 'mclear') { S.msel = S.msel || {}; S.msel[a.dataset.map] = ''; render(); }
   /* A piece of the big-picture map: open that layer's map with the piece picked. */
-  else if (act === 'mjump') { if (a.dataset.close) closeSheet(); const m = a.dataset.map; S.msel = S.msel || {}; S.msel[m] = id; S.lv = a.dataset.lv || m; render(); const n = document.querySelector(`.gmap[data-map="${m}"] [data-n="${id}"]`); if (n) n.scrollIntoView({block: 'center'}); }
+  else if (act === 'mjump') { if (a.dataset.close) closeSheet(); const m = a.dataset.map; S.msel = S.msel || {}; S.msel[m] = id; S.lv = a.dataset.lv || m; render(); mapReveal(m, id); }
+  else if (act === 'mzoom') mapZoom(a);
+  else if (act === 'mfs') mapFs(!MAPFS);
   else if (act === 'gnode') openSheet({kind: 'gnode', map: a.dataset.map, id, from: a.dataset.from || ''});
   else if (act === 'offq') { S.oq = a.dataset.q || ''; S.of = 'all'; put(SSn, 'hub.ui', S); location.hash = '#officials'; }
   else if (act === 'ofil') { S.of = id; rerender(a); }

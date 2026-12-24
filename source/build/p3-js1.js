@@ -4,6 +4,9 @@
 const $ = id => document.getElementById(id);
 const I = p => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ICON = {
+  house: I('<path d="M4 11l8-6.5 8 6.5"/><path d="M6 10v9.5h4.5V15h3v4.5H18V10"/>'),
+  user: I('<circle cx="12" cy="8.5" r="3.8"/><path d="M4.8 20c1.2-3.6 4-5.4 7.2-5.4s6 1.8 7.2 5.4"/>'),
+  stamp: I('<circle cx="12" cy="12" r="8.2"/><path d="M8.4 12.3l2.4 2.4 4.8-4.9"/>'),
   mark: I('<path d="M4.5 5.5h15v10h-8l-5 4v-4h-2z"/><path d="M8.6 10.6l2.2 2.2 4.6-4.6"/>'),
   list: I('<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/>'),
   cal: I('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/>'),
@@ -54,14 +57,14 @@ const zoneName = tz => (ZONES.find(z => z[0] === tz) || [tz, tz])[1];
 const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const NTH = {1: '1st', 2: '2nd', 3: '3rd', 4: '4th', '-1': 'Last'};
 const PALETTE = ['#0f9d8a', '#e0457b', '#d99a00', '#2f7fd6', '#3a9e4f', '#f0742c', '#5b6b82', '#9a6b3f'];
-const TABS = [['upcoming', 'Events', 'cal'], ['groups', 'Groups', 'people'], ['vote', 'Vote', 'ballot'], ['officials', 'Officials', 'gov'], ['learn', 'Learn', 'book']];
-/* Calendar is the Events tab's month view, and Start here belongs to Groups. */
-const ROUTES = TABS.map(t => t[0]).concat(['calendar', 'start']);
-const TAB_OF = {calendar: 'upcoming', start: 'groups'};
+const TABS = [['home', 'Home', 'house'], ['upcoming', 'Events', 'cal'], ['groups', 'Groups', 'people'], ['vote', 'Vote', 'ballot'], ['learn', 'Learn', 'book']];
+/* Calendar is the Events tab's month view, Start here belongs to Groups, Who's who (the officials directory) to Learn; the profile has no tab of its own. */
+const ROUTES = TABS.map(t => t[0]).concat(['calendar', 'start', 'officials', 'me']);
+const TAB_OF = {calendar: 'upcoming', start: 'groups', officials: 'learn', me: 'me'};
 const HEAD_LINKS = '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap" rel="stylesheet">';
 
 $('app').innerHTML = `<header class="band"><div class="wrap">
-<claude-header id="bar"><a class="brand" href="#upcoming"><span class="mark">${ICON.mark}</span><span id="place">Local groups</span></a><span class="grow"></span><span class="tools" id="tools"></span></claude-header>
+<claude-header id="bar"><a class="brand" href="#home"><span class="mark">${ICON.mark}</span><span id="place">Local groups</span></a><span class="grow"></span><span class="tools" id="tools"></span></claude-header>
 <div class="bandin" id="hero"></div>
 </div></header>
 <nav class="tabs" id="tabs" aria-label="Sections"></nav>
@@ -136,6 +139,10 @@ const fDate = s => fx('UTC', {weekday: 'short', month: 'short', day: 'numeric'})
 const fDateLong = s => fx('UTC', {weekday: 'long', month: 'long', day: 'numeric'}).format(pd(s));
 const fShort = s => fx('UTC', {month: 'short', day: 'numeric'}).format(pd(s));
 const fMonth = (y, m) => fx('UTC', {month: 'long', year: 'numeric'}).format(Date.UTC(y, m - 1, 1));
+/* Times are written in the hub's zone; a phone set to another zone (Central, next door) gets the zone's letters after them. */
+let DEVTZ = '';
+try { DEVTZ = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+const tzTag = ms => { try { const h = hubTz(); return !DEVTZ || DEVTZ === h || offsetMs(ms, DEVTZ) === offsetMs(ms, h) ? '' : ' ' + zoneAbbr(ms, h); } catch (e) { return ''; } };
 function zoneAbbr(ms, tz) { const p = fx(tz, {hour: 'numeric', timeZoneName: 'short'}).formatToParts(ms).find(x => x.type === 'timeZoneName'); return p ? p.value : ''; }
 const stamp = ms => { const d = new Date(ms); return d.getUTCFullYear() + p2(d.getUTCMonth() + 1) + p2(d.getUTCDate()) + 'T' + p2(d.getUTCHours()) + p2(d.getUTCMinutes()) + '00Z'; };
 function rel(d) {
@@ -191,6 +198,22 @@ function nthWeekday(y, m, wd, nth) {
   const day = 1 + ((wd - firstDow + 7) % 7) + (nth - 1) * 7;
   return day <= days ? y + '-' + p2(m) + '-' + p2(day) : null;
 }
+/* Holiday weeks, when groups often skip a regular meeting. It's a "check first" note, never a cancellation. */
+const HOLS = new Map();
+function holidayOf(d) {
+  if (HOLS.has(d)) return HOLS.get(d);
+  const y = +d.slice(0, 4), md = d.slice(5);
+  let v = '';
+  if (md >= '12-21' || md <= '01-02') v = 'Holiday week';
+  else {
+    const tg = nthWeekday(y, 11, 4, 4), j4 = y + '-07-04', mon = addDays(j4, -((dowOf(j4) + 6) % 7));
+    if (tg && d >= addDays(tg, -3) && d <= addDays(tg, 3)) v = 'Thanksgiving week';
+    else if (d >= mon && d <= addDays(mon, 6)) v = 'July 4th week';
+    else v = ({[nthWeekday(y, 1, 1, 3)]: 'Martin Luther King Jr. Day', [nthWeekday(y, 2, 1, 3)]: 'Presidents Day', [nthWeekday(y, 5, 1, -1)]: 'Memorial Day', [y + '-06-19']: 'Juneteenth', [nthWeekday(y, 9, 1, 1)]: 'Labor Day', [y + '-11-11']: 'Veterans Day'})[d] || '';
+  }
+  HOLS.set(d, v);
+  return v;
+}
 function scheduled(ev, from, to) {
   const out = [];
   if (ev.freq === 'once') { if (isYmd(ev.from) && ev.from >= from && ev.from <= to) out.push(ev.from); return out; }
@@ -229,7 +252,7 @@ function occs(ev, from, to) {
     const st = !cx && isHm(c.start) ? c.start : ev.start;
     const len = !cx && isHm(c.end) ? lenOf(st, c.end) : base;
     const s = zonedMs(date, st, tz);
-    res.push({ev, key, date, s, e: s + len * 60000, cx, mv: !cx && (date !== key || st !== ev.start), note: String(c.note || ''), place: !cx && c.place ? String(c.place) : '', open: !(!cx && isHm(c.end)) && !isHm(ev.end)});
+    res.push({ev, key, date, s, e: s + len * 60000, cx, mv: !cx && (date !== key || st !== ev.start), hol: !cx && ev.freq !== 'once' && !Object.keys(c).length ? holidayOf(date) : '', note: String(c.note || ''), place: !cx && c.place ? String(c.place) : '', open: !(!cx && isHm(c.end)) && !isHm(ev.end)});
   }
   return res.sort((a, b) => a.s - b.s);
 }
@@ -257,11 +280,11 @@ function rule(ev) {
 function timeText(ev) {
   const tz = evTz(ev), htz = hubTz(), o = nextOf(ev);
   const s = zonedMs(o ? o.key : today(), ev.start, tz), e = s + lenOf(ev.start, ev.end) * 60000;
-  return (isHm(ev.end) ? fRange(s, e, htz) : fTime(s, htz)) + (tz !== htz ? ' (' + fTime(s, tz) + ' ' + zoneAbbr(s, tz) + ')' : '');
+  return (isHm(ev.end) ? fRange(s, e, htz) : fTime(s, htz)) + tzTag(s) + (tz !== htz ? ' (' + fTime(s, tz) + ' ' + zoneAbbr(s, tz) + ')' : '');
 }
 const schedText = ev => rule(ev) + ' \u00b7 ' + timeText(ev);
 function whenText(o) {
   const htz = hubTz(), tz = evTz(o.ev);
-  return (o.open ? fTime(o.s, htz) : fRange(o.s, o.e, htz)) + (tz !== htz ? ' (' + fTime(o.s, tz) + ' ' + zoneAbbr(o.s, tz) + ')' : '');
+  return (o.open ? fTime(o.s, htz) : fRange(o.s, o.e, htz)) + tzTag(o.s) + (tz !== htz ? ' (' + fTime(o.s, tz) + ' ' + zoneAbbr(o.s, tz) + ')' : '');
 }
 const placeText = o => o.place || o.ev.place || (o.ev.online ? 'Online' : 'Place to be announced');

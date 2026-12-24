@@ -3,7 +3,7 @@
 const planKey = o => o.ev.id + '@' + o.key;
 let PLAN = get(LS, 'hub.plan', []);
 if (!Array.isArray(PLAN)) PLAN = [];
-PLAN = PLAN.filter(k => typeof k === 'string' && /@\d{4}-\d{2}-\d{2}$/.test(k) && k.slice(-10) >= addDays(today(), -1));
+PLAN = PLAN.filter(k => typeof k === 'string' && /@\d{4}-\d{2}-\d{2}$/.test(k) && k.slice(-10) >= addDays(today(), -30));
 const going = o => PLAN.includes(planKey(o));
 const planCount = () => upcoming(400).filter(o => !o.cx && going(o)).length;
 function toggleGoing(o) {
@@ -29,6 +29,20 @@ function shareText(o) {
 const shareUrl = o => { try { const u = new URL(location.href); u.hash = 'e-' + o.key.replace(/-/g, '') + '-' + o.ev.id; return u.href; } catch (e) { return ''; } };
 
 /* ---------- civic data: officials, elections, districts ---------- */
+/* When someone leaves office and no one is listed after them, the seat shows as Vacant instead of disappearing. */
+function vacantSeats(list) {
+  const t = today(), out = [];
+  for (const x of list) {
+    if (!x.until || x.until > t) continue;
+    const same = y => y !== x && y.office === x.office && y.district === x.district && (y.area || '') === (x.area || '');
+    if (list.some(y => same(y) && (!y.until || y.until > t) && (!y.from || y.from <= addDays(t, 400)))) continue;
+    if (list.some(y => same(y) && y.until && y.until > x.until)) continue;
+    if (out.some(v => v.office === x.office && v.district === x.district && v.area === x.area)) continue;
+    out.push({id: 'vacant-' + x.id, name: 'Vacant', vacant: true, office: x.office, district: x.district, party: '', title: '', since: '', term: '', last: '', from: x.until, until: '',
+      phone: '', email: '', web: '', address: '', area: x.area, note: 'This seat has been empty since ' + fDateLong(x.until) + ', ' + x.until.slice(0, 4) + ', when ' + x.name + ' left. It stays empty until someone is appointed or elected.', src: x.src, row: 0});
+  }
+  return out;
+}
 function normCivic(r) {
   r = r && typeof r === 'object' ? r : {};
   const offices = r.offices && typeof r.offices === 'object' ? r.offices : {};
@@ -52,7 +66,7 @@ function normCivic(r) {
   const candidates = (Array.isArray(r.candidates) ? r.candidates : []).filter(c => c && c.name && c.election && offices[c.office]).map((c, i) => ({
     id: okId(c.id) ? String(c.id) : 'c' + i, election: s(c.election), office: s(c.office), district: s(c.district).replace(/^(district|dist\.?)\s*/i, ''),
     name: s(c.name), party: ['R', 'D', 'I', 'N'].includes(c.party) ? c.party : '', incumbent: !!c.incumbent, web: okUrl(c.web), src: okUrl(c.src), row: +c.row || 0}));
-  return {asOf: isYmd(r.asOf) ? r.asOf : '', offices, officials, elections, facts, candidates,
+  return {asOf: isYmd(r.asOf) ? r.asOf : '', offices, officials: officials.concat(vacantSeats(officials)), elections, facts, candidates,
     locale: Object.fromEntries(Object.entries(loc).filter(([k, v]) => typeof v === 'string').map(([k, v]) => [k, v.slice(0, 200)])),
     pollwork: {title: s(pw.title) || 'Work the polls', text: s(pw.text), url: okUrl(pw.url)}, gov: r.gov && typeof r.gov === 'object' && Array.isArray(r.gov.levels) ? r.gov : null,
     rules: (Array.isArray(r.rules) ? r.rules : []).filter(x => x && x.t).map(x => ({t: s(x.t), b: s(x.b), u: okUrl(x.u)})),
@@ -67,7 +81,7 @@ const PARTY = {R: 'Republican', D: 'Democrat', I: 'Independent', N: 'Nonpartisan
 const LOC = Object.assign({state: 'TN', stateName: 'Tennessee', county: 'Hamilton', countyName: 'Hamilton County', city: 'Chattanooga', cityName: 'City of Chattanooga',
   office: 'Hamilton County Election Commission', officeUrl: 'https://elect.hamiltontn.gov/', officePhone: '', example: '1000 Lindsay St, Chattanooga, TN 37402',
   credits: 'official state and county election offices', partyNote: ''}, C.locale);
-const LEVELS = [['city', LOC.cityName], ['county', LOC.countyName], ['school', 'School board'], ['state', 'State of ' + LOC.stateName], ['federal', 'Federal']];
+const LEVELS = [['city', LOC.cityName], ['town', 'Other towns'], ['county', LOC.countyName], ['school', 'School board'], ['courts', 'Local courts'], ['state', 'State of ' + LOC.stateName], ['federal', 'Federal']];
 /* When someone at the data source last checked the data (Settings: "Data last checked"), or when it was gathered. */
 const checkedOn = () => { const d = isYmd((C.facts || {}).checked) ? C.facts.checked : C.asOf; return d ? fx('UTC', {month: 'long', day: 'numeric', year: 'numeric'}).format(pd(d)) : ''; };
 /* Officeholders come and go on set dates: someone elected shows as incoming until their start date, and drops off after their end date. */
@@ -111,7 +125,7 @@ let MY = cleanMy(get(LS, 'hub.my', null));
 const saveMy = m => { MY = cleanMy(m); put(LS, 'hub.my', MY); };
 const inCity = () => !!MY && MY.place === LOC.city;
 const inCounty = () => !!MY && MY.county === LOC.county;
-const dLabel = x => !x.district ? '' : /^class/i.test(x.district) ? x.district : 'District ' + x.district;
+const dLabel = x => !x.district ? '' : /^(class|division|part|seat|ward)\b/i.test(x.district) ? x.district : 'District ' + x.district;
 const offOf = x => C.offices[x.office] || {label: x.office, level: 'other', seat: '', term: 0, role: '', who: ''};
 function mineOff(x) {
   if (!MY || !isCurrent(x) && !isIncoming(x)) return false;
@@ -124,6 +138,7 @@ function mineOff(x) {
   if (seat === 'hd') return MY.hd === x.district;
   if (seat === 'sd') return MY.sd === x.district;
   if (seat === 'cd') return MY.cd === x.district;
+  if (seat === 'town') return !!MY.place && !!x.area && MY.place.toLowerCase() === x.area.toLowerCase();
   return false;
 }
 function nums(t) {
@@ -353,17 +368,34 @@ function nextUpCard(e) {
   const d = rel(e.date);
   return `<button class="nextel" data-act="elec" data-id="${esc(e.id)}"><span class="kick">Next election${d ? ' \u00b7 ' + esc(d) : ''}</span><b class="big">${esc(fDateLong(e.date))}, ${esc(e.date.slice(0, 4))}</b><span>${esc(e.name)}</span><span class="badges">${ballotPill(e)}${statusPill(e)}</span><span class="muted">${esc(e.ballot)}</span><span class="lnk">${C.candidates.some(c => c.election === e.id) ? 'Who\u2019s running, reminders and details' : 'Reminders and details'}${ICON.right}</span></button>`;
 }
+function soonCard(e) {
+  const d = rel(e.date);
+  return `<button class="nextel sm" data-act="elec" data-id="${esc(e.id)}"><span class="kick">Then${d ? ' \u00b7 ' + esc(d) : ''}</span><b>${esc(fDateLong(e.date))}, ${esc(e.date.slice(0, 4))}</b><span>${esc(e.name)}</span><span class="badges">${ballotPill(e)}${statusPill(e)}</span></button>`;
+}
+function myMini() {
+  /* A zip code is only a rough match, so the full address box stays until there's a street address. */
+  if (!MY || MY.via !== 'address' || LOOK.msg || LOOK.pick || S.pick) return myBlock();
+  return `<section class="sec mini2" aria-label="Your districts"><h3>Your districts</h3><p class="dline">${myLines().map(([k, v]) => `<span><small>${esc(k)}</small>${esc(v)}</span>`).join('')}</p><p class="small"><a href="#me">Change your address in your profile</a></p></section>`;
+}
+/* The seats of yours on the next ballot that has any, with who holds each now. */
+function upNext() {
+  if (!MY) return '';
+  const mine = C.officials.filter(x => (isCurrent(x) || x.vacant) && mineOff(x)), firsts = mine.map(x => [x, nextElections(x)[0]]).filter(p => p[1]);
+  if (!firsts.length) return '';
+  const d0 = firsts.reduce((m, p) => p[1].date < m ? p[1].date : m, '9999-12-31'), e0 = firsts.find(p => p[1].date === d0)[1];
+  const rows = firsts.filter(p => p[1].date === d0).map(([x]) => `<button class="seat" data-act="off" data-id="${esc(x.id)}"><span><b>${esc(offOf(x).label)}${x.district ? ' ' + esc(dLabel(x)) : ''}</b><small>${esc(x.name)}${x.party ? ' \u00b7 ' + esc(PARTY[x.party]) : ''}</small></span>${ICON.right}</button>`).join('');
+  return `<section class="sec"><h3>Your seats up next</h3><p class="muted">On the ${esc(fDate(e0.date))}, ${esc(e0.date.slice(0, 4))} ballot (${esc(e0.name)}). Tap one for details.</p>${rows}<p class="small mt"><a href="#officials">All your officials (${mine.filter(x => !x.vacant).length})</a></p></section>`;
+}
 function vVote() {
   const next = upcomingElections(), past = pastElections();
   let h = '<div class="hd"><h2>Your vote</h2></div>';
-  if (next.length) h += nextUpCard(next[0]);
-  h += myBlock();
+  if (next.length) h += nextUpCard(next[0]) + (next[1] ? soonCard(next[1]) : '');
+  h += myMini() + upNext();
   if (next.length) {
     const last = next[next.length - 1].date.slice(0, 4);
-    h += `<section class="sec"><h3>Regular elections through ${esc(last)}</h3><div class="scroll"><table class="etable"><thead><tr><th>Date</th><th>Election</th><th>On the ballot for ${esc(D.hub.place || 'local')} voters</th></tr></thead><tbody>${next.map(elecRow).join('')}</tbody></table></div>`;
-    h += `<p class="note">Tap an election for reminders${C.candidates.length ? ' and who\u2019s running' : ''}. Dates marked \u201cset by state law\u201d follow ${esc(LOC.stateName)}\u2019s fixed schedule; the Election Commission posts registration and early-voting deadlines closer to each one.</p></section>`;
+    h += `<section class="sec"><details class="pastbox"><summary>All elections through ${esc(last)} (${next.length})</summary><div class="scroll"><table class="etable"><thead><tr><th>Date</th><th>Election</th><th>On the ballot for ${esc(D.hub.place || 'local')} voters</th></tr></thead><tbody>${next.map(elecRow).join('')}</tbody></table></div>`;
+    h += `<p class="note">Tap an election for reminders${C.candidates.length ? ' and who\u2019s running' : ''}. Dates marked \u201cset by state law\u201d follow ${esc(LOC.stateName)}\u2019s fixed schedule; the Election Commission posts registration and early-voting deadlines closer to each one.</p></details></section>`;
   } else h += `<section class="sec"><h3>Upcoming elections</h3><div class="empty"><h3>No new election dates yet</h3><p class="muted">They\u2019ll show up here with reminders as soon as they\u2019re added.</p><a class="btn" href="https://elect.hamiltontn.gov/" target="_blank" rel="noopener">${ICON.link}Election Commission</a></div></section>`;
-  h += seatRows();
   h += pollCard();
   h += `<section class="sec"><h3>Voting rules in ${esc(LOC.stateName)}</h3>` + C.rules.map(r => `<details><summary>${esc(r.t)}</summary><p>${esc(r.b)}</p>${r.u ? `<p class="srcs"><a class="srcl" href="${esc(r.u)}" target="_blank" rel="noopener">${ICON.link}Source: ${esc(host(r.u))}</a></p>` : ''}</details>`).join('') + '</section>';
   if (past.length) h += `<section class="sec"><details class="pastbox"><summary>Past elections (${past.length})</summary>${past.map(elecCard).join('')}</details></section>`;
@@ -394,14 +426,14 @@ function candList(e) {
 }
 
 /* ---------- views: Officials ---------- */
-function offCard(x) {
-  const of = offOf(x), m = mineOff(x), nl = nextLine(x);
+function offCard(x, inMine) {
+  const of = offOf(x), m = mineOff(x) && !inMine, nl = x.vacant ? null : nextLine(x);
   return `<button class="ocard" data-act="off" data-id="${esc(x.id)}"><span class="pty p${esc(x.party || 'X')}" aria-hidden="true">${esc(x.party === 'N' ? 'NP' : x.party || '\u2013')}</span><span class="ob"><b>${esc(x.name)}</b><span>${esc(of.label)}${x.district ? ', ' + esc(dLabel(x)) : ''}${x.title ? ' \u00b7 ' + esc(x.title) : ''}</span><small>${esc(of.noParty ? (of.chosen || '').split(/[,;]/)[0] : x.party ? PARTY[x.party] : 'Party not listed')}${x.area ? ' \u00b7 ' + esc(x.area) : ''}</small>${nl ? `<small>${esc(nl[0])}: ${esc(nl[1])}</small>` : ''}<span class="badges">${isIncoming(x) ? `<span class="pill first">Takes office ${esc(fShort(x.from))}</span>` : ''}${x.until && isCurrent(x) ? `<span class="pill">Leaves ${esc(fShort(x.until))}</span>` : ''}${m ? '<span class="pill going">Yours</span>' : ''}</span></span></button>`;
 }
 function vOfficials() {
   const f = S.of === 'mine' && !MY ? 'all' : S.of || (MY ? 'mine' : 'all'), q = tv(S.oq).toLowerCase();
-  let h = '<div class="hd"><h2>Who represents you</h2></div>';
-  h += MY ? `<p class="muted">Using ${esc(myLabel())}. <a href="#vote">Change</a></p>` : `<p class="note">Add your address on the <a href="#vote">Vote</a> tab to see just your officials.</p>`;
+  let h = `<a class="back" href="#learn">${ICON.left}Learn</a><div class="hd"><h2>Who\u2019s who</h2></div>`;
+  h += MY ? `<p class="muted">Using ${esc(myLabel())}. <a href="#me">Change</a></p>` : `<p class="note">Add your address in <a href="#me">your profile</a> to see just your officials.</p>`;
   const fl = (MY ? [['mine', 'Yours']] : []).concat([['all', 'Everyone']], LEVELS.map(l => [l[0], l[1].replace('City of ', '').replace('State of ', '')]));
   h += `<div class="chips" role="group" aria-label="Show">${fl.map(([k, l]) => `<button class="chip" data-act="ofil" data-id="${k}" aria-pressed="${f === k}">${esc(l)}</button>`).join('')}</div>`;
   h += `<label class="search">${ICON.search}<input id="oq" type="search" placeholder="Search names, offices or areas" autocomplete="off" value="${esc(S.oq || '')}" aria-label="Search officials"></label>`;
@@ -409,14 +441,14 @@ function vOfficials() {
   return h + `<div id="olist">${offList(f, q)}</div>` + `<p class="note">Party is shown for partisan offices.${LOC.partyNote ? ' ' + esc(LOC.partyNote) : ''} Some state offices are filled by the legislature or the courts instead of by voters. Each person\u2019s next election comes from the elections on the Vote tab. <a href="#learn">How it all fits together</a>.</p>${ck ? `<p class="checked">${ICON.check}Data last checked ${esc(ck)}</p>` : ''}`;
 }
 function offList(f, q) {
-  const list = C.officials.filter(x => shown(x) && (f === 'mine' ? mineOff(x) : f === 'all' || offOf(x).level === f) && (!q || [x.name, offOf(x).label, x.area, x.title, dLabel(x), PARTY[x.party] || ''].join(' ').toLowerCase().includes(q)));
-  if (!list.length) return `<div class="empty"><h3>No one matches</h3><p class="muted">${f === 'mine' ? 'Add your districts on the Vote tab, or show everyone.' : 'Try another search.'}</p></div>`;
+  const list = C.officials.filter(x => shown(x) && (f === 'mine' ? mineOff(x) : f === 'all' || offOf(x).level === f) && (!q || textHas([x.name, offOf(x).label, x.area, x.title, dLabel(x), PARTY[x.party] || '', offOf(x).role || ''].join(' '), q)));
+  if (!list.length) return `<div class="empty"><h3>No one matches</h3><p class="muted">${f === 'mine' ? 'Add your address in your profile, or show everyone.' : 'Try another search.'}</p></div>`;
   const fold = f === 'all' && !q;
   return (fold ? '<p class="muted small">Tap a level to see its officials.</p>' : '') + LEVELS.map(([lv, name]) => {
     const part = list.filter(x => offOf(x).level === lv);
     if (!part.length) return '';
-    if (fold) return `<details class="olv lv-${esc(lv)}" data-lv="${esc(lv)}"${OOPEN.has(lv) ? ' open' : ''}><summary><span>${esc(name)}</span><small>${part.length} ${part.length === 1 ? 'person' : 'people'}</small></summary><div class="grid">${part.map(offCard).join('')}</div></details>`;
-    return `<h3 class="day">${esc(name)} <small>${part.length}</small></h3><div class="grid">${part.map(offCard).join('')}</div>`;
+    if (fold) return `<details class="olv lv-${esc(lv)}" data-lv="${esc(lv)}"${OOPEN.has(lv) ? ' open' : ''}><summary><span>${esc(name)}</span><small>${part.length} ${part.length === 1 ? 'person' : 'people'}</small></summary><div class="grid">${part.map(x => offCard(x)).join('')}</div></details>`;
+    return `<h3 class="day">${esc(name)} <small>${part.length}</small></h3><div class="grid">${part.map(x => offCard(x, f === 'mine')).join('')}</div>`;
   }).join('');
 }
 const OOPEN = new Set();

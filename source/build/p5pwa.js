@@ -1,5 +1,7 @@
 
 /* ---------- sheets ---------- */
+/* The page a report is about: tabs by name, plus the pages that have no tab of their own. */
+const pageName = id => ({officials: 'Who\u2019s who', me: 'Profile'})[id] || (TABS.find(t => t[0] === (TAB_OF[id] || id)) || [0, ''])[1];
 const reportBtn = (kind, id, key) => `<button class="srcl" data-act="report" data-kind="${esc(kind)}" data-id="${esc(id)}"${key ? ` data-key="${esc(key)}"` : ''}>${ICON.flag}Report a mistake</button>`;
 const srcA = (u, label) => okUrl(u) ? `<a class="srcl" href="${esc(okUrl(u))}" target="_blank" rel="noopener">${ICON.link}${esc(label || 'Source: ' + host(okUrl(u)))}</a>` : '';
 const fixA = (tab, row) => { const f = fixLink(tab, row); return f ? f.replace(/^ \u00b7 /, '').replace('<a ', `<a class="srcl" `).replace('">Fix', `">${ICON.edit}Fix`) : ''; };
@@ -13,22 +15,35 @@ function sOcc(sh) {
   else if (o.mv || o.note) h += `<p class="chg">${o.mv ? (o.date !== o.key ? 'Moved from ' + esc(fDateLong(o.key)) + '. ' : 'Different time than usual. ') : ''}${esc(o.note)}</p>`;
   h += `<ul class="facts"><li>${ICON.clock}<span><b>${esc(fDateLong(d))}</b><br>${esc(whenText(o))}</span></li>`;
   const pl = o.place || ev.place, mq = mapQuery(o);
-  if (pl || ev.address) h += `<li>${ICON.pin}<span>${esc(pl)}${ev.address ? `<br><span class="muted">${esc(ev.address)}</span>` : ''}${mq ? `<br><a class="lnk" href="${esc(mapUrl(mq))}" target="_blank" rel="noopener">Directions</a>` : ''}</span></li>`;
+  if (pl || ev.address) h += `<li>${ICON.pin}<span>${esc(pl)}${ev.address ? `<br><span class="muted">${esc(ev.address)}</span>` : ''}</span></li>`;
   if (okUrl(ev.online)) h += `<li>${ICON.video}<span>Online: <a href="${esc(okUrl(ev.online))}" target="_blank" rel="noopener">join link</a></span></li>`;
   else if (ev.online) h += `<li>${ICON.video}<span>${esc(ev.online)}</span></li>`;
   h += `<li>${ICON.repeat}<span>${esc(rule(ev))}</span></li></ul>`;
   h += meetLinks(ev);
   if (ev.notes) h += `<p>${esc(ev.notes)}</p>`;
   if (g.tip && !o.cx) h += `<div class="tip"><b>First time?</b> ${esc(g.tip)}</div>`;
-  if (live) {
-    h += `<div class="btns"><button class="btn ${on ? 'ghost on' : 'acc'}" data-act="going" ${occAttrs(o)} aria-pressed="${on}">${ICON.going}${on ? 'Going \u00b7 tap to remove' : 'I\u2019m going'}</button></div>`;
-    h += `<h3>Get a reminder</h3><p class="muted">Adds it to your phone\u2019s calendar with alerts a day before and an hour before.</p><div class="btns"><button class="btn pri" data-act="remind" ${occAttrs(o)}>${ICON.bell}Remind me</button>${ev.freq !== 'once' ? `<button class="btn" data-act="remind-all" ${occAttrs(o)}>${ICON.repeat}Remind me every time</button>` : ''}</div>`;
-    h += `<p class="muted small">Or add it to <a href="${esc(gcalUrl(o))}" target="_blank" rel="noopener">Google Calendar</a> or <a href="${esc(outlookUrl(o))}" target="_blank" rel="noopener">Outlook</a>, which use your usual alert settings.</p>`;
-    h += `<h3>Bring a friend</h3><div class="btns"><button class="btn" data-act="share" ${occAttrs(o)}>${ICON.share}Text a friend</button><button class="btn ghost" data-act="copy" ${occAttrs(o)}>${ICON.copy}Copy details</button></div>`;
-  }
+  if (o.hol && !o.cx) h += `<p class="chg holn">${esc(o.hol)}. Groups often skip regular meetings around holidays, so check the agenda or the group\u2019s page before you go.</p>`;
   const src = okUrl(ev.src);
-  h += `<p class="src">${ev.sure === 'official' ? 'Time from the official calendar' : ev.sure === 'reported' ? 'Time from a public listing, not an official calendar' : 'Time from the organizer'}</p><div class="srcs">${srcA(src)}${reportBtn('occ', ev.id, o.key)}</div>`;
-  return h + `<div class="foot"><a class="btn ghost" href="#group-${esc(g.id)}" data-act="close-go">About this group${ICON.right}</a></div>`;
+  const more = `<div class="omore" hidden><p class="src">${ev.sure === 'official' ? 'Time from the official calendar' : ev.sure === 'reported' ? 'Time from a public listing, not an official calendar' : 'Time from the organizer'}</p><div class="btns col">${src ? `<a class="btn ghost" href="${esc(src)}" target="_blank" rel="noopener">${ICON.link}Source: ${esc(host(src))}</a>` : ''}<button class="btn ghost" data-act="report" data-kind="occ" data-id="${esc(ev.id)}" data-key="${esc(o.key)}">${ICON.flag}Report a mistake</button>${fixA('meetings', ev.row)}<a class="btn ghost" href="#group-${esc(g.id)}">${ICON.people}About this group</a></div></div>`;
+  h += `<div class="acts5">${live ? `<button class="btn ${on ? 'ghost on' : 'acc'}" data-act="going" ${occAttrs(o)} aria-pressed="${on}">${ICON.going}${on ? 'Going' : 'I\u2019m going'}</button><button class="btn pri" data-act="addcal" ${occAttrs(o)}>${ICON.calPlus}Add to calendar</button>` : ''}${live && mq ? `<a class="btn" href="${esc(mapUrl(mq))}" target="_blank" rel="noopener">${ICON.pin}Directions</a>` : ''}${live ? `<button class="btn" data-act="share" ${occAttrs(o)}>${ICON.share}Share</button>` : ''}<button class="btn ghost" data-act="omore" aria-expanded="false">More${ICON.down}</button></div>`;
+  return h + more;
+}
+/* Add to calendar: the phone's calendar with alerts, every date, or Google and Outlook. */
+function sAddCal(sh) {
+  const ev = evById(sh.ev), o = ev && occAt(ev, sh.key);
+  if (!o) return '';
+  const g = grp(ev.group);
+  let h = `<div class="shead">${gBadge(g)}<div><p class="kick">Add to calendar</p><h2 id="sh-t">${esc(ev.title)}</h2></div><button class="x" data-act="close" aria-label="Close">${ICON.x}</button></div>`;
+  h += `<p class="muted">Your phone\u2019s calendar gets alerts a day before and an hour before. Google and Outlook use your usual alert settings.</p><div class="btns col">`;
+  h += `<button class="btn pri" data-act="remind" ${occAttrs(o)}>${ICON.bell}Just this one, ${esc(fShort(o.date))}</button>`;
+  if (ev.freq !== 'once') h += `<button class="btn" data-act="remind-all" ${occAttrs(o)}>${ICON.repeat}Every time it meets</button>`;
+  h += `<a class="btn" href="${esc(gcalUrl(o))}" target="_blank" rel="noopener">${ICON.calPlus}Google Calendar</a><a class="btn" href="${esc(outlookUrl(o))}" target="_blank" rel="noopener">${ICON.calPlus}Outlook</a>`;
+  return h + `</div><div class="foot"><button class="btn ghost" data-act="occ" ${occAttrs(o)}>${ICON.left}Back to the event</button></div>`;
+}
+/* Suggest or report: the three ways to help, from one button at the end of every page. */
+function sHelp(sh) {
+  const id = sh.id || '';
+  return `<div class="shead"><div><p class="kick">Help keep this app right</p><h2 id="sh-t">Suggest or report</h2></div><button class="x" data-act="close" aria-label="Close">${ICON.x}</button></div><p class="muted">It goes to the people who keep the app up to date. It takes a minute.</p><div class="btns col"><button class="btn" data-act="report" data-kind="event">${ICON.calPlus}Suggest an event</button><button class="btn" data-act="report" data-kind="problem" data-id="${esc(id)}">${ICON.flag}Report a problem</button><button class="btn" data-act="report" data-kind="idea" data-id="${esc(id)}">${ICON.edit}Suggest a change</button></div>`;
 }
 function sOff(sh) {
   const x = C.officials.find(y => y.id === sh.id);
@@ -57,7 +72,7 @@ let ME = (v => ({name: String((v && v.name) || ''), street: String((v && v.stree
 let DRAFTGEN = [];
 const prettyAddr = s => String(s || '').toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase()).replace(/\b(Ne|Nw|Se|Sw)\b/g, m => m.toUpperCase()).replace(/,\s*([A-Za-z]{2}),?\s*(\d{5}(?:-\d{4})?)\s*$/, (m, s2, z) => ', ' + s2.toUpperCase() + ' ' + z);
 const myStreet = () => ME.set ? ME.street : MY && MY.via === 'address' ? (S.addr && !/^\d{5}(-\d{4})?$/.test(S.addr.trim()) ? S.addr.trim() : prettyAddr(MY.label)) : '';
-const meBox = () => `<div class="mebox"><p class="small muted">Your name and street address fill in the sign-off on every message below. They\u2019re saved on this phone only.</p><label class="fld" for="me-name">Your name<input id="me-name" type="text" autocomplete="name" maxlength="80" value="${esc(ME.name)}"></label><label class="fld" for="me-street">Your street address<input id="me-street" type="text" autocomplete="street-address" maxlength="140" value="${esc(myStreet())}"></label></div>`;
+const meBox = inProfile => `<div class="mebox"><p class="small muted">${inProfile ? 'Your name and street address sign the messages you write to officials, and your name greets you on Home.' : 'Your name and street address fill in the sign-off on every message below.'} They\u2019re saved on this phone only.</p><label class="fld" for="me-name">Your name<input id="me-name" type="text" autocomplete="name" maxlength="80" value="${esc(ME.name)}"></label><label class="fld" for="me-street">Your street address<input id="me-street" type="text" autocomplete="street-address" maxlength="140" value="${esc(myStreet())}"></label></div>`;
 /* Where the writer lives, as the message puts it: "District 4, which you represent" when the lookup shows they're in it. */
 function liveIn(x) {
   const of = offOf(x), seat = of.seat, key = {cc: 'cc', comm: 'comm', hd: 'hd', sd: 'sd', cd: 'cd'}[seat], known = !!MY && MY.via !== 'zip';
@@ -101,7 +116,7 @@ function reportAbout(sh) {
   if (sh.what === 'occ') { const ev = evById(sh.id); return ev ? 'Meeting: ' + ev.title + ' (' + grp(ev.group).name + ')' + (isYmd(sh.key) ? ', ' + sh.key : '') : ''; }
   if (sh.what === 'group') { const g = grp(sh.id); return g ? 'Group: ' + g.name : ''; }
   if (sh.what === 'event') { const g = sh.id && grp(sh.id); return 'New event' + (g ? ' for ' + g.name : ''); }
-  if (sh.what === 'problem' || sh.what === 'idea') { const t = (TABS.find(t => t[0] === (TAB_OF[sh.id] || sh.id)) || [0, ''])[1]; return (sh.what === 'problem' ? 'Problem: ' : 'Suggestion: ') + (t ? t + ' tab' : 'the app'); }
+  if (sh.what === 'problem' || sh.what === 'idea') { const t = pageName(sh.id); return (sh.what === 'problem' ? 'Problem: ' : 'Suggestion: ') + (t ? t + (TABS.some(x => x[1] === t) ? ' tab' : ' page') : 'the app'); }
   return '';
 }
 const RPT = () => { const r = D.hub.report || {}; return {form: okUrl(r.form), email: okEmail(r.email)}; };
@@ -136,7 +151,7 @@ let lastFocus = null;
 function renderSheet() {
   const el = $('sheet'), sh = S.sheet;
   let h = '';
-  if (sh) { try { h = ({occ: sOcc, off: sOff, elec: sElec, install: sInstall, report: sReport, copy: sCopy})[sh.kind](sh) || ''; } catch (e) { h = ''; } }
+  if (sh) { try { h = ({occ: sOcc, off: sOff, elec: sElec, install: sInstall, report: sReport, copy: sCopy, addcal: sAddCal, help: sHelp, setup: sSetup, stamp: sStamp})[sh.kind](sh) || ''; } catch (e) { h = ''; } }
   if (!h) { S.sheet = null; el.hidden = true; el.innerHTML = ''; document.body.style.overflow = ''; return; }
   el.innerHTML = `<div class="card" role="dialog" aria-modal="true" aria-labelledby="sh-t">${h}</div>`;
   el.hidden = false;
@@ -144,5 +159,17 @@ function renderSheet() {
   const x = el.querySelector('.x');
   if (x) x.focus({preventScroll: true});
 }
-function openSheet(sh) { lastFocus = document.activeElement; S.sheet = sh; renderSheet(); put(SSn, 'hub.ui', S); }
-function closeSheet() { S.sheet = null; renderSheet(); put(SSn, 'hub.ui', S); if (lastFocus && lastFocus.isConnected) lastFocus.focus({preventScroll: true}); }
+function openSheet(sh) {
+  const was = !!S.sheet;
+  if (!was) lastFocus = document.activeElement;
+  S.sheet = sh; renderSheet(); put(SSn, 'hub.ui', S);
+  /* One history step per open sheet: Back closes it. A sheet opened from another sheet replaces it on the same step. */
+  try { if (S.sheet && !(history.state && history.state.hubSheet)) history.pushState({hubSheet: 1}, ''); } catch (e) {}
+  const c = $('sheet').querySelector('.card');
+  if (c) c.scrollTop = 0;
+}
+function closeSheet(fromBack) {
+  if (!fromBack && history.state && history.state.hubSheet) { try { history.back(); return; } catch (e) {} }
+  S.sheet = null; renderSheet(); put(SSn, 'hub.ui', S); if (lastFocus && lastFocus.isConnected) lastFocus.focus({preventScroll: true});
+}
+window.addEventListener('popstate', e => { if (S.sheet && !(e.state && e.state.hubSheet)) closeSheet(true); });

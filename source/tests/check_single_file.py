@@ -46,11 +46,11 @@ async def main():
             await r.fulfill(status=200, content_type='application/javascript', body=q['callback'][0] + '(' + json.dumps(CITY) + ')')
         await pg.route('https://pwgis.chattanooga.gov/**', city)
         await pg.goto(URL + '#upcoming'); await pg.wait_for_timeout(1500)
-        print('A opened from disk:', pg.url[:60], '| groups line:', await pg.locator('.stats').first.inner_text())
+        print('A opened from disk:', pg.url[:60], '| groups line:', (await pg.locator('.stats').first.inner_text() if await pg.locator('.stats').count() else (await pg.locator('main').inner_text())[:80]))
         print('A install button:', await pg.locator('[data-act="install"]').count(), '| worker:', await pg.evaluate("'serviceWorker' in navigator ? !!navigator.serviceWorker.controller : 'n/a'"),
               '| font:', await pg.evaluate("document.fonts.check('700 16px Archivo')"))
         ok(await pg.locator('[data-act="install"]').count() == 0, 'no install button on a downloaded file')
-        await pg.goto(URL + '#start'); await pg.wait_for_timeout(400)
+        await pg.goto(URL + '#home'); await pg.wait_for_timeout(400)
         status = await pg.locator('.status').inner_text()
         print('A sheet status:', status)
         ok('updated just now' in status, 'live sheet loads from a downloaded file')
@@ -61,6 +61,7 @@ async def main():
         ok('District 7' in dist and 'District 4' in dist, 'address lookup from a downloaded file')
         await pg.goto(URL + '#upcoming'); await pg.wait_for_timeout(300)
         await pg.locator('.ev').first.click(); await pg.wait_for_timeout(300)
+        await pg.locator('[data-act="addcal"]').click(); await pg.wait_for_timeout(200)
         async with pg.expect_download() as dl:
             await pg.locator('[data-act="remind"]').click()
         d = await dl.value
@@ -78,7 +79,7 @@ async def main():
         await pg.goto(URL + '#officials'); await pg.wait_for_timeout(1500)
         print('B officials shown:', await pg.locator('.ocard').count(), '| folds:', await pg.locator('details.olv').count())
         ok(await pg.locator('details.olv').count() == 5, 'built-in data shows when the sheet is unreachable')
-        await pg.goto(URL + '#start'); await pg.wait_for_timeout(300)
+        await pg.goto(URL + '#me'); await pg.evaluate("localStorage.setItem('hub.orgtools', 'true'); location.hash = '#home'; location.hash = '#me';"); await pg.wait_for_timeout(300)
         org = await pg.locator('.org').inner_text()
         print('B organizer note:', org.replace('\n', ' | ')[:260])
         ok('opened as a file' in org, 'clear message when a downloaded copy cannot read the sheet')

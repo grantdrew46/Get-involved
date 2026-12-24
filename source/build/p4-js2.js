@@ -72,7 +72,7 @@ const store = k => { try { return window[k]; } catch (e) { return null; } };
 const LS = store('localStorage'), SSn = store('sessionStorage');
 const get = (st, k, d) => { try { const v = st && st.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
 const put = (st, k, v) => { try { if (st) { if (v === null) st.removeItem(k); else st.setItem(k, JSON.stringify(v)); } } catch (e) {} };
-let S = {tab: 'upcoming', group: '', f: {g: [], first: false, mine: false, plan: false}, cal: '', sel: '', edit: false, sheet: null, picks: [], q: '', more: 0, of: '', oq: '', addr: '', pick: false};
+let S = {tab: 'home', group: '', f: {g: [], first: false, mine: false, plan: false}, cal: '', sel: '', edit: false, sheet: null, picks: [], q: '', more: 0, of: '', oq: '', addr: '', pick: false};
 let FOLLOW = get(LS, 'hub.follow', []);
 if (!Array.isArray(FOLLOW)) FOLLOW = [];
 let ART = null, DL = null, USER = null, CAN = false, saving = false;
@@ -83,7 +83,7 @@ const editing = () => CAN && S.edit;
 /* ---------- shared pieces ---------- */
 const gBadge = (g, cls) => g ? `<span class="gb ${cls || ''}" style="background:${g.color};color:${inkOn(g.color)}" aria-hidden="true">${esc(g.short)}</span>` : '';
 const occAttrs = o => `data-ev="${esc(o.ev.id)}" data-key="${esc(o.key)}"`;
-const followBtn = g => { const on = FOLLOW.includes(g.id); return `<button class="btn ghost${on ? ' on' : ''}" data-act="follow" data-id="${esc(g.id)}" aria-pressed="${on}">${ICON.star}${on ? 'Following' : 'Follow'}</button>`; };
+const followBtn = (g, big) => { const on = FOLLOW.includes(g.id); return big ? `<button class="btn ghost${on ? ' on' : ''}" data-act="follow" data-id="${esc(g.id)}" aria-pressed="${on}">${ICON.star}${on ? 'Following' : 'Follow'}</button>` : `<button class="star${on ? ' on' : ''}" data-act="follow" data-id="${esc(g.id)}" aria-pressed="${on}" aria-label="${on ? 'Following' : 'Follow'} ${esc(g.name)}">${ICON.star}</button>`; };
 function editBar() {
   if (!editing()) return '';
   return `<div class="editbar"><p><b>Editing.</b> Saved changes show up for everyone who opens this page.</p><div class="btns"><button class="btn acc" data-act="new-event">${ICON.plus}Meeting</button><button class="btn" data-act="new-group">${ICON.plus}Group</button><button class="btn" data-act="settings">${ICON.gear}Settings</button></div></div>`;
@@ -115,57 +115,84 @@ function evRow(o) {
     if (o.s <= now && o.e > now) b += '<span class="pill now">Happening now</span>';
     if (o.mv) b += `<span class="pill mv">${o.date !== o.key ? 'Moved from ' + esc(fShort(o.key)) : 'New time'}</span>`;
     if (going(o)) b += '<span class="pill going">Going</span>';
-    if (o.ev.first) b += '<span class="pill first">Good first event</span>';
-    if (o.ev.sure === 'reported') b += '<span class="pill rep">Confirm time</span>';
+    if (o.hol) b += `<span class="pill hol">${esc(o.hol)}: check first</span>`;
   }
   return `<button class="ev${o.cx ? ' cx' : ''}" data-act="occ" ${occAttrs(o)}>${gBadge(g)}<span class="evb"><span class="evt">${esc(whenText(o))}</span><span class="ttl">${esc(o.ev.title)}</span><span class="sub">${esc(g.name)} \u00b7 ${esc(placeText(o))}</span>${o.note ? `<span class="sub chgn">${esc(o.note)}</span>` : ''}${b ? `<span class="badges">${b}</span>` : ''}</span></button>`;
 }
-function heroCard(o) {
+function heroCard(o, lab) {
   const g = grp(o.ev.group), d = dayIn(o.s, hubTz());
-  return `<button class="next" data-act="occ" ${occAttrs(o)}><span class="nlab"><span class="pill first">Good first event</span><span>${esc(rel(d))}</span></span><span class="nwhen">${esc(fDate(d))} \u00b7 ${esc(whenText(o))}</span><span class="nttl">${esc(o.ev.title)}</span><span class="nsub">${gBadge(g, 'sm')}<span>${esc(g.name)} \u00b7 ${esc(placeText(o))}</span></span></button>`;
+  return `<button class="next" data-act="occ" ${occAttrs(o)}><span class="nlab"><span class="pill first">${esc(lab || 'Good first event')}</span><span>${esc(rel(d))}</span></span><span class="nwhen">${esc(fDate(d))} \u00b7 ${esc(whenText(o))}</span><span class="nttl">${esc(o.ev.title)}</span><span class="nsub">${gBadge(g, 'sm')}<span>${esc(g.name)} \u00b7 ${esc(placeText(o))}</span></span></button>`;
 }
 
 /* ---------- views ---------- */
+/* The event at the top of Home: one you're going to, then one from a group you follow, then a good first event. Holiday weeks are skipped. */
+function pickNext() {
+  const list = upcoming(150).filter(o => !o.cx && !o.hol);
+  let o = list.find(x => going(x));
+  if (o) return [o, 'You\u2019re going'];
+  if ((o = list.find(x => FOLLOW.includes(x.ev.group)))) return [o, 'Your next event'];
+  if ((o = list.find(x => x.ev.first))) return [o, 'Good first event'];
+  return [null, ''];
+}
+const avatarBtn = () => { const ini = myInitials(); return `<a class="avatar${S.tab === 'me' ? ' on' : ''}" href="#me" aria-label="Your profile"${S.tab === 'me' ? ' aria-current="page"' : ''}>${ini ? esc(ini) : ICON.user}</a>`; };
+const myInitials = () => { const n = tv(ME.name); return n ? initials(n).slice(0, 2) : ''; };
 function render() {
   NX = new Map();
   $('place').textContent = D.hub.place || 'Local groups';
-  $('tools').innerHTML = CAN ? `<button class="tbtn" data-act="edit" aria-pressed="${S.edit}">${S.edit ? ICON.check + 'Done' : ICON.edit + 'Edit'}</button>` : '';
-  const soon = upcoming(56).filter(o => !o.cx), ng = D.groups.length;
-  let h = `<div><h1 class="hubname">${esc(D.hub.name || 'Get involved')}</h1><p class="stats">${ng ? `<b>${ng}</b> local ${ng === 1 ? 'group' : 'groups'} \u00b7 <b>${soon.length}</b> ${soon.length === 1 ? 'event' : 'events'} in the next 8 weeks` : 'Meetings from local groups, all in one place'}</p>${D.hub.tagline ? `<p class="stats">${esc(D.hub.tagline)}</p>` : ''}</div>`;
-  const evTab = S.tab === 'upcoming' || S.tab === 'calendar';
-  if (S.tab === 'upcoming') { const n = upcoming(150).find(o => !o.cx && o.ev.first); if (n) h += heroCard(n); }
-  $('hero').innerHTML = evTab ? h : '';
+  $('tools').innerHTML = (CAN ? `<button class="tbtn" data-act="edit" aria-pressed="${S.edit}">${S.edit ? ICON.check + 'Done' : ICON.edit + 'Edit'}</button>` : '') + avatarBtn();
+  const home = S.tab === 'home', evTab = S.tab === 'upcoming' || S.tab === 'calendar';
+  let h = '';
+  if (home) {
+    const soon = upcoming(56).filter(o => !o.cx), ng = D.groups.length, nm = tv(ME.name).split(/\s+/)[0];
+    h = `<div><h1 class="hubname">${nm ? 'Hi, ' + esc(nm) : esc(D.hub.name || 'Get involved')}</h1><p class="stats">${ng ? `<b>${ng}</b> local ${ng === 1 ? 'group' : 'groups'} \u00b7 <b>${soon.length}</b> ${soon.length === 1 ? 'event' : 'events'} in the next 8 weeks` : 'Meetings from local groups, all in one place'}</p></div>`;
+    const [n, lab] = pickNext();
+    if (n) h += heroCard(n, lab);
+  }
+  $('hero').innerHTML = h;
   const band = document.querySelector('.band');
-  if (band) band.classList.toggle('slim', !evTab);
+  if (band) band.classList.toggle('slim', !home);
   const cur = TAB_OF[S.tab] || S.tab;
   if (evTab) S.evv = S.tab;
   $('tabs').innerHTML = TABS.map(t => `<a href="#${t[0] === 'upcoming' && S.evv === 'calendar' ? 'calendar' : t[0]}"${cur === t[0] ? ' aria-current="page"' : ''}>${ICON[t[2]]}<span>${t[1]}</span></a>`).join('');
   /* The slim header has no visible title, so other tabs get a page title for screen readers. */
-  const tl = (TABS.find(t => t[0] === cur) || [0, ''])[1];
-  $('main').innerHTML = (evTab ? '' : `<h1 class="sr-only">${esc((D.hub.name || 'Get involved') + (tl ? ': ' + tl : ''))}</h1>`) + siteNote() + ({upcoming: vUpcoming, calendar: vCalendar, groups: vGroups, start: vStart, vote: vVote, officials: vOfficials, learn: vLearn})[S.tab]() + helpBox();
+  const tl = S.tab === 'me' ? 'Your profile' : (TABS.find(t => t[0] === cur) || [0, ''])[1];
+  const view = ({home: vHome, upcoming: vUpcoming, calendar: vCalendar, groups: vGroups, start: vStart, vote: vVote, officials: vOfficials, learn: vLearn, me: vMe})[S.tab] || vHome;
+  $('main').innerHTML = (home ? '' : `<h1 class="sr-only">${esc((D.hub.name || 'Get involved') + (tl ? ': ' + tl : ''))}</h1>`) + siteNote() + view() + (S.tab === 'me' ? '' : helpBtn());
   put(SSn, 'hub.ui', S);
 }
-/* Report and suggest buttons at the end of every tab. */
-function helpBox() {
-  const tab = TAB_OF[S.tab] || S.tab, ev = tab === 'upcoming' || tab === 'groups';
-  return `<section class="helpbox" aria-labelledby="hb-t"><h2 id="hb-t">${ev ? 'Missing an event, or see a mistake?' : 'See a mistake, or have an idea?'}</h2><p class="muted">Tell the people who keep this app up to date. It takes a minute.</p><div class="btns">${ev ? `<button class="btn ghost" data-act="report" data-kind="event">${ICON.calPlus}Suggest an event</button>` : ''}<button class="btn ghost" data-act="report" data-kind="problem" data-id="${esc(tab)}">${ICON.flag}Report a problem</button><button class="btn ghost" data-act="report" data-kind="idea" data-id="${esc(tab)}">${ICON.edit}Suggest a change</button></div></section>`;
+/* One button at the end of every page opens the three ways to help: suggest an event, report a problem, suggest a change. */
+function helpBtn() {
+  const tab = S.tab === 'officials' ? 'officials' : TAB_OF[S.tab] || S.tab;
+  return `<div class="helpone"><button class="btn ghost wide" data-act="help" data-id="${esc(tab)}">${ICON.flag}Suggest an event or report a problem</button></div>`;
 }
 const evSwitch = () => `<div class="seg" role="group" aria-label="Show events as">${[['upcoming', 'List', 'list'], ['calendar', 'Calendar', 'cal']].map(([k, l, ic]) => `<a href="#${k}"${S.tab === k ? ' aria-current="true"' : ''}>${ICON[ic]}${l}</a>`).join('')}</div>`;
 const suggestBox = (gid, txt) => `<div class="suggest"><p class="muted">${esc(txt || 'Know of a meeting or event that isn\u2019t here?')}</p><button class="btn ghost" data-act="report" data-kind="event"${gid ? ` data-id="${esc(gid)}"` : ''}>${ICON.plus}Suggest an event</button></div>`;
 /* Agenda and livestream links for government meetings. */
 const meetLinks = ev => { const a = okUrl(ev.agenda), w = okUrl(ev.watch); return a || w ? `<div class="btns">${a ? `<a class="btn ghost" href="${esc(a)}" target="_blank" rel="noopener">${ICON.list}Agenda</a>` : ''}${w ? `<a class="btn ghost" href="${esc(w)}" target="_blank" rel="noopener">${ICON.video}Watch live</a>` : ''}</div>` : ''; };
+const dayHead = (d, cls) => { const r = rel(d), near = r === 'Today' || r === 'Tomorrow'; return `<h3 class="day${cls ? ' ' + cls : ''}">${esc(near ? r : fDate(d))} <small>${esc(near ? fDate(d) : r)}</small></h3>`; };
+function regRow(o) {
+  const g = grp(o.ev.group);
+  return `<a class="ev reg" href="#group-${esc(g.id)}">${gBadge(g)}<span class="evb"><span class="evt">${esc(schedText(o.ev))}</span><span class="ttl">${esc(o.ev.title)}</span><span class="sub">${esc(g.name)} \u00b7 ${esc(placeText(o))}</span></span>${ICON.right}</a>`;
+}
 function vUpcoming() {
   if (!D.groups.length) return editBar() + emptyHub();
-  const weeks = 8 + 8 * S.more, list = upcoming(weeks * 7).filter(passes);
+  const weeks = 8 + 8 * S.more, all = upcoming(weeks * 7).filter(passes), cut = addDays(today(), 14), tz = hubTz();
+  const soon = all.filter(o => dayIn(o.s, tz) < cut), later = all.filter(o => dayIn(o.s, tz) >= cut && (o.ev.freq === 'once' || o.cx || o.mv));
   let h = editBar() + evSwitch() + chips() + sampleNote() + '<div class="two"><section aria-label="Upcoming events">', last = '';
   if (!D.events.length) h += `<div class="empty"><h3>No meetings added yet</h3>${CAN ? `<p class="muted">Add each group's regular meetings and they will line up here.</p><button class="btn acc" data-act="new-event">${ICON.plus}Add a meeting</button>` : '<p class="muted">Check back soon.</p>'}</div>`;
-  else if (!list.length) h += `<div class="empty"><h3>Nothing matches yet</h3><p class="muted">No events fit these filters in the next ${weeks} weeks.</p><button class="btn pri" data-act="fclear">Show everything</button></div>`;
-  for (const o of list) {
-    const d = dayIn(o.s, hubTz());
-    if (d !== last) { last = d; const r = rel(d), near = r === 'Today' || r === 'Tomorrow'; h += `<h2 class="day">${esc(near ? r : fDate(d))} <small>${esc(near ? fDate(d) : r)}</small></h2>`; }
-    h += evRow(o);
+  else if (!all.length) h += `<div class="empty"><h3>Nothing matches yet</h3><p class="muted">No events fit these filters in the next ${weeks} weeks.</p><button class="btn pri" data-act="fclear">Show everything</button></div>`;
+  else {
+    h += '<h2 class="sec2">Next 2 weeks</h2>';
+    if (!soon.length) h += '<p class="muted">Nothing in the next 2 weeks.</p>';
+    for (const o of soon) { const d = dayIn(o.s, tz); if (d !== last) { last = d; h += dayHead(d); } h += evRow(o); }
+    if (later.length) {
+      h += '<h2 class="sec2">Later</h2><p class="muted small">Special events, and changes to regular meetings.</p>';
+      for (const o of later) { const d = dayIn(o.s, tz); if (d !== last) { last = d; h += dayHead(d); } h += evRow(o); }
+    }
+    const seen = new Set(), regs = all.filter(o => o.ev.freq !== 'once' && !seen.has(o.ev.id) && seen.add(o.ev.id));
+    if (regs.length) h += '<h2 class="sec2">Regular meetings</h2><p class="muted small">Tap one for every upcoming date.</p>' + regs.map(regRow).join('');
+    if (S.more < 6) h += `<div class="btns mt"><button class="btn ghost" data-act="more">Look further ahead</button></div>`;
   }
-  if (S.more < 6) h += `<div class="btns mt"><button class="btn ghost" data-act="more">Show 8 more weeks</button></div>`;
   h += '</section><aside class="side" aria-label="Groups"><h2 class="day">Groups</h2>';
   for (const g of D.groups) { const nx = groupNext(g); h += `<a class="mini" href="#group-${esc(g.id)}">${gBadge(g, 'sm')}<span><b>${esc(g.name)}</b><small>${nx ? 'Next: ' + esc(fDate(dayIn(nx.s, hubTz()))) : 'No dates yet'}</small></span></a>`; }
   return h + '</aside></div>';
@@ -189,14 +216,18 @@ function vCalendar() {
   const sl = by[sel] || [];
   return h + `</div><section aria-label="Selected day"><h2 class="day">${esc(fDateLong(sel))}</h2>${sl.length ? sl.map(evRow).join('') : '<p class="muted">Nothing scheduled this day.</p>'}</section>`;
 }
+/* Search words match anywhere, ignoring a plural "s", so "pachyderms", "GOP" and "YR" all find their groups. */
+const stemW = w => w.length > 3 ? w.replace(/(es|s)$/, '') : w;
+function textHas(text, q) { const t = String(text).toLowerCase(); return tv(q).toLowerCase().split(/\s+/).filter(Boolean).every(w => t.includes(w) || t.includes(stemW(w))); }
+const gText = g => [g.name, g.short, initials(g.name), g.focus, g.about].concat(g.tags.map(tagLabel), leadersOf(g).map(l => l.name)).join(' ');
 function groupCards() {
   const q = tv(S.q).toLowerCase();
-  const list = D.groups.filter(g => !q || [g.name, g.focus, g.about].concat(g.tags.map(tagLabel)).join(' ').toLowerCase().includes(q));
+  const list = D.groups.filter(g => !q || textHas(gText(g), q));
   if (!list.length) return `<p class="muted">No groups match \u201c${esc(S.q)}\u201d.</p>`;
   return list.map(g => {
     const evs = D.events.filter(e => e.group === g.id), nx = groupNext(g);
     const top = leadersOf(g)[0];
-    return `<article class="gcard" data-act="group" data-id="${esc(g.id)}">${gBadge(g)}<div class="gbody"><h3>${esc(g.name)}</h3>${g.focus ? `<p class="muted">${esc(g.focus)}</p>` : ''}${top ? `<p class="lead1">${esc(top.role.length > 30 ? 'Led by' : top.role)}: ${esc(top.name)}</p>` : ''}${evs.length ? `<p class="meets">${esc(schedText(evs[0]))}${evs.length > 1 ? ` <span class="muted">+${evs.length - 1} more</span>` : ''}</p>` : `<p class="muted when2">${esc(g.when || 'No regular schedule listed')}</p>`}${nx ? `<p>Next: <b>${esc(fDate(dayIn(nx.s, hubTz())))}</b>, ${esc(nx.ev.title)}</p>` : ''}${g.tags.length ? `<div class="tags">${g.tags.map(x => `<span class="pill">${esc(tagLabel(x))}</span>`).join('')}</div>` : ''}<div class="btns"><a class="btn" href="#group-${esc(g.id)}">Details${ICON.right}</a>${followBtn(g)}</div></div></article>`;
+    return `<article class="gcard sm" data-act="group" data-id="${esc(g.id)}">${gBadge(g)}<div class="gbody"><h3><a href="#group-${esc(g.id)}">${esc(g.name)}</a></h3>${nx ? `<p class="meets">Next: <b>${esc(fDate(dayIn(nx.s, hubTz())))}</b> \u00b7 ${esc(whenText(nx))}</p>` : `<p class="muted when2">${esc(g.when || 'No regular schedule listed')}</p>`}${top ? `<p class="lead1">${esc(top.role.length > 30 ? 'Led by' : top.role)}: ${esc(top.name)}</p>` : evs.length ? '' : ''}</div>${followBtn(g)}</article>`;
   }).join('');
 }
 function vGroups() {
@@ -218,7 +249,7 @@ function vGroup(g) {
   const evs = D.events.filter(e => e.group === g.id), mail = okEmail(g.email);
   let h = `<a class="back" href="#groups">${ICON.left}All groups</a>` + editBar();
   h += `<div class="ghead">${gBadge(g, 'lg')}<div><h2>${esc(g.name)}</h2>${g.focus ? `<p class="muted">${esc(g.focus)}</p>` : ''}</div></div>`;
-  h += `<div class="btns">${okUrl(g.signup) ? `<a class="btn acc" href="${esc(okUrl(g.signup))}" target="_blank" rel="noopener">${ICON.check}Join or sign up</a>` : ''}${followBtn(g)}${okUrl(g.web) ? `<a class="btn ghost" href="${esc(okUrl(g.web))}" target="_blank" rel="noopener">${ICON.link}Website</a>` : ''}${okUrl(g.social) ? `<a class="btn ghost" href="${esc(okUrl(g.social))}" target="_blank" rel="noopener">${ICON.link}Social page</a>` : ''}${editing() ? `<button class="btn" data-act="edit-group" data-id="${esc(g.id)}">${ICON.edit}Edit group</button>` : ''}</div>`;
+  h += `<div class="btns">${okUrl(g.signup) ? `<a class="btn acc" href="${esc(okUrl(g.signup))}" target="_blank" rel="noopener">${ICON.check}Join or sign up</a>` : ''}${followBtn(g, true)}${okUrl(g.web) ? `<a class="btn ghost" href="${esc(okUrl(g.web))}" target="_blank" rel="noopener">${ICON.link}Website</a>` : ''}${okUrl(g.social) ? `<a class="btn ghost" href="${esc(okUrl(g.social))}" target="_blank" rel="noopener">${ICON.link}Social page</a>` : ''}${editing() ? `<button class="btn" data-act="edit-group" data-id="${esc(g.id)}">${ICON.edit}Edit group</button>` : ''}</div>`;
   h += '<div class="cols"><div><section class="sec"><h3>When they meet</h3>' + (evs.length ? (g.when ? `<p class="muted">${esc(g.when)}</p>` : '') + evs.map(seriesBlock).join('') : `<p>${esc(g.when || 'No regular schedule is listed yet.')}</p>`);
   if (!evs.length && okUrl(g.agenda)) h += `<div class="btns"><a class="btn ghost" href="${esc(okUrl(g.agenda))}" target="_blank" rel="noopener">${ICON.list}Meeting dates and agendas</a></div>`;
   if (!evs.length) h += suggestBox(g.id, /facebook\.com/i.test(g.social || '') ? 'Saw an upcoming event on their Facebook page? Send it in, with the link, and it can go on the calendar.' : 'Know when they meet next?');

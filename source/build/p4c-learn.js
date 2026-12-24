@@ -77,16 +77,8 @@ const one = k => { const l = k ? nowHolders(k) : []; return l.length === 1 ? l[0
 
 function bLayers(b) {
   let h = '<div class="layers">';
-  for (const [lv, name, what, offs] of b.rows || []) {
-    let people;
-    if (MY) {
-      const mine = offs.flatMap(k => C.officials.filter(x => x.office === k && isCurrent(x) && mineOff(x)));
-      people = mine.length ? mine.map(x => `<button class="lp" data-act="off" data-id="${esc(x.id)}"><span><b>${esc(x.name)}</b><small>${esc(offOf(x).label)}${x.district ? ', ' + esc(dLabel(x)) : ''}</small></span>${ICON.right}</button>`).join('')
-        : lv === 'city' && !inCity() ? (MY.via === 'zip' || !MY.place ? `<p class="muted small">Add your street address on the Vote tab to see your ${esc(LOC.city)} council member, if you live in the city.</p>` : `<p class="muted small">You live outside ${esc(LOC.city)}, so your town or the county handles these.</p>`) : '';
-    } else people = `<p class="muted small">${offs.map(k => esc(glanceName(k))).join(' \u00b7 ')}</p>`;
-    h += `<div class="layer lv-${esc(lv)}"><h4>${esc(name)}</h4><p class="small">${esc(what)}</p>${people}</div>`;
-  }
-  return h + '</div>' + (MY ? `<p class="muted small">Using ${esc(myLabel())}. Tap a name for contact info.</p>` : `<div class="btns"><a class="btn" href="#vote">${ICON.search}Find the people who represent you</a></div>`);
+  for (const [lv, name, what, offs] of b.rows || []) h += `<div class="layer lv-${esc(lv)}"><h4>${esc(name)}</h4><p class="small">${esc(what)}</p><p class="muted small">${offs.map(k => esc(glanceName(k))).join(' \u00b7 ')}</p></div>`;
+  return h + '</div>' + (MY ? `<div class="btns"><a class="btn" href="#officials">${ICON.gov}See who represents you</a></div>` : `<div class="btns"><a class="btn" href="#me">${ICON.search}Find the people who represent you</a></div>`);
 }
 function bGlance(b) {
   return (b.groups || []).map(([lv, name, keys]) => `<details class="glg lv-${esc(lv)}"><summary><span>${esc(name)} <small>${keys.filter(k => C.offices[k]).length} offices</small></span></summary><div class="glist">` + keys.filter(k => C.offices[k]).map(k => {
@@ -119,6 +111,7 @@ function bRoster(b) {
     return of ? nowHolders(k).map(x => `<button class="seat" data-act="off" data-id="${esc(x.id)}"><span><b>${esc(of.label)}</b><small>${esc(x.name)}${x.party && !of.noParty ? ' \u00b7 ' + esc(PARTY[x.party]) : ''}</small>${nx ? `<small>Next election: ${esc(nx)}</small>` : ''}</span>${ICON.right}</button>`).join('') : '';
   }).join('') + '</div>';
 }
+const GLOSS = () => GOVL().flatMap(l => (l.blocks || []).filter(b => b && b.type === 'glossary').flatMap(b => (b.items || []).map(([t, d]) => ({t, d, lv: l.id}))));
 const bGloss = b => (b.items || []).map(([t, d]) => `<details class="gl"><summary>${esc(t)}</summary><p>${fill(d)}</p></details>`).join('');
 const BLOCKS = {layers: bLayers, glance: bGlance, who: bWho, list: bList, steps: bSteps, facts: bFacts, table: bTable, branches: bBranches, flow: bFlow, roster: bRoster, glossary: bGloss};
 function srcBox(lists) {
@@ -167,12 +160,12 @@ function vLearn() {
   const L = GOVL();
   if (!L.length) return '<div class="empty"><h3>Nothing here yet</h3><p class="muted">This app doesn\u2019t have a guide for this state yet.</p></div>';
   const cur = L.find(l => l.id === S.lv) || L[0], i = L.indexOf(cur), nx = L[i + 1];
-  let h = `<div class="hd"><h2>${esc(C.gov.title || 'How government works')}</h2></div>${C.gov.sub ? `<p class="muted">${esc(C.gov.sub)}</p>` : ''}`;
+  let h = `<a class="newhere who" href="#officials">${ICON.gov}<span><b>Who’s who</b><small>Every city, county, state and federal official, with how to reach them.${MY ? ' Yours come first.' : ''}</small></span>${ICON.right}</a>`;
+  h += `<div class="hd"><h2>${esc(C.gov.title || 'How government works')}</h2></div>${C.gov.sub ? `<p class="muted">${esc(C.gov.sub)}</p>` : ''}`;
   const quiz = QUIZ().length > 0, inQuiz = quiz && S.lv === 'quiz';
   h += `<div class="chips lvchips" role="group" aria-label="Level of government">${L.map(l => `<button class="chip" data-act="lv" data-id="${esc(l.id)}" aria-pressed="${!inQuiz && l === cur}">${esc(l.tab)}</button>`).join('')}${quiz ? `<button class="chip" data-act="lv" data-id="quiz" aria-pressed="${inQuiz}">${ICON.check}Quiz</button>` : ''}</div>`;
   if (inQuiz) return h + `<div class="lvhead lv-overview"><h3 class="big">Who chooses whom?</h3><p class="lede">${QUIZ().length} quick questions about who elects, appoints or hires each office. Tap an answer to see if you\u2019re right.</p></div>` + vQuiz();
   h += `<div class="lvhead lv-${esc(cur.id)}"><h3 class="big">${esc(cur.title)}</h3>${cur.intro ? `<p class="lede">${fill(cur.intro)}</p>` : ''}</div>`;
-  h += jumpMenu(cur);
   h += (cur.blocks || []).map((b, j) => learnBlock(b, j, cur.id)).join('');
   h += '<div class="btns">' + (LVNAME[cur.id] ? `<button class="btn" data-act="golevel" data-id="${esc(cur.id)}">${ICON.gov}See the ${esc(LVNAME[cur.id])} officials</button>` : '')
     + (nx ? `<button class="btn ghost" data-act="lv" data-id="${esc(nx.id)}">Next: ${esc(nx.tab)}${ICON.right}</button>` : quiz ? `<button class="btn ghost" data-act="lv" data-id="quiz">${ICON.check}Take the quiz</button>` : `<button class="btn ghost" data-act="lv" data-id="${esc(L[0].id)}">Back to the start</button>`) + '</div>';

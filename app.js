@@ -4,6 +4,9 @@
 const $ = id => document.getElementById(id);
 const I = p => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ICON = {
+  house: I('<path d="M4 11l8-6.5 8 6.5"/><path d="M6 10v9.5h4.5V15h3v4.5H18V10"/>'),
+  user: I('<circle cx="12" cy="8.5" r="3.8"/><path d="M4.8 20c1.2-3.6 4-5.4 7.2-5.4s6 1.8 7.2 5.4"/>'),
+  stamp: I('<circle cx="12" cy="12" r="8.2"/><path d="M8.4 12.3l2.4 2.4 4.8-4.9"/>'),
   mark: I('<path d="M4.5 5.5h15v10h-8l-5 4v-4h-2z"/><path d="M8.6 10.6l2.2 2.2 4.6-4.6"/>'),
   list: I('<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/>'),
   cal: I('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/>'),
@@ -54,13 +57,13 @@ const zoneName = tz => (ZONES.find(z => z[0] === tz) || [tz, tz])[1];
 const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const NTH = {1: '1st', 2: '2nd', 3: '3rd', 4: '4th', '-1': 'Last'};
 const PALETTE = ['#0f9d8a', '#e0457b', '#d99a00', '#2f7fd6', '#3a9e4f', '#f0742c', '#5b6b82', '#9a6b3f'];
-const TABS = [['upcoming', 'Events', 'cal'], ['groups', 'Groups', 'people'], ['vote', 'Vote', 'ballot'], ['officials', 'Officials', 'gov'], ['learn', 'Learn', 'book']];
-/* Calendar is the Events tab's month view, and Start here belongs to Groups. */
-const ROUTES = TABS.map(t => t[0]).concat(['calendar', 'start']);
-const TAB_OF = {calendar: 'upcoming', start: 'groups'};
+const TABS = [['home', 'Home', 'house'], ['upcoming', 'Events', 'cal'], ['groups', 'Groups', 'people'], ['vote', 'Vote', 'ballot'], ['learn', 'Learn', 'book']];
+/* Calendar is the Events tab's month view, Start here belongs to Groups, Who's who (the officials directory) to Learn; the profile has no tab of its own. */
+const ROUTES = TABS.map(t => t[0]).concat(['calendar', 'start', 'officials', 'me']);
+const TAB_OF = {calendar: 'upcoming', start: 'groups', officials: 'learn', me: 'me'};
 
 $('app').innerHTML = `<header class="band"><div class="wrap">
-<div class="bar" id="bar"><a class="brand" href="#upcoming"><span class="mark">${ICON.mark}</span><span id="place">Local groups</span></a><span class="grow"></span><span class="tools" id="tools"></span></div>
+<div class="bar" id="bar"><a class="brand" href="#home"><span class="mark">${ICON.mark}</span><span id="place">Local groups</span></a><span class="grow"></span><span class="tools" id="tools"></span></div>
 <div class="bandin" id="hero"></div>
 </div></header>
 <nav class="tabs" id="tabs" aria-label="Sections"></nav>
@@ -135,6 +138,10 @@ const fDate = s => fx('UTC', {weekday: 'short', month: 'short', day: 'numeric'})
 const fDateLong = s => fx('UTC', {weekday: 'long', month: 'long', day: 'numeric'}).format(pd(s));
 const fShort = s => fx('UTC', {month: 'short', day: 'numeric'}).format(pd(s));
 const fMonth = (y, m) => fx('UTC', {month: 'long', year: 'numeric'}).format(Date.UTC(y, m - 1, 1));
+/* Times are written in the hub's zone; a phone set to another zone (Central, next door) gets the zone's letters after them. */
+let DEVTZ = '';
+try { DEVTZ = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+const tzTag = ms => { try { const h = hubTz(); return !DEVTZ || DEVTZ === h || offsetMs(ms, DEVTZ) === offsetMs(ms, h) ? '' : ' ' + zoneAbbr(ms, h); } catch (e) { return ''; } };
 function zoneAbbr(ms, tz) { const p = fx(tz, {hour: 'numeric', timeZoneName: 'short'}).formatToParts(ms).find(x => x.type === 'timeZoneName'); return p ? p.value : ''; }
 const stamp = ms => { const d = new Date(ms); return d.getUTCFullYear() + p2(d.getUTCMonth() + 1) + p2(d.getUTCDate()) + 'T' + p2(d.getUTCHours()) + p2(d.getUTCMinutes()) + '00Z'; };
 function rel(d) {
@@ -190,6 +197,22 @@ function nthWeekday(y, m, wd, nth) {
   const day = 1 + ((wd - firstDow + 7) % 7) + (nth - 1) * 7;
   return day <= days ? y + '-' + p2(m) + '-' + p2(day) : null;
 }
+/* Holiday weeks, when groups often skip a regular meeting. It's a "check first" note, never a cancellation. */
+const HOLS = new Map();
+function holidayOf(d) {
+  if (HOLS.has(d)) return HOLS.get(d);
+  const y = +d.slice(0, 4), md = d.slice(5);
+  let v = '';
+  if (md >= '12-21' || md <= '01-02') v = 'Holiday week';
+  else {
+    const tg = nthWeekday(y, 11, 4, 4), j4 = y + '-07-04', mon = addDays(j4, -((dowOf(j4) + 6) % 7));
+    if (tg && d >= addDays(tg, -3) && d <= addDays(tg, 3)) v = 'Thanksgiving week';
+    else if (d >= mon && d <= addDays(mon, 6)) v = 'July 4th week';
+    else v = ({[nthWeekday(y, 1, 1, 3)]: 'Martin Luther King Jr. Day', [nthWeekday(y, 2, 1, 3)]: 'Presidents Day', [nthWeekday(y, 5, 1, -1)]: 'Memorial Day', [y + '-06-19']: 'Juneteenth', [nthWeekday(y, 9, 1, 1)]: 'Labor Day', [y + '-11-11']: 'Veterans Day'})[d] || '';
+  }
+  HOLS.set(d, v);
+  return v;
+}
 function scheduled(ev, from, to) {
   const out = [];
   if (ev.freq === 'once') { if (isYmd(ev.from) && ev.from >= from && ev.from <= to) out.push(ev.from); return out; }
@@ -228,7 +251,7 @@ function occs(ev, from, to) {
     const st = !cx && isHm(c.start) ? c.start : ev.start;
     const len = !cx && isHm(c.end) ? lenOf(st, c.end) : base;
     const s = zonedMs(date, st, tz);
-    res.push({ev, key, date, s, e: s + len * 60000, cx, mv: !cx && (date !== key || st !== ev.start), note: String(c.note || ''), place: !cx && c.place ? String(c.place) : '', open: !(!cx && isHm(c.end)) && !isHm(ev.end)});
+    res.push({ev, key, date, s, e: s + len * 60000, cx, mv: !cx && (date !== key || st !== ev.start), hol: !cx && ev.freq !== 'once' && !Object.keys(c).length ? holidayOf(date) : '', note: String(c.note || ''), place: !cx && c.place ? String(c.place) : '', open: !(!cx && isHm(c.end)) && !isHm(ev.end)});
   }
   return res.sort((a, b) => a.s - b.s);
 }
@@ -256,12 +279,12 @@ function rule(ev) {
 function timeText(ev) {
   const tz = evTz(ev), htz = hubTz(), o = nextOf(ev);
   const s = zonedMs(o ? o.key : today(), ev.start, tz), e = s + lenOf(ev.start, ev.end) * 60000;
-  return (isHm(ev.end) ? fRange(s, e, htz) : fTime(s, htz)) + (tz !== htz ? ' (' + fTime(s, tz) + ' ' + zoneAbbr(s, tz) + ')' : '');
+  return (isHm(ev.end) ? fRange(s, e, htz) : fTime(s, htz)) + tzTag(s) + (tz !== htz ? ' (' + fTime(s, tz) + ' ' + zoneAbbr(s, tz) + ')' : '');
 }
 const schedText = ev => rule(ev) + ' \u00b7 ' + timeText(ev);
 function whenText(o) {
   const htz = hubTz(), tz = evTz(o.ev);
-  return (o.open ? fTime(o.s, htz) : fRange(o.s, o.e, htz)) + (tz !== htz ? ' (' + fTime(o.s, tz) + ' ' + zoneAbbr(o.s, tz) + ')' : '');
+  return (o.open ? fTime(o.s, htz) : fRange(o.s, o.e, htz)) + tzTag(o.s) + (tz !== htz ? ' (' + fTime(o.s, tz) + ' ' + zoneAbbr(o.s, tz) + ')' : '');
 }
 const placeText = o => o.place || o.ev.place || (o.ev.online ? 'Online' : 'Place to be announced');
 
@@ -338,7 +361,7 @@ const store = k => { try { return window[k]; } catch (e) { return null; } };
 const LS = store('localStorage'), SSn = store('sessionStorage');
 const get = (st, k, d) => { try { const v = st && st.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
 const put = (st, k, v) => { try { if (st) { if (v === null) st.removeItem(k); else st.setItem(k, JSON.stringify(v)); } } catch (e) {} };
-let S = {tab: 'upcoming', group: '', f: {g: [], first: false, mine: false, plan: false}, cal: '', sel: '', edit: false, sheet: null, picks: [], q: '', more: 0, of: '', oq: '', addr: '', pick: false};
+let S = {tab: 'home', group: '', f: {g: [], first: false, mine: false, plan: false}, cal: '', sel: '', edit: false, sheet: null, picks: [], q: '', more: 0, of: '', oq: '', addr: '', pick: false};
 let FOLLOW = get(LS, 'hub.follow', []);
 if (!Array.isArray(FOLLOW)) FOLLOW = [];
 const CAN = false;
@@ -350,7 +373,7 @@ const editing = () => CAN && S.edit;
 /* ---------- shared pieces ---------- */
 const gBadge = (g, cls) => g ? `<span class="gb ${cls || ''}" style="background:${g.color};color:${inkOn(g.color)}" aria-hidden="true">${esc(g.short)}</span>` : '';
 const occAttrs = o => `data-ev="${esc(o.ev.id)}" data-key="${esc(o.key)}"`;
-const followBtn = g => { const on = FOLLOW.includes(g.id); return `<button class="btn ghost${on ? ' on' : ''}" data-act="follow" data-id="${esc(g.id)}" aria-pressed="${on}">${ICON.star}${on ? 'Following' : 'Follow'}</button>`; };
+const followBtn = (g, big) => { const on = FOLLOW.includes(g.id); return big ? `<button class="btn ghost${on ? ' on' : ''}" data-act="follow" data-id="${esc(g.id)}" aria-pressed="${on}">${ICON.star}${on ? 'Following' : 'Follow'}</button>` : `<button class="star${on ? ' on' : ''}" data-act="follow" data-id="${esc(g.id)}" aria-pressed="${on}" aria-label="${on ? 'Following' : 'Follow'} ${esc(g.name)}">${ICON.star}</button>`; };
 function editBar() {
   if (!editing()) return '';
   return `<div class="editbar"><p><b>Editing.</b> Saved changes show up for everyone who opens this page.</p><div class="btns"><button class="btn acc" data-act="new-event">${ICON.plus}Meeting</button><button class="btn" data-act="new-group">${ICON.plus}Group</button><button class="btn" data-act="settings">${ICON.gear}Settings</button></div></div>`;
@@ -382,57 +405,84 @@ function evRow(o) {
     if (o.s <= now && o.e > now) b += '<span class="pill now">Happening now</span>';
     if (o.mv) b += `<span class="pill mv">${o.date !== o.key ? 'Moved from ' + esc(fShort(o.key)) : 'New time'}</span>`;
     if (going(o)) b += '<span class="pill going">Going</span>';
-    if (o.ev.first) b += '<span class="pill first">Good first event</span>';
-    if (o.ev.sure === 'reported') b += '<span class="pill rep">Confirm time</span>';
+    if (o.hol) b += `<span class="pill hol">${esc(o.hol)}: check first</span>`;
   }
   return `<button class="ev${o.cx ? ' cx' : ''}" data-act="occ" ${occAttrs(o)}>${gBadge(g)}<span class="evb"><span class="evt">${esc(whenText(o))}</span><span class="ttl">${esc(o.ev.title)}</span><span class="sub">${esc(g.name)} \u00b7 ${esc(placeText(o))}</span>${o.note ? `<span class="sub chgn">${esc(o.note)}</span>` : ''}${b ? `<span class="badges">${b}</span>` : ''}</span></button>`;
 }
-function heroCard(o) {
+function heroCard(o, lab) {
   const g = grp(o.ev.group), d = dayIn(o.s, hubTz());
-  return `<button class="next" data-act="occ" ${occAttrs(o)}><span class="nlab"><span class="pill first">Good first event</span><span>${esc(rel(d))}</span></span><span class="nwhen">${esc(fDate(d))} \u00b7 ${esc(whenText(o))}</span><span class="nttl">${esc(o.ev.title)}</span><span class="nsub">${gBadge(g, 'sm')}<span>${esc(g.name)} \u00b7 ${esc(placeText(o))}</span></span></button>`;
+  return `<button class="next" data-act="occ" ${occAttrs(o)}><span class="nlab"><span class="pill first">${esc(lab || 'Good first event')}</span><span>${esc(rel(d))}</span></span><span class="nwhen">${esc(fDate(d))} \u00b7 ${esc(whenText(o))}</span><span class="nttl">${esc(o.ev.title)}</span><span class="nsub">${gBadge(g, 'sm')}<span>${esc(g.name)} \u00b7 ${esc(placeText(o))}</span></span></button>`;
 }
 
 /* ---------- views ---------- */
+/* The event at the top of Home: one you're going to, then one from a group you follow, then a good first event. Holiday weeks are skipped. */
+function pickNext() {
+  const list = upcoming(150).filter(o => !o.cx && !o.hol);
+  let o = list.find(x => going(x));
+  if (o) return [o, 'You\u2019re going'];
+  if ((o = list.find(x => FOLLOW.includes(x.ev.group)))) return [o, 'Your next event'];
+  if ((o = list.find(x => x.ev.first))) return [o, 'Good first event'];
+  return [null, ''];
+}
+const avatarBtn = () => { const ini = myInitials(); return `<a class="avatar${S.tab === 'me' ? ' on' : ''}" href="#me" aria-label="Your profile"${S.tab === 'me' ? ' aria-current="page"' : ''}>${ini ? esc(ini) : ICON.user}</a>`; };
+const myInitials = () => { const n = tv(ME.name); return n ? initials(n).slice(0, 2) : ''; };
 function render() {
   NX = new Map();
   $('place').textContent = D.hub.place || 'Local groups';
-  $('tools').innerHTML = installBtn();
-  const soon = upcoming(56).filter(o => !o.cx), ng = D.groups.length;
-  let h = `<div><h1 class="hubname">${esc(D.hub.name || 'Get involved')}</h1><p class="stats">${ng ? `<b>${ng}</b> local ${ng === 1 ? 'group' : 'groups'} \u00b7 <b>${soon.length}</b> ${soon.length === 1 ? 'event' : 'events'} in the next 8 weeks` : 'Meetings from local groups, all in one place'}</p>${D.hub.tagline ? `<p class="stats">${esc(D.hub.tagline)}</p>` : ''}</div>`;
-  const evTab = S.tab === 'upcoming' || S.tab === 'calendar';
-  if (S.tab === 'upcoming') { const n = upcoming(150).find(o => !o.cx && o.ev.first); if (n) h += heroCard(n); }
-  $('hero').innerHTML = evTab ? h : '';
+  $('tools').innerHTML = installBtn() + avatarBtn();
+  const home = S.tab === 'home', evTab = S.tab === 'upcoming' || S.tab === 'calendar';
+  let h = '';
+  if (home) {
+    const soon = upcoming(56).filter(o => !o.cx), ng = D.groups.length, nm = tv(ME.name).split(/\s+/)[0];
+    h = `<div><h1 class="hubname">${nm ? 'Hi, ' + esc(nm) : esc(D.hub.name || 'Get involved')}</h1><p class="stats">${ng ? `<b>${ng}</b> local ${ng === 1 ? 'group' : 'groups'} \u00b7 <b>${soon.length}</b> ${soon.length === 1 ? 'event' : 'events'} in the next 8 weeks` : 'Meetings from local groups, all in one place'}</p></div>`;
+    const [n, lab] = pickNext();
+    if (n) h += heroCard(n, lab);
+  }
+  $('hero').innerHTML = h;
   const band = document.querySelector('.band');
-  if (band) band.classList.toggle('slim', !evTab);
+  if (band) band.classList.toggle('slim', !home);
   const cur = TAB_OF[S.tab] || S.tab;
   if (evTab) S.evv = S.tab;
   $('tabs').innerHTML = TABS.map(t => `<a href="#${t[0] === 'upcoming' && S.evv === 'calendar' ? 'calendar' : t[0]}"${cur === t[0] ? ' aria-current="page"' : ''}>${ICON[t[2]]}<span>${t[1]}</span></a>`).join('');
   /* The slim header has no visible title, so other tabs get a page title for screen readers. */
-  const tl = (TABS.find(t => t[0] === cur) || [0, ''])[1];
-  $('main').innerHTML = (evTab ? '' : `<h1 class="sr-only">${esc((D.hub.name || 'Get involved') + (tl ? ': ' + tl : ''))}</h1>`) + siteNote() + ({upcoming: vUpcoming, calendar: vCalendar, groups: vGroups, start: vStart, vote: vVote, officials: vOfficials, learn: vLearn})[S.tab]() + helpBox();
+  const tl = S.tab === 'me' ? 'Your profile' : (TABS.find(t => t[0] === cur) || [0, ''])[1];
+  const view = ({home: vHome, upcoming: vUpcoming, calendar: vCalendar, groups: vGroups, start: vStart, vote: vVote, officials: vOfficials, learn: vLearn, me: vMe})[S.tab] || vHome;
+  $('main').innerHTML = (home ? '' : `<h1 class="sr-only">${esc((D.hub.name || 'Get involved') + (tl ? ': ' + tl : ''))}</h1>`) + siteNote() + view() + (S.tab === 'me' ? '' : helpBtn());
   put(SSn, 'hub.ui', S);
 }
-/* Report and suggest buttons at the end of every tab. */
-function helpBox() {
-  const tab = TAB_OF[S.tab] || S.tab, ev = tab === 'upcoming' || tab === 'groups';
-  return `<section class="helpbox" aria-labelledby="hb-t"><h2 id="hb-t">${ev ? 'Missing an event, or see a mistake?' : 'See a mistake, or have an idea?'}</h2><p class="muted">Tell the people who keep this app up to date. It takes a minute.</p><div class="btns">${ev ? `<button class="btn ghost" data-act="report" data-kind="event">${ICON.calPlus}Suggest an event</button>` : ''}<button class="btn ghost" data-act="report" data-kind="problem" data-id="${esc(tab)}">${ICON.flag}Report a problem</button><button class="btn ghost" data-act="report" data-kind="idea" data-id="${esc(tab)}">${ICON.edit}Suggest a change</button></div></section>`;
+/* One button at the end of every page opens the three ways to help: suggest an event, report a problem, suggest a change. */
+function helpBtn() {
+  const tab = S.tab === 'officials' ? 'officials' : TAB_OF[S.tab] || S.tab;
+  return `<div class="helpone"><button class="btn ghost wide" data-act="help" data-id="${esc(tab)}">${ICON.flag}Suggest an event or report a problem</button></div>`;
 }
 const evSwitch = () => `<div class="seg" role="group" aria-label="Show events as">${[['upcoming', 'List', 'list'], ['calendar', 'Calendar', 'cal']].map(([k, l, ic]) => `<a href="#${k}"${S.tab === k ? ' aria-current="true"' : ''}>${ICON[ic]}${l}</a>`).join('')}</div>`;
 const suggestBox = (gid, txt) => `<div class="suggest"><p class="muted">${esc(txt || 'Know of a meeting or event that isn\u2019t here?')}</p><button class="btn ghost" data-act="report" data-kind="event"${gid ? ` data-id="${esc(gid)}"` : ''}>${ICON.plus}Suggest an event</button></div>`;
 /* Agenda and livestream links for government meetings. */
 const meetLinks = ev => { const a = okUrl(ev.agenda), w = okUrl(ev.watch); return a || w ? `<div class="btns">${a ? `<a class="btn ghost" href="${esc(a)}" target="_blank" rel="noopener">${ICON.list}Agenda</a>` : ''}${w ? `<a class="btn ghost" href="${esc(w)}" target="_blank" rel="noopener">${ICON.video}Watch live</a>` : ''}</div>` : ''; };
+const dayHead = (d, cls) => { const r = rel(d), near = r === 'Today' || r === 'Tomorrow'; return `<h3 class="day${cls ? ' ' + cls : ''}">${esc(near ? r : fDate(d))} <small>${esc(near ? fDate(d) : r)}</small></h3>`; };
+function regRow(o) {
+  const g = grp(o.ev.group);
+  return `<a class="ev reg" href="#group-${esc(g.id)}">${gBadge(g)}<span class="evb"><span class="evt">${esc(schedText(o.ev))}</span><span class="ttl">${esc(o.ev.title)}</span><span class="sub">${esc(g.name)} \u00b7 ${esc(placeText(o))}</span></span>${ICON.right}</a>`;
+}
 function vUpcoming() {
   if (!D.groups.length) return editBar() + emptyHub();
-  const weeks = 8 + 8 * S.more, list = upcoming(weeks * 7).filter(passes);
+  const weeks = 8 + 8 * S.more, all = upcoming(weeks * 7).filter(passes), cut = addDays(today(), 14), tz = hubTz();
+  const soon = all.filter(o => dayIn(o.s, tz) < cut), later = all.filter(o => dayIn(o.s, tz) >= cut && (o.ev.freq === 'once' || o.cx || o.mv));
   let h = editBar() + evSwitch() + chips() + sampleNote() + '<div class="two"><section aria-label="Upcoming events">', last = '';
   if (!D.events.length) h += `<div class="empty"><h3>No meetings added yet</h3>${CAN ? `<p class="muted">Add each group's regular meetings and they will line up here.</p><button class="btn acc" data-act="new-event">${ICON.plus}Add a meeting</button>` : '<p class="muted">Check back soon.</p>'}</div>`;
-  else if (!list.length) h += `<div class="empty"><h3>Nothing matches yet</h3><p class="muted">No events fit these filters in the next ${weeks} weeks.</p><button class="btn pri" data-act="fclear">Show everything</button></div>`;
-  for (const o of list) {
-    const d = dayIn(o.s, hubTz());
-    if (d !== last) { last = d; const r = rel(d), near = r === 'Today' || r === 'Tomorrow'; h += `<h2 class="day">${esc(near ? r : fDate(d))} <small>${esc(near ? fDate(d) : r)}</small></h2>`; }
-    h += evRow(o);
+  else if (!all.length) h += `<div class="empty"><h3>Nothing matches yet</h3><p class="muted">No events fit these filters in the next ${weeks} weeks.</p><button class="btn pri" data-act="fclear">Show everything</button></div>`;
+  else {
+    h += '<h2 class="sec2">Next 2 weeks</h2>';
+    if (!soon.length) h += '<p class="muted">Nothing in the next 2 weeks.</p>';
+    for (const o of soon) { const d = dayIn(o.s, tz); if (d !== last) { last = d; h += dayHead(d); } h += evRow(o); }
+    if (later.length) {
+      h += '<h2 class="sec2">Later</h2><p class="muted small">Special events, and changes to regular meetings.</p>';
+      for (const o of later) { const d = dayIn(o.s, tz); if (d !== last) { last = d; h += dayHead(d); } h += evRow(o); }
+    }
+    const seen = new Set(), regs = all.filter(o => o.ev.freq !== 'once' && !seen.has(o.ev.id) && seen.add(o.ev.id));
+    if (regs.length) h += '<h2 class="sec2">Regular meetings</h2><p class="muted small">Tap one for every upcoming date.</p>' + regs.map(regRow).join('');
+    if (S.more < 6) h += `<div class="btns mt"><button class="btn ghost" data-act="more">Look further ahead</button></div>`;
   }
-  if (S.more < 6) h += `<div class="btns mt"><button class="btn ghost" data-act="more">Show 8 more weeks</button></div>`;
   h += '</section><aside class="side" aria-label="Groups"><h2 class="day">Groups</h2>';
   for (const g of D.groups) { const nx = groupNext(g); h += `<a class="mini" href="#group-${esc(g.id)}">${gBadge(g, 'sm')}<span><b>${esc(g.name)}</b><small>${nx ? 'Next: ' + esc(fDate(dayIn(nx.s, hubTz()))) : 'No dates yet'}</small></span></a>`; }
   return h + '</aside></div>' + statusLine();
@@ -456,14 +506,18 @@ function vCalendar() {
   const sl = by[sel] || [];
   return h + `</div><section aria-label="Selected day"><h2 class="day">${esc(fDateLong(sel))}</h2>${sl.length ? sl.map(evRow).join('') : '<p class="muted">Nothing scheduled this day.</p>'}</section>`;
 }
+/* Search words match anywhere, ignoring a plural "s", so "pachyderms", "GOP" and "YR" all find their groups. */
+const stemW = w => w.length > 3 ? w.replace(/(es|s)$/, '') : w;
+function textHas(text, q) { const t = String(text).toLowerCase(); return tv(q).toLowerCase().split(/\s+/).filter(Boolean).every(w => t.includes(w) || t.includes(stemW(w))); }
+const gText = g => [g.name, g.short, initials(g.name), g.focus, g.about].concat(g.tags.map(tagLabel), leadersOf(g).map(l => l.name)).join(' ');
 function groupCards() {
   const q = tv(S.q).toLowerCase();
-  const list = D.groups.filter(g => !q || [g.name, g.focus, g.about].concat(g.tags.map(tagLabel)).join(' ').toLowerCase().includes(q));
+  const list = D.groups.filter(g => !q || textHas(gText(g), q));
   if (!list.length) return `<p class="muted">No groups match \u201c${esc(S.q)}\u201d.</p>`;
   return list.map(g => {
     const evs = D.events.filter(e => e.group === g.id), nx = groupNext(g);
     const top = leadersOf(g)[0];
-    return `<article class="gcard" data-act="group" data-id="${esc(g.id)}">${gBadge(g)}<div class="gbody"><h3>${esc(g.name)}</h3>${g.focus ? `<p class="muted">${esc(g.focus)}</p>` : ''}${top ? `<p class="lead1">${esc(top.role.length > 30 ? 'Led by' : top.role)}: ${esc(top.name)}</p>` : ''}${evs.length ? `<p class="meets">${esc(schedText(evs[0]))}${evs.length > 1 ? ` <span class="muted">+${evs.length - 1} more</span>` : ''}</p>` : `<p class="muted when2">${esc(g.when || 'No regular schedule listed')}</p>`}${nx ? `<p>Next: <b>${esc(fDate(dayIn(nx.s, hubTz())))}</b>, ${esc(nx.ev.title)}</p>` : ''}${g.tags.length ? `<div class="tags">${g.tags.map(x => `<span class="pill">${esc(tagLabel(x))}</span>`).join('')}</div>` : ''}<div class="btns"><a class="btn" href="#group-${esc(g.id)}">Details${ICON.right}</a>${followBtn(g)}</div></div></article>`;
+    return `<article class="gcard sm" data-act="group" data-id="${esc(g.id)}">${gBadge(g)}<div class="gbody"><h3><a href="#group-${esc(g.id)}">${esc(g.name)}</a></h3>${nx ? `<p class="meets">Next: <b>${esc(fDate(dayIn(nx.s, hubTz())))}</b> \u00b7 ${esc(whenText(nx))}</p>` : `<p class="muted when2">${esc(g.when || 'No regular schedule listed')}</p>`}${top ? `<p class="lead1">${esc(top.role.length > 30 ? 'Led by' : top.role)}: ${esc(top.name)}</p>` : evs.length ? '' : ''}</div>${followBtn(g)}</article>`;
   }).join('');
 }
 function vGroups() {
@@ -485,7 +539,7 @@ function vGroup(g) {
   const evs = D.events.filter(e => e.group === g.id), mail = okEmail(g.email);
   let h = `<a class="back" href="#groups">${ICON.left}All groups</a>` + editBar();
   h += `<div class="ghead">${gBadge(g, 'lg')}<div><h2>${esc(g.name)}</h2>${g.focus ? `<p class="muted">${esc(g.focus)}</p>` : ''}</div></div>`;
-  h += `<div class="btns">${okUrl(g.signup) ? `<a class="btn acc" href="${esc(okUrl(g.signup))}" target="_blank" rel="noopener">${ICON.check}Join or sign up</a>` : ''}${followBtn(g)}${okUrl(g.web) ? `<a class="btn ghost" href="${esc(okUrl(g.web))}" target="_blank" rel="noopener">${ICON.link}Website</a>` : ''}${okUrl(g.social) ? `<a class="btn ghost" href="${esc(okUrl(g.social))}" target="_blank" rel="noopener">${ICON.link}Social page</a>` : ''}${editing() ? `<button class="btn" data-act="edit-group" data-id="${esc(g.id)}">${ICON.edit}Edit group</button>` : ''}</div>`;
+  h += `<div class="btns">${okUrl(g.signup) ? `<a class="btn acc" href="${esc(okUrl(g.signup))}" target="_blank" rel="noopener">${ICON.check}Join or sign up</a>` : ''}${followBtn(g, true)}${okUrl(g.web) ? `<a class="btn ghost" href="${esc(okUrl(g.web))}" target="_blank" rel="noopener">${ICON.link}Website</a>` : ''}${okUrl(g.social) ? `<a class="btn ghost" href="${esc(okUrl(g.social))}" target="_blank" rel="noopener">${ICON.link}Social page</a>` : ''}${editing() ? `<button class="btn" data-act="edit-group" data-id="${esc(g.id)}">${ICON.edit}Edit group</button>` : ''}</div>`;
   h += '<div class="cols"><div><section class="sec"><h3>When they meet</h3>' + (evs.length ? (g.when ? `<p class="muted">${esc(g.when)}</p>` : '') + evs.map(seriesBlock).join('') : `<p>${esc(g.when || 'No regular schedule is listed yet.')}</p>`);
   if (!evs.length && okUrl(g.agenda)) h += `<div class="btns"><a class="btn ghost" href="${esc(okUrl(g.agenda))}" target="_blank" rel="noopener">${ICON.list}Meeting dates and agendas</a></div>`;
   if (!evs.length) h += suggestBox(g.id, /facebook\.com/i.test(g.social || '') ? 'Saw an upcoming event on their Facebook page? Send it in, with the link, and it can go on the calendar.' : 'Know when they meet next?');
@@ -535,14 +589,14 @@ function vStart() {
   h += `<a class="newhere" href="#learn">${ICON.book}<span><b>How does local government work?</b><small>Who does what in the city, the county and the state, who chooses whom, and the words you\u2019ll hear at meetings.</small></span>${ICON.right}</a>`;
   if (D.hub.faq.length) h += '<section class="sec"><h3>Questions people ask</h3>' + D.hub.faq.map(f => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('') + '</section>';
   if (D.hub.links.length) h += '<section class="sec"><h3>Useful links</h3>' + D.hub.links.map(l => `<a class="lrow" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}<span>${esc(host(l.url))}</span></a>`).join('') + '</section>';
-  return h + organizerSection();
+  return h;
 }
 
 /* ---------- my plan, reminders, sharing, directions ---------- */
 const planKey = o => o.ev.id + '@' + o.key;
 let PLAN = get(LS, 'hub.plan', []);
 if (!Array.isArray(PLAN)) PLAN = [];
-PLAN = PLAN.filter(k => typeof k === 'string' && /@\d{4}-\d{2}-\d{2}$/.test(k) && k.slice(-10) >= addDays(today(), -1));
+PLAN = PLAN.filter(k => typeof k === 'string' && /@\d{4}-\d{2}-\d{2}$/.test(k) && k.slice(-10) >= addDays(today(), -30));
 const going = o => PLAN.includes(planKey(o));
 const planCount = () => upcoming(400).filter(o => !o.cx && going(o)).length;
 function toggleGoing(o) {
@@ -568,6 +622,20 @@ function shareText(o) {
 const shareUrl = o => { try { const u = new URL(location.href); u.hash = 'e-' + o.key.replace(/-/g, '') + '-' + o.ev.id; return u.href; } catch (e) { return ''; } };
 
 /* ---------- civic data: officials, elections, districts ---------- */
+/* When someone leaves office and no one is listed after them, the seat shows as Vacant instead of disappearing. */
+function vacantSeats(list) {
+  const t = today(), out = [];
+  for (const x of list) {
+    if (!x.until || x.until > t) continue;
+    const same = y => y !== x && y.office === x.office && y.district === x.district && (y.area || '') === (x.area || '');
+    if (list.some(y => same(y) && (!y.until || y.until > t) && (!y.from || y.from <= addDays(t, 400)))) continue;
+    if (list.some(y => same(y) && y.until && y.until > x.until)) continue;
+    if (out.some(v => v.office === x.office && v.district === x.district && v.area === x.area)) continue;
+    out.push({id: 'vacant-' + x.id, name: 'Vacant', vacant: true, office: x.office, district: x.district, party: '', title: '', since: '', term: '', last: '', from: x.until, until: '',
+      phone: '', email: '', web: '', address: '', area: x.area, note: 'This seat has been empty since ' + fDateLong(x.until) + ', ' + x.until.slice(0, 4) + ', when ' + x.name + ' left. It stays empty until someone is appointed or elected.', src: x.src, row: 0});
+  }
+  return out;
+}
 function normCivic(r) {
   r = r && typeof r === 'object' ? r : {};
   const offices = r.offices && typeof r.offices === 'object' ? r.offices : {};
@@ -591,7 +659,7 @@ function normCivic(r) {
   const candidates = (Array.isArray(r.candidates) ? r.candidates : []).filter(c => c && c.name && c.election && offices[c.office]).map((c, i) => ({
     id: okId(c.id) ? String(c.id) : 'c' + i, election: s(c.election), office: s(c.office), district: s(c.district).replace(/^(district|dist\.?)\s*/i, ''),
     name: s(c.name), party: ['R', 'D', 'I', 'N'].includes(c.party) ? c.party : '', incumbent: !!c.incumbent, web: okUrl(c.web), src: okUrl(c.src), row: +c.row || 0}));
-  return {asOf: isYmd(r.asOf) ? r.asOf : '', offices, officials, elections, facts, candidates,
+  return {asOf: isYmd(r.asOf) ? r.asOf : '', offices, officials: officials.concat(vacantSeats(officials)), elections, facts, candidates,
     locale: Object.fromEntries(Object.entries(loc).filter(([k, v]) => typeof v === 'string').map(([k, v]) => [k, v.slice(0, 200)])),
     pollwork: {title: s(pw.title) || 'Work the polls', text: s(pw.text), url: okUrl(pw.url)}, gov: r.gov && typeof r.gov === 'object' && Array.isArray(r.gov.levels) ? r.gov : null,
     rules: (Array.isArray(r.rules) ? r.rules : []).filter(x => x && x.t).map(x => ({t: s(x.t), b: s(x.b), u: okUrl(x.u)})),
@@ -606,7 +674,7 @@ const PARTY = {R: 'Republican', D: 'Democrat', I: 'Independent', N: 'Nonpartisan
 const LOC = Object.assign({state: 'TN', stateName: 'Tennessee', county: 'Hamilton', countyName: 'Hamilton County', city: 'Chattanooga', cityName: 'City of Chattanooga',
   office: 'Hamilton County Election Commission', officeUrl: 'https://elect.hamiltontn.gov/', officePhone: '', example: '1000 Lindsay St, Chattanooga, TN 37402',
   credits: 'official state and county election offices', partyNote: ''}, C.locale);
-const LEVELS = [['city', LOC.cityName], ['county', LOC.countyName], ['school', 'School board'], ['state', 'State of ' + LOC.stateName], ['federal', 'Federal']];
+const LEVELS = [['city', LOC.cityName], ['town', 'Other towns'], ['county', LOC.countyName], ['school', 'School board'], ['courts', 'Local courts'], ['state', 'State of ' + LOC.stateName], ['federal', 'Federal']];
 /* When someone at the data source last checked the data (Settings: "Data last checked"), or when it was gathered. */
 const checkedOn = () => { const d = isYmd((C.facts || {}).checked) ? C.facts.checked : C.asOf; return d ? fx('UTC', {month: 'long', day: 'numeric', year: 'numeric'}).format(pd(d)) : ''; };
 /* Officeholders come and go on set dates: someone elected shows as incoming until their start date, and drops off after their end date. */
@@ -650,7 +718,7 @@ let MY = cleanMy(get(LS, 'hub.my', null));
 const saveMy = m => { MY = cleanMy(m); put(LS, 'hub.my', MY); };
 const inCity = () => !!MY && MY.place === LOC.city;
 const inCounty = () => !!MY && MY.county === LOC.county;
-const dLabel = x => !x.district ? '' : /^class/i.test(x.district) ? x.district : 'District ' + x.district;
+const dLabel = x => !x.district ? '' : /^(class|division|part|seat|ward)\b/i.test(x.district) ? x.district : 'District ' + x.district;
 const offOf = x => C.offices[x.office] || {label: x.office, level: 'other', seat: '', term: 0, role: '', who: ''};
 function mineOff(x) {
   if (!MY || !isCurrent(x) && !isIncoming(x)) return false;
@@ -663,6 +731,7 @@ function mineOff(x) {
   if (seat === 'hd') return MY.hd === x.district;
   if (seat === 'sd') return MY.sd === x.district;
   if (seat === 'cd') return MY.cd === x.district;
+  if (seat === 'town') return !!MY.place && !!x.area && MY.place.toLowerCase() === x.area.toLowerCase();
   return false;
 }
 function nums(t) {
@@ -892,17 +961,34 @@ function nextUpCard(e) {
   const d = rel(e.date);
   return `<button class="nextel" data-act="elec" data-id="${esc(e.id)}"><span class="kick">Next election${d ? ' \u00b7 ' + esc(d) : ''}</span><b class="big">${esc(fDateLong(e.date))}, ${esc(e.date.slice(0, 4))}</b><span>${esc(e.name)}</span><span class="badges">${ballotPill(e)}${statusPill(e)}</span><span class="muted">${esc(e.ballot)}</span><span class="lnk">${C.candidates.some(c => c.election === e.id) ? 'Who\u2019s running, reminders and details' : 'Reminders and details'}${ICON.right}</span></button>`;
 }
+function soonCard(e) {
+  const d = rel(e.date);
+  return `<button class="nextel sm" data-act="elec" data-id="${esc(e.id)}"><span class="kick">Then${d ? ' \u00b7 ' + esc(d) : ''}</span><b>${esc(fDateLong(e.date))}, ${esc(e.date.slice(0, 4))}</b><span>${esc(e.name)}</span><span class="badges">${ballotPill(e)}${statusPill(e)}</span></button>`;
+}
+function myMini() {
+  /* A zip code is only a rough match, so the full address box stays until there's a street address. */
+  if (!MY || MY.via !== 'address' || LOOK.msg || LOOK.pick || S.pick) return myBlock();
+  return `<section class="sec mini2" aria-label="Your districts"><h3>Your districts</h3><p class="dline">${myLines().map(([k, v]) => `<span><small>${esc(k)}</small>${esc(v)}</span>`).join('')}</p><p class="small"><a href="#me">Change your address in your profile</a></p></section>`;
+}
+/* The seats of yours on the next ballot that has any, with who holds each now. */
+function upNext() {
+  if (!MY) return '';
+  const mine = C.officials.filter(x => (isCurrent(x) || x.vacant) && mineOff(x)), firsts = mine.map(x => [x, nextElections(x)[0]]).filter(p => p[1]);
+  if (!firsts.length) return '';
+  const d0 = firsts.reduce((m, p) => p[1].date < m ? p[1].date : m, '9999-12-31'), e0 = firsts.find(p => p[1].date === d0)[1];
+  const rows = firsts.filter(p => p[1].date === d0).map(([x]) => `<button class="seat" data-act="off" data-id="${esc(x.id)}"><span><b>${esc(offOf(x).label)}${x.district ? ' ' + esc(dLabel(x)) : ''}</b><small>${esc(x.name)}${x.party ? ' \u00b7 ' + esc(PARTY[x.party]) : ''}</small></span>${ICON.right}</button>`).join('');
+  return `<section class="sec"><h3>Your seats up next</h3><p class="muted">On the ${esc(fDate(e0.date))}, ${esc(e0.date.slice(0, 4))} ballot (${esc(e0.name)}). Tap one for details.</p>${rows}<p class="small mt"><a href="#officials">All your officials (${mine.filter(x => !x.vacant).length})</a></p></section>`;
+}
 function vVote() {
   const next = upcomingElections(), past = pastElections();
   let h = '<div class="hd"><h2>Your vote</h2></div>';
-  if (next.length) h += nextUpCard(next[0]);
-  h += myBlock();
+  if (next.length) h += nextUpCard(next[0]) + (next[1] ? soonCard(next[1]) : '');
+  h += myMini() + upNext();
   if (next.length) {
     const last = next[next.length - 1].date.slice(0, 4);
-    h += `<section class="sec"><h3>Regular elections through ${esc(last)}</h3><div class="scroll"><table class="etable"><thead><tr><th>Date</th><th>Election</th><th>On the ballot for ${esc(D.hub.place || 'local')} voters</th></tr></thead><tbody>${next.map(elecRow).join('')}</tbody></table></div>`;
-    h += `<p class="note">Tap an election for reminders${C.candidates.length ? ' and who\u2019s running' : ''}. Dates marked \u201cset by state law\u201d follow ${esc(LOC.stateName)}\u2019s fixed schedule; the Election Commission posts registration and early-voting deadlines closer to each one.</p></section>`;
+    h += `<section class="sec"><details class="pastbox"><summary>All elections through ${esc(last)} (${next.length})</summary><div class="scroll"><table class="etable"><thead><tr><th>Date</th><th>Election</th><th>On the ballot for ${esc(D.hub.place || 'local')} voters</th></tr></thead><tbody>${next.map(elecRow).join('')}</tbody></table></div>`;
+    h += `<p class="note">Tap an election for reminders${C.candidates.length ? ' and who\u2019s running' : ''}. Dates marked \u201cset by state law\u201d follow ${esc(LOC.stateName)}\u2019s fixed schedule; the Election Commission posts registration and early-voting deadlines closer to each one.</p></details></section>`;
   } else h += `<section class="sec"><h3>Upcoming elections</h3><div class="empty"><h3>No new election dates yet</h3><p class="muted">They\u2019ll show up here with reminders as soon as they\u2019re added.</p><a class="btn" href="https://elect.hamiltontn.gov/" target="_blank" rel="noopener">${ICON.link}Election Commission</a></div></section>`;
-  h += seatRows();
   h += pollCard();
   h += `<section class="sec"><h3>Voting rules in ${esc(LOC.stateName)}</h3>` + C.rules.map(r => `<details><summary>${esc(r.t)}</summary><p>${esc(r.b)}</p>${r.u ? `<p class="srcs"><a class="srcl" href="${esc(r.u)}" target="_blank" rel="noopener">${ICON.link}Source: ${esc(host(r.u))}</a></p>` : ''}</details>`).join('') + '</section>';
   if (past.length) h += `<section class="sec"><details class="pastbox"><summary>Past elections (${past.length})</summary>${past.map(elecCard).join('')}</details></section>`;
@@ -933,14 +1019,14 @@ function candList(e) {
 }
 
 /* ---------- views: Officials ---------- */
-function offCard(x) {
-  const of = offOf(x), m = mineOff(x), nl = nextLine(x);
+function offCard(x, inMine) {
+  const of = offOf(x), m = mineOff(x) && !inMine, nl = x.vacant ? null : nextLine(x);
   return `<button class="ocard" data-act="off" data-id="${esc(x.id)}"><span class="pty p${esc(x.party || 'X')}" aria-hidden="true">${esc(x.party === 'N' ? 'NP' : x.party || '\u2013')}</span><span class="ob"><b>${esc(x.name)}</b><span>${esc(of.label)}${x.district ? ', ' + esc(dLabel(x)) : ''}${x.title ? ' \u00b7 ' + esc(x.title) : ''}</span><small>${esc(of.noParty ? (of.chosen || '').split(/[,;]/)[0] : x.party ? PARTY[x.party] : 'Party not listed')}${x.area ? ' \u00b7 ' + esc(x.area) : ''}</small>${nl ? `<small>${esc(nl[0])}: ${esc(nl[1])}</small>` : ''}<span class="badges">${isIncoming(x) ? `<span class="pill first">Takes office ${esc(fShort(x.from))}</span>` : ''}${x.until && isCurrent(x) ? `<span class="pill">Leaves ${esc(fShort(x.until))}</span>` : ''}${m ? '<span class="pill going">Yours</span>' : ''}</span></span></button>`;
 }
 function vOfficials() {
   const f = S.of === 'mine' && !MY ? 'all' : S.of || (MY ? 'mine' : 'all'), q = tv(S.oq).toLowerCase();
-  let h = '<div class="hd"><h2>Who represents you</h2></div>';
-  h += MY ? `<p class="muted">Using ${esc(myLabel())}. <a href="#vote">Change</a></p>` : `<p class="note">Add your address on the <a href="#vote">Vote</a> tab to see just your officials.</p>`;
+  let h = `<a class="back" href="#learn">${ICON.left}Learn</a><div class="hd"><h2>Who\u2019s who</h2></div>`;
+  h += MY ? `<p class="muted">Using ${esc(myLabel())}. <a href="#me">Change</a></p>` : `<p class="note">Add your address in <a href="#me">your profile</a> to see just your officials.</p>`;
   const fl = (MY ? [['mine', 'Yours']] : []).concat([['all', 'Everyone']], LEVELS.map(l => [l[0], l[1].replace('City of ', '').replace('State of ', '')]));
   h += `<div class="chips" role="group" aria-label="Show">${fl.map(([k, l]) => `<button class="chip" data-act="ofil" data-id="${k}" aria-pressed="${f === k}">${esc(l)}</button>`).join('')}</div>`;
   h += `<label class="search">${ICON.search}<input id="oq" type="search" placeholder="Search names, offices or areas" autocomplete="off" value="${esc(S.oq || '')}" aria-label="Search officials"></label>`;
@@ -948,14 +1034,14 @@ function vOfficials() {
   return h + `<div id="olist">${offList(f, q)}</div>` + `<p class="note">Party is shown for partisan offices.${LOC.partyNote ? ' ' + esc(LOC.partyNote) : ''} Some state offices are filled by the legislature or the courts instead of by voters. Each person\u2019s next election comes from the elections on the Vote tab. <a href="#learn">How it all fits together</a>.</p>${ck ? `<p class="checked">${ICON.check}Data last checked ${esc(ck)}</p>` : ''}`;
 }
 function offList(f, q) {
-  const list = C.officials.filter(x => shown(x) && (f === 'mine' ? mineOff(x) : f === 'all' || offOf(x).level === f) && (!q || [x.name, offOf(x).label, x.area, x.title, dLabel(x), PARTY[x.party] || ''].join(' ').toLowerCase().includes(q)));
-  if (!list.length) return `<div class="empty"><h3>No one matches</h3><p class="muted">${f === 'mine' ? 'Add your districts on the Vote tab, or show everyone.' : 'Try another search.'}</p></div>`;
+  const list = C.officials.filter(x => shown(x) && (f === 'mine' ? mineOff(x) : f === 'all' || offOf(x).level === f) && (!q || textHas([x.name, offOf(x).label, x.area, x.title, dLabel(x), PARTY[x.party] || '', offOf(x).role || ''].join(' '), q)));
+  if (!list.length) return `<div class="empty"><h3>No one matches</h3><p class="muted">${f === 'mine' ? 'Add your address in your profile, or show everyone.' : 'Try another search.'}</p></div>`;
   const fold = f === 'all' && !q;
   return (fold ? '<p class="muted small">Tap a level to see its officials.</p>' : '') + LEVELS.map(([lv, name]) => {
     const part = list.filter(x => offOf(x).level === lv);
     if (!part.length) return '';
-    if (fold) return `<details class="olv lv-${esc(lv)}" data-lv="${esc(lv)}"${OOPEN.has(lv) ? ' open' : ''}><summary><span>${esc(name)}</span><small>${part.length} ${part.length === 1 ? 'person' : 'people'}</small></summary><div class="grid">${part.map(offCard).join('')}</div></details>`;
-    return `<h3 class="day">${esc(name)} <small>${part.length}</small></h3><div class="grid">${part.map(offCard).join('')}</div>`;
+    if (fold) return `<details class="olv lv-${esc(lv)}" data-lv="${esc(lv)}"${OOPEN.has(lv) ? ' open' : ''}><summary><span>${esc(name)}</span><small>${part.length} ${part.length === 1 ? 'person' : 'people'}</small></summary><div class="grid">${part.map(x => offCard(x)).join('')}</div></details>`;
+    return `<h3 class="day">${esc(name)} <small>${part.length}</small></h3><div class="grid">${part.map(x => offCard(x, f === 'mine')).join('')}</div>`;
   }).join('');
 }
 const OOPEN = new Set();
@@ -1038,16 +1124,8 @@ const one = k => { const l = k ? nowHolders(k) : []; return l.length === 1 ? l[0
 
 function bLayers(b) {
   let h = '<div class="layers">';
-  for (const [lv, name, what, offs] of b.rows || []) {
-    let people;
-    if (MY) {
-      const mine = offs.flatMap(k => C.officials.filter(x => x.office === k && isCurrent(x) && mineOff(x)));
-      people = mine.length ? mine.map(x => `<button class="lp" data-act="off" data-id="${esc(x.id)}"><span><b>${esc(x.name)}</b><small>${esc(offOf(x).label)}${x.district ? ', ' + esc(dLabel(x)) : ''}</small></span>${ICON.right}</button>`).join('')
-        : lv === 'city' && !inCity() ? (MY.via === 'zip' || !MY.place ? `<p class="muted small">Add your street address on the Vote tab to see your ${esc(LOC.city)} council member, if you live in the city.</p>` : `<p class="muted small">You live outside ${esc(LOC.city)}, so your town or the county handles these.</p>`) : '';
-    } else people = `<p class="muted small">${offs.map(k => esc(glanceName(k))).join(' \u00b7 ')}</p>`;
-    h += `<div class="layer lv-${esc(lv)}"><h4>${esc(name)}</h4><p class="small">${esc(what)}</p>${people}</div>`;
-  }
-  return h + '</div>' + (MY ? `<p class="muted small">Using ${esc(myLabel())}. Tap a name for contact info.</p>` : `<div class="btns"><a class="btn" href="#vote">${ICON.search}Find the people who represent you</a></div>`);
+  for (const [lv, name, what, offs] of b.rows || []) h += `<div class="layer lv-${esc(lv)}"><h4>${esc(name)}</h4><p class="small">${esc(what)}</p><p class="muted small">${offs.map(k => esc(glanceName(k))).join(' \u00b7 ')}</p></div>`;
+  return h + '</div>' + (MY ? `<div class="btns"><a class="btn" href="#officials">${ICON.gov}See who represents you</a></div>` : `<div class="btns"><a class="btn" href="#me">${ICON.search}Find the people who represent you</a></div>`);
 }
 function bGlance(b) {
   return (b.groups || []).map(([lv, name, keys]) => `<details class="glg lv-${esc(lv)}"><summary><span>${esc(name)} <small>${keys.filter(k => C.offices[k]).length} offices</small></span></summary><div class="glist">` + keys.filter(k => C.offices[k]).map(k => {
@@ -1080,6 +1158,7 @@ function bRoster(b) {
     return of ? nowHolders(k).map(x => `<button class="seat" data-act="off" data-id="${esc(x.id)}"><span><b>${esc(of.label)}</b><small>${esc(x.name)}${x.party && !of.noParty ? ' \u00b7 ' + esc(PARTY[x.party]) : ''}</small>${nx ? `<small>Next election: ${esc(nx)}</small>` : ''}</span>${ICON.right}</button>`).join('') : '';
   }).join('') + '</div>';
 }
+const GLOSS = () => GOVL().flatMap(l => (l.blocks || []).filter(b => b && b.type === 'glossary').flatMap(b => (b.items || []).map(([t, d]) => ({t, d, lv: l.id}))));
 const bGloss = b => (b.items || []).map(([t, d]) => `<details class="gl"><summary>${esc(t)}</summary><p>${fill(d)}</p></details>`).join('');
 const BLOCKS = {layers: bLayers, glance: bGlance, who: bWho, list: bList, steps: bSteps, facts: bFacts, table: bTable, branches: bBranches, flow: bFlow, roster: bRoster, glossary: bGloss};
 function srcBox(lists) {
@@ -1128,12 +1207,12 @@ function vLearn() {
   const L = GOVL();
   if (!L.length) return '<div class="empty"><h3>Nothing here yet</h3><p class="muted">This app doesn\u2019t have a guide for this state yet.</p></div>';
   const cur = L.find(l => l.id === S.lv) || L[0], i = L.indexOf(cur), nx = L[i + 1];
-  let h = `<div class="hd"><h2>${esc(C.gov.title || 'How government works')}</h2></div>${C.gov.sub ? `<p class="muted">${esc(C.gov.sub)}</p>` : ''}`;
+  let h = `<a class="newhere who" href="#officials">${ICON.gov}<span><b>Who’s who</b><small>Every city, county, state and federal official, with how to reach them.${MY ? ' Yours come first.' : ''}</small></span>${ICON.right}</a>`;
+  h += `<div class="hd"><h2>${esc(C.gov.title || 'How government works')}</h2></div>${C.gov.sub ? `<p class="muted">${esc(C.gov.sub)}</p>` : ''}`;
   const quiz = QUIZ().length > 0, inQuiz = quiz && S.lv === 'quiz';
   h += `<div class="chips lvchips" role="group" aria-label="Level of government">${L.map(l => `<button class="chip" data-act="lv" data-id="${esc(l.id)}" aria-pressed="${!inQuiz && l === cur}">${esc(l.tab)}</button>`).join('')}${quiz ? `<button class="chip" data-act="lv" data-id="quiz" aria-pressed="${inQuiz}">${ICON.check}Quiz</button>` : ''}</div>`;
   if (inQuiz) return h + `<div class="lvhead lv-overview"><h3 class="big">Who chooses whom?</h3><p class="lede">${QUIZ().length} quick questions about who elects, appoints or hires each office. Tap an answer to see if you\u2019re right.</p></div>` + vQuiz();
   h += `<div class="lvhead lv-${esc(cur.id)}"><h3 class="big">${esc(cur.title)}</h3>${cur.intro ? `<p class="lede">${fill(cur.intro)}</p>` : ''}</div>`;
-  h += jumpMenu(cur);
   h += (cur.blocks || []).map((b, j) => learnBlock(b, j, cur.id)).join('');
   h += '<div class="btns">' + (LVNAME[cur.id] ? `<button class="btn" data-act="golevel" data-id="${esc(cur.id)}">${ICON.gov}See the ${esc(LVNAME[cur.id])} officials</button>` : '')
     + (nx ? `<button class="btn ghost" data-act="lv" data-id="${esc(nx.id)}">Next: ${esc(nx.tab)}${ICON.right}</button>` : quiz ? `<button class="btn ghost" data-act="lv" data-id="quiz">${ICON.check}Take the quiz</button>` : `<button class="btn ghost" data-act="lv" data-id="${esc(L[0].id)}">Back to the start</button>`) + '</div>';
@@ -1142,7 +1221,165 @@ function vLearn() {
   return h + `<p class="note">Names, party counts and next elections come from the Officials and Vote tabs, so they change when those do. The rules come from the state constitution, the city charter and official sources.</p>${ck ? `<p class="checked">${ICON.check}Data last checked ${esc(ck)}</p>` : ''}`;
 }
 
+/* ---------- Home, profile, first-run setup and search ---------- */
+/* Reminders the person added, so the profile can list them (the alerts themselves live in the phone's calendar). */
+let REMS = get(LS, 'hub.rems', []);
+if (!Array.isArray(REMS)) REMS = [];
+REMS = REMS.filter(r => r && typeof r.ev === 'string' && isYmd(r.key)).slice(-40);
+function noteRem(ev, key, all) {
+  REMS = REMS.filter(r => !(r.ev === ev && r.key === key && !!r.all === !!all)).concat([{ev, key, all: !!all}]).slice(-40);
+  put(LS, 'hub.rems', REMS);
+}
+/* Civic passport: a stamp for each kind of meeting you went to, plus a few things you can do. All on this phone, all self-reported. */
+const PASS_KINDS = [
+  ['council', 'City Council'], ['commission', 'County Commission'], ['schoolboard', 'School board'], ['elections', 'Election Commission'],
+  ['party', 'A party or political club'], ['civic', 'A civic or campus group'], ['wrote', 'Wrote to an official'], ['polls', 'Worked the polls'], ['voted', 'Voted']
+];
+const PASS_DO = {wrote: 'Send a message to one of your officials from Who\u2019s who.', polls: 'Sign up on the Vote tab, then work an election.', voted: 'Vote in any election: early, by mail or on Election Day.'};
+let PASS = get(LS, 'hub.pass', null);
+if (!PASS || typeof PASS !== 'object') PASS = {};
+PASS.n = PASS.n && typeof PASS.n === 'object' ? PASS.n : {};
+PASS.done = Array.isArray(PASS.done) ? PASS.done.filter(k => typeof k === 'string').slice(-200) : [];
+const savePass = () => put(LS, 'hub.pass', PASS);
+function passKind(g) {
+  if (!g) return 'civic';
+  if (['council', 'commission', 'schoolboard', 'elections'].includes(g.id)) return g.id;
+  return /republican|democrat|\bparty\b|pachyderm|\bgop\b|libertarian/i.test(g.name + ' ' + g.about + ' ' + (g.focus || '')) ? 'party' : 'civic';
+}
+const passLabel = k => (PASS_KINDS.find(p => p[0] === k) || [k, k])[1];
+function addStamp(k, occ) {
+  PASS.n[k] = (+PASS.n[k] || 0) + 1;
+  if (occ) PASS.done.push(occ);
+  savePass();
+}
+/* Meetings you said you'd go to that have ended in the last two weeks and haven't been answered yet. */
+function didYouGo() {
+  const t = today(), now = Date.now(), out = [];
+  for (const k of PLAN) {
+    if (PASS.done.includes(k)) continue;
+    const at = k.lastIndexOf('@'), ev = evById(k.slice(0, at)), key = k.slice(at + 1);
+    if (!ev || key < addDays(t, -14)) continue;
+    const o = occAt(ev, key);
+    if (o && !o.cx && o.e < now) out.push(o);
+  }
+  return out.sort((a, b) => b.s - a.s).slice(0, 3);
+}
+function wentRows() {
+  return didYouGo().map(o => `<div class="went"><p><b>Did you go?</b> ${esc(o.ev.title)}, ${esc(fDate(dayIn(o.s, hubTz())))}</p><div class="btns"><button class="btn acc" data-act="went" ${occAttrs(o)}>${ICON.stamp}I went</button><button class="btn ghost" data-act="notwent" ${occAttrs(o)}>Not this time</button></div></div>`).join('');
+}
+function passGrid() {
+  const n = PASS_KINDS.filter(([k]) => +PASS.n[k] > 0).length;
+  return `<p class="muted">${n ? `${n} of ${PASS_KINDS.length} stamps so far.` : 'Go to different kinds of meetings and collect a stamp for each.'} Tap one to see how to get it.</p><div class="pass">${PASS_KINDS.map(([k, l]) => { const c = +PASS.n[k] || 0; return `<button class="stampb${c ? ' got' : ''}" data-act="stamp" data-id="${esc(k)}" aria-label="${esc(l + (c ? ', stamped ' + c + (c === 1 ? ' time' : ' times') : ', not yet'))}">${c ? ICON.stamp : ''}<span>${esc(l)}</span>${c > 1 ? `<small>\u00d7${c}</small>` : ''}</button>`; }).join('')}</div>`;
+}
+function sStamp(sh) {
+  const k = sh.id, c = +PASS.n[k] || 0, meet = !PASS_DO[k];
+  const g = meet && ['council', 'commission', 'schoolboard', 'elections'].includes(k) ? grp(k) : null;
+  let h = `<div class="shead"><div><p class="kick">Civic passport</p><h2 id="sh-t">${esc(passLabel(k))}</h2></div><button class="x" data-act="close" aria-label="Close">${ICON.x}</button></div>`;
+  h += `<p>${c ? `Stamped ${c} ${c === 1 ? 'time' : 'times'}.` : 'Not stamped yet.'} ${esc(meet ? 'Tap \u201cI\u2019m going\u201d on one of these meetings, and the app asks afterward if you went. Or add a stamp yourself.' : PASS_DO[k])}</p>`;
+  h += `<div class="btns col"><button class="btn acc" data-act="stampadd" data-id="${esc(k)}">${ICON.stamp}${meet ? 'I went to one' : 'I did this'}</button>${g ? `<a class="btn" href="#group-${esc(g.id)}">${ICON.cal}When ${esc(g.name)} meets</a>` : ''}${c ? `<button class="btn ghost" data-act="stampdel" data-id="${esc(k)}">Remove a stamp</button>` : ''}</div>`;
+  return h;
+}
+
+/* What changed: cancelled or moved meetings coming up, and officeholders arriving or leaving. */
+function changes() {
+  const t = today(), out = [];
+  for (const o of upcoming(56).filter(x => x.cx || x.mv).slice(0, 6)) {
+    const d = fDate(dayIn(o.s, hubTz()));
+    out.push(`<button class="chgrow" data-act="occ" ${occAttrs(o)}>${o.cx ? `<b>Cancelled:</b> ${esc(o.ev.title)}, ${esc(fDate(o.key))}` : `<b>${o.date !== o.key ? 'Moved' : 'New time'}:</b> ${esc(o.ev.title)}, now ${esc(d)} at ${esc(whenText(o))}`}${ICON.right}</button>`);
+  }
+  for (const x of C.officials) {
+    const of = offOf(x), seat = of.label + (x.district ? ', ' + dLabel(x) : '');
+    if (x.vacant && x.from >= addDays(t, -60)) out.push(`<button class="chgrow" data-act="off" data-id="${esc(x.id)}"><b>Vacant:</b> ${esc(seat)}, since ${esc(fDate(x.from))}${ICON.right}</button>`);
+    else if (!x.vacant && x.from && x.from >= addDays(t, -30) && x.from <= addDays(t, 60)) out.push(`<button class="chgrow" data-act="off" data-id="${esc(x.id)}"><b>${x.from > t ? 'Taking office' : 'New'}:</b> ${esc(x.name)}, ${esc(seat)}${x.from > t ? ', ' + esc(fDate(x.from)) : ''}${ICON.right}</button>`);
+  }
+  return out;
+}
+const DEADLINES = [['register', 'Register to vote by'], ['absentee', 'Ask for a mail ballot by'], ['early', 'Early voting starts'], ['earlyEnd', 'Early voting ends']];
+function homeElection() {
+  const e = upcomingElections()[0];
+  if (!e) return '';
+  const t = today(), dl = DEADLINES.map(([k, l]) => [e[k], l]).filter(([d]) => d && d >= t).sort((a, b) => a[0] < b[0] ? -1 : 1)[0];
+  const d = rel(e.date);
+  return `<section class="sec"><h3>Next election</h3><button class="nextel" data-act="elec" data-id="${esc(e.id)}"><span class="kick">${esc(d || 'Coming up')}</span><b class="big">${esc(fDateLong(e.date))}, ${esc(e.date.slice(0, 4))}</b><span>${esc(e.name)}</span><span class="badges">${ballotPill(e)}${statusPill(e)}</span><span class="muted">${dl ? esc(dl[1] + ' ' + fDateLong(dl[0])) + '.' : 'The Election Commission posts the deadlines closer to the date.'}</span></button><div class="btns"><a class="btn" href="#vote">${ICON.ballot}Your ballot</a></div></section>`;
+}
+function vHome() {
+  if (!D.groups.length) return emptyHub();
+  let h = `<label class="search home">${ICON.search}<input id="hq" type="search" placeholder="Search groups, officials, events, words" autocomplete="off" value="${esc(S.hq || '')}" aria-label="Search everything"></label><div id="hres">${S.hq ? searchResults(S.hq) : ''}</div><div id="hbody"${S.hq ? ' hidden' : ''}>`;
+  if (!get(LS, 'hub.setup', 0) && !MY && !FOLLOW.length) h += `<button class="newhere setup" data-act="setup">${ICON.flag}<span><b>New here? Set up in 3 quick steps</b><small>Where you live, what you\u2019re after, and which groups to follow.</small></span>${ICON.right}</button>`;
+  const went = wentRows();
+  if (went) h += `<section class="sec">${went}</section>`;
+  const week = upcoming(7).filter(o => !o.cx).slice(0, 5);
+  h += `<section class="sec"><div class="hd2"><h3>This week</h3><a href="#upcoming">See all</a></div>${week.length ? week.map(evRow).join('') : '<p class="muted">Nothing on the calendar this week.</p>'}</section>`;
+  h += homeElection();
+  const mine = FOLLOW.map(grp).filter(Boolean);
+  h += `<section class="sec"><div class="hd2"><h3>Your groups</h3><a href="#groups">All groups</a></div>${mine.length ? mine.map(g => { const nx = groupNext(g); return `<a class="mini" href="#group-${esc(g.id)}">${gBadge(g, 'sm')}<span><b>${esc(g.name)}</b><small>${nx ? 'Next: ' + esc(fDate(dayIn(nx.s, hubTz()))) + ' \u00b7 ' + esc(whenText(nx)) : 'No dates yet'}</small></span></a>`; }).join('') : `<p class="muted">Tap the star on a group to see its next meeting here.</p><div class="btns"><a class="btn" href="#start">${ICON.people}Find a group</a></div>`}</section>`;
+  const ch = changes();
+  if (ch.length) h += `<section class="sec"><h3>What changed</h3>${ch.join('')}</section>`;
+  h += `<section class="sec"><h3>Shortcuts</h3><div class="shorts"><a href="#me">${ICON.pin}<span>Find my districts</span></a><a href="#officials">${ICON.mail}<span>Write to my officials</span></a><a href="#learn">${ICON.book}<span>How government works</span></a><a href="#start">${ICON.flag}<span>New here? Start here</span></a></div></section>`;
+  return h + '</div>' + statusLine();
+}
+
+/* One search for everything: groups, officials, upcoming events and the words in Learn. */
+function searchResults(q) {
+  q = tv(q);
+  if (!q) return '';
+  const gs = D.groups.filter(g => textHas(gText(g), q)).slice(0, 6);
+  const os = C.officials.filter(x => shown(x) && textHas([x.name, offOf(x).label, x.area, x.title, dLabel(x), PARTY[x.party] || '', offOf(x).role || ''].join(' '), q)).slice(0, 8);
+  const seen = new Set(), es = upcoming(56).filter(o => !o.cx && textHas([o.ev.title, (grp(o.ev.group) || {}).name, o.ev.place, o.ev.notes].join(' '), q) && !seen.has(o.ev.id) && seen.add(o.ev.id)).slice(0, 6);
+  const ws = GLOSS().filter(w => textHas(w.t + ' ' + w.d, q)).slice(0, 6);
+  if (!gs.length && !os.length && !es.length && !ws.length) return `<div class="empty"><h3>Nothing matches \u201c${esc(q)}\u201d</h3><p class="muted">Try a name, an office like \u201cmayor\u201d, or a group like \u201cYR\u201d.</p></div>`;
+  let h = '';
+  if (gs.length) h += `<h3 class="day">Groups</h3>` + gs.map(g => `<a class="mini" href="#group-${esc(g.id)}">${gBadge(g, 'sm')}<span><b>${esc(g.name)}</b><small>${esc(g.focus || '')}</small></span></a>`).join('');
+  if (os.length) h += `<h3 class="day">Officials</h3><div class="grid">${os.map(x => offCard(x)).join('')}</div>`;
+  if (es.length) h += `<h3 class="day">Events</h3>` + es.map(evRow).join('');
+  if (ws.length) h += `<h3 class="day">Words</h3>` + ws.map(w => `<details class="gl"><summary>${esc(w.t)}</summary><p>${fill(w.d)}</p></details>`).join('');
+  return h;
+}
+
+/* First-run setup: where you live, what you're after, groups to follow. */
+function fitGroups() {
+  const p = S.picks || [];
+  return D.groups.filter(g => !p.length || g.tags.some(t => p.includes(t)));
+}
+function sSetup(sh) {
+  const st = sh.step || 1;
+  let h = `<div class="shead"><div><p class="kick">Step ${st} of 3</p><h2 id="sh-t">${st === 1 ? 'Where do you live?' : st === 2 ? 'What are you after?' : 'Groups that fit'}</h2></div><button class="x" data-act="setskip" aria-label="Close">${ICON.x}</button></div>`;
+  if (st === 1) {
+    h += `<p class="muted">Your address shows your districts, your ballot and who represents you. A zip code works for a quick look. It stays on this phone.</p><label class="fld" for="su-addr">Street address or zip code<input id="su-addr" type="text" autocomplete="street-address" value="${esc(S.addr || '')}" placeholder="${esc(LOC.example || '101 E 11th St, Chattanooga, TN')}"></label>`;
+    h += `<div class="btns col"><button class="btn pri" data-act="setnext" data-id="look">${ICON.search}Find my districts</button><button class="btn ghost" data-act="setnext">Skip this step</button></div>`;
+  } else if (st === 2) {
+    h += `<p class="muted">Pick as many as you like.</p><div class="chips wrap">${TAGS.map(([k, , l]) => `<button class="chip" data-act="supick" data-tag="${esc(k)}" aria-pressed="${(S.picks || []).includes(k)}">${esc(l)}</button>`).join('')}</div>`;
+    h += `<div class="btns col"><button class="btn pri" data-act="setnext">Next${ICON.right}</button></div>`;
+  } else {
+    const list = fitGroups();
+    h += `<p class="muted">Tap the star to follow a group. Its meetings show on your Home screen.</p>${list.map(g => `<div class="gpick">${gBadge(g, 'sm')}<span><b>${esc(g.name)}</b><small>${esc(g.focus || '')}</small></span>${followBtn(g)}</div>`).join('') || '<p class="muted">No groups match those picks yet.</p>'}`;
+    h += `<div class="btns col"><button class="btn pri" data-act="setdone">${ICON.check}Done</button></div>`;
+  }
+  return h;
+}
+
+/* Profile: you, your districts, your groups and plans, your passport, and the app itself. Nothing leaves the phone. */
+function vMe() {
+  const mine = FOLLOW.map(grp).filter(Boolean), plan = upcoming(400).filter(o => !o.cx && going(o)).slice(0, 8);
+  const rems = REMS.map(r => { const ev = evById(r.ev); return ev && (r.all || r.key >= today()) ? [r, ev] : null; }).filter(Boolean).reverse().slice(0, 8);
+  let h = `<div class="hd"><h2>Your profile</h2></div><p class="muted">Everything here stays on this phone. There\u2019s no account to make.</p>`;
+  h += `<section class="sec"><h3>About you</h3>${meBox(true)}</section>`;
+  h += myBlock();
+  h += `<section class="sec"><h3>Groups you follow</h3>${mine.length ? mine.map(g => `<div class="gpick">${gBadge(g, 'sm')}<a href="#group-${esc(g.id)}"><b>${esc(g.name)}</b></a>${followBtn(g)}</div>`).join('') : `<p class="muted">None yet.</p><div class="btns"><a class="btn" href="#start">${ICON.people}Find a group</a></div>`}</section>`;
+  h += `<section class="sec"><h3>Your plan</h3>${plan.length ? plan.map(evRow).join('') : '<p class="muted">Tap \u201cI\u2019m going\u201d on an event to add it here.</p>'}</section>`;
+  if (rems.length) h += `<section class="sec"><h3>Reminders you added</h3><p class="muted small">They\u2019re in your phone\u2019s calendar, with alerts.</p>${rems.map(([r, ev]) => `<p class="remrow">${ICON.bell}<span><b>${esc(ev.title)}</b><small>${r.all ? 'Every time it meets' : esc(fDateLong(r.key))}</small></span></p>`).join('')}</section>`;
+  h += `<section class="sec"><h3>Civic passport</h3>${wentRows()}${passGrid()}</section>`;
+  h += `<section class="sec"><h3>Suggest or report</h3><p class="muted">It goes to the people who keep this app up to date.</p><div class="btns col"><button class="btn" data-act="report" data-kind="event">${ICON.calPlus}Suggest an event</button><button class="btn" data-act="report" data-kind="problem" data-id="me">${ICON.flag}Report a problem</button><button class="btn" data-act="report" data-kind="idea" data-id="me">${ICON.edit}Suggest a change</button></div></section>`;
+  const inst = typeof installBtn === 'function' ? installBtn() : '';
+  h += `<section class="sec"><h3>This app</h3><div class="btns col">${inst ? `<button class="btn" data-act="install">${ICON.dl}Install the app</button>` : ''}<button class="btn" data-act="refresh">${ICON.repeat}Check for updates</button><button class="btn" data-act="setup">${ICON.flag}Run the setup again</button><button class="btn ghost" data-act="forget">Forget everything on this phone</button></div>${typeof statusLine === 'function' ? statusLine() : ''}</section>`;
+  const org = !!get(LS, 'hub.orgtools', false);
+  h += `<section class="sec"><button class="btn ghost wide" data-act="orgtools" aria-pressed="${org}">${ICON.gear}${org ? 'Hide organizer tools' : 'I help run this app'}</button>${org && typeof organizerSection === 'function' ? organizerSection() : ''}</section>`;
+  return h;
+}
+
 /* ---------- sheets ---------- */
+/* The page a report is about: tabs by name, plus the pages that have no tab of their own. */
+const pageName = id => ({officials: 'Who\u2019s who', me: 'Profile'})[id] || (TABS.find(t => t[0] === (TAB_OF[id] || id)) || [0, ''])[1];
 const reportBtn = (kind, id, key) => `<button class="srcl" data-act="report" data-kind="${esc(kind)}" data-id="${esc(id)}"${key ? ` data-key="${esc(key)}"` : ''}>${ICON.flag}Report a mistake</button>`;
 const srcA = (u, label) => okUrl(u) ? `<a class="srcl" href="${esc(okUrl(u))}" target="_blank" rel="noopener">${ICON.link}${esc(label || 'Source: ' + host(okUrl(u)))}</a>` : '';
 const fixA = (tab, row) => { const f = fixLink(tab, row); return f ? f.replace(/^ \u00b7 /, '').replace('<a ', `<a class="srcl" `).replace('">Fix', `">${ICON.edit}Fix`) : ''; };
@@ -1156,22 +1393,35 @@ function sOcc(sh) {
   else if (o.mv || o.note) h += `<p class="chg">${o.mv ? (o.date !== o.key ? 'Moved from ' + esc(fDateLong(o.key)) + '. ' : 'Different time than usual. ') : ''}${esc(o.note)}</p>`;
   h += `<ul class="facts"><li>${ICON.clock}<span><b>${esc(fDateLong(d))}</b><br>${esc(whenText(o))}</span></li>`;
   const pl = o.place || ev.place, mq = mapQuery(o);
-  if (pl || ev.address) h += `<li>${ICON.pin}<span>${esc(pl)}${ev.address ? `<br><span class="muted">${esc(ev.address)}</span>` : ''}${mq ? `<br><a class="lnk" href="${esc(mapUrl(mq))}" target="_blank" rel="noopener">Directions</a>` : ''}</span></li>`;
+  if (pl || ev.address) h += `<li>${ICON.pin}<span>${esc(pl)}${ev.address ? `<br><span class="muted">${esc(ev.address)}</span>` : ''}</span></li>`;
   if (okUrl(ev.online)) h += `<li>${ICON.video}<span>Online: <a href="${esc(okUrl(ev.online))}" target="_blank" rel="noopener">join link</a></span></li>`;
   else if (ev.online) h += `<li>${ICON.video}<span>${esc(ev.online)}</span></li>`;
   h += `<li>${ICON.repeat}<span>${esc(rule(ev))}</span></li></ul>`;
   h += meetLinks(ev);
   if (ev.notes) h += `<p>${esc(ev.notes)}</p>`;
   if (g.tip && !o.cx) h += `<div class="tip"><b>First time?</b> ${esc(g.tip)}</div>`;
-  if (live) {
-    h += `<div class="btns"><button class="btn ${on ? 'ghost on' : 'acc'}" data-act="going" ${occAttrs(o)} aria-pressed="${on}">${ICON.going}${on ? 'Going \u00b7 tap to remove' : 'I\u2019m going'}</button></div>`;
-    h += `<h3>Get a reminder</h3><p class="muted">Adds it to your phone\u2019s calendar with alerts a day before and an hour before.</p><div class="btns"><button class="btn pri" data-act="remind" ${occAttrs(o)}>${ICON.bell}Remind me</button>${ev.freq !== 'once' ? `<button class="btn" data-act="remind-all" ${occAttrs(o)}>${ICON.repeat}Remind me every time</button>` : ''}</div>`;
-    h += `<p class="muted small">Or add it to <a href="${esc(gcalUrl(o))}" target="_blank" rel="noopener">Google Calendar</a> or <a href="${esc(outlookUrl(o))}" target="_blank" rel="noopener">Outlook</a>, which use your usual alert settings.</p>`;
-    h += `<h3>Bring a friend</h3><div class="btns"><button class="btn" data-act="share" ${occAttrs(o)}>${ICON.share}Text a friend</button><button class="btn ghost" data-act="copy" ${occAttrs(o)}>${ICON.copy}Copy details</button></div>`;
-  }
+  if (o.hol && !o.cx) h += `<p class="chg holn">${esc(o.hol)}. Groups often skip regular meetings around holidays, so check the agenda or the group\u2019s page before you go.</p>`;
   const src = okUrl(ev.src);
-  h += `<p class="src">${ev.sure === 'official' ? 'Time from the official calendar' : ev.sure === 'reported' ? 'Time from a public listing, not an official calendar' : 'Time from the organizer'}</p><div class="srcs">${srcA(src)}${reportBtn('occ', ev.id, o.key)}</div>`;
-  return h + `<div class="foot"><a class="btn ghost" href="#group-${esc(g.id)}" data-act="close-go">About this group${ICON.right}</a></div>`;
+  const more = `<div class="omore" hidden><p class="src">${ev.sure === 'official' ? 'Time from the official calendar' : ev.sure === 'reported' ? 'Time from a public listing, not an official calendar' : 'Time from the organizer'}</p><div class="btns col">${src ? `<a class="btn ghost" href="${esc(src)}" target="_blank" rel="noopener">${ICON.link}Source: ${esc(host(src))}</a>` : ''}<button class="btn ghost" data-act="report" data-kind="occ" data-id="${esc(ev.id)}" data-key="${esc(o.key)}">${ICON.flag}Report a mistake</button>${fixA('meetings', ev.row)}<a class="btn ghost" href="#group-${esc(g.id)}">${ICON.people}About this group</a></div></div>`;
+  h += `<div class="acts5">${live ? `<button class="btn ${on ? 'ghost on' : 'acc'}" data-act="going" ${occAttrs(o)} aria-pressed="${on}">${ICON.going}${on ? 'Going' : 'I\u2019m going'}</button><button class="btn pri" data-act="addcal" ${occAttrs(o)}>${ICON.calPlus}Add to calendar</button>` : ''}${live && mq ? `<a class="btn" href="${esc(mapUrl(mq))}" target="_blank" rel="noopener">${ICON.pin}Directions</a>` : ''}${live ? `<button class="btn" data-act="share" ${occAttrs(o)}>${ICON.share}Share</button>` : ''}<button class="btn ghost" data-act="omore" aria-expanded="false">More${ICON.down}</button></div>`;
+  return h + more;
+}
+/* Add to calendar: the phone's calendar with alerts, every date, or Google and Outlook. */
+function sAddCal(sh) {
+  const ev = evById(sh.ev), o = ev && occAt(ev, sh.key);
+  if (!o) return '';
+  const g = grp(ev.group);
+  let h = `<div class="shead">${gBadge(g)}<div><p class="kick">Add to calendar</p><h2 id="sh-t">${esc(ev.title)}</h2></div><button class="x" data-act="close" aria-label="Close">${ICON.x}</button></div>`;
+  h += `<p class="muted">Your phone\u2019s calendar gets alerts a day before and an hour before. Google and Outlook use your usual alert settings.</p><div class="btns col">`;
+  h += `<button class="btn pri" data-act="remind" ${occAttrs(o)}>${ICON.bell}Just this one, ${esc(fShort(o.date))}</button>`;
+  if (ev.freq !== 'once') h += `<button class="btn" data-act="remind-all" ${occAttrs(o)}>${ICON.repeat}Every time it meets</button>`;
+  h += `<a class="btn" href="${esc(gcalUrl(o))}" target="_blank" rel="noopener">${ICON.calPlus}Google Calendar</a><a class="btn" href="${esc(outlookUrl(o))}" target="_blank" rel="noopener">${ICON.calPlus}Outlook</a>`;
+  return h + `</div><div class="foot"><button class="btn ghost" data-act="occ" ${occAttrs(o)}>${ICON.left}Back to the event</button></div>`;
+}
+/* Suggest or report: the three ways to help, from one button at the end of every page. */
+function sHelp(sh) {
+  const id = sh.id || '';
+  return `<div class="shead"><div><p class="kick">Help keep this app right</p><h2 id="sh-t">Suggest or report</h2></div><button class="x" data-act="close" aria-label="Close">${ICON.x}</button></div><p class="muted">It goes to the people who keep the app up to date. It takes a minute.</p><div class="btns col"><button class="btn" data-act="report" data-kind="event">${ICON.calPlus}Suggest an event</button><button class="btn" data-act="report" data-kind="problem" data-id="${esc(id)}">${ICON.flag}Report a problem</button><button class="btn" data-act="report" data-kind="idea" data-id="${esc(id)}">${ICON.edit}Suggest a change</button></div>`;
 }
 function sOff(sh) {
   const x = C.officials.find(y => y.id === sh.id);
@@ -1200,7 +1450,7 @@ let ME = (v => ({name: String((v && v.name) || ''), street: String((v && v.stree
 let DRAFTGEN = [];
 const prettyAddr = s => String(s || '').toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase()).replace(/\b(Ne|Nw|Se|Sw)\b/g, m => m.toUpperCase()).replace(/,\s*([A-Za-z]{2}),?\s*(\d{5}(?:-\d{4})?)\s*$/, (m, s2, z) => ', ' + s2.toUpperCase() + ' ' + z);
 const myStreet = () => ME.set ? ME.street : MY && MY.via === 'address' ? (S.addr && !/^\d{5}(-\d{4})?$/.test(S.addr.trim()) ? S.addr.trim() : prettyAddr(MY.label)) : '';
-const meBox = () => `<div class="mebox"><p class="small muted">Your name and street address fill in the sign-off on every message below. They\u2019re saved on this phone only.</p><label class="fld" for="me-name">Your name<input id="me-name" type="text" autocomplete="name" maxlength="80" value="${esc(ME.name)}"></label><label class="fld" for="me-street">Your street address<input id="me-street" type="text" autocomplete="street-address" maxlength="140" value="${esc(myStreet())}"></label></div>`;
+const meBox = inProfile => `<div class="mebox"><p class="small muted">${inProfile ? 'Your name and street address sign the messages you write to officials, and your name greets you on Home.' : 'Your name and street address fill in the sign-off on every message below.'} They\u2019re saved on this phone only.</p><label class="fld" for="me-name">Your name<input id="me-name" type="text" autocomplete="name" maxlength="80" value="${esc(ME.name)}"></label><label class="fld" for="me-street">Your street address<input id="me-street" type="text" autocomplete="street-address" maxlength="140" value="${esc(myStreet())}"></label></div>`;
 /* Where the writer lives, as the message puts it: "District 4, which you represent" when the lookup shows they're in it. */
 function liveIn(x) {
   const of = offOf(x), seat = of.seat, key = {cc: 'cc', comm: 'comm', hd: 'hd', sd: 'sd', cd: 'cd'}[seat], known = !!MY && MY.via !== 'zip';
@@ -1244,7 +1494,7 @@ function reportAbout(sh) {
   if (sh.what === 'occ') { const ev = evById(sh.id); return ev ? 'Meeting: ' + ev.title + ' (' + grp(ev.group).name + ')' + (isYmd(sh.key) ? ', ' + sh.key : '') : ''; }
   if (sh.what === 'group') { const g = grp(sh.id); return g ? 'Group: ' + g.name : ''; }
   if (sh.what === 'event') { const g = sh.id && grp(sh.id); return 'New event' + (g ? ' for ' + g.name : ''); }
-  if (sh.what === 'problem' || sh.what === 'idea') { const t = (TABS.find(t => t[0] === (TAB_OF[sh.id] || sh.id)) || [0, ''])[1]; return (sh.what === 'problem' ? 'Problem: ' : 'Suggestion: ') + (t ? t + ' tab' : 'the app'); }
+  if (sh.what === 'problem' || sh.what === 'idea') { const t = pageName(sh.id); return (sh.what === 'problem' ? 'Problem: ' : 'Suggestion: ') + (t ? t + (TABS.some(x => x[1] === t) ? ' tab' : ' page') : 'the app'); }
   return '';
 }
 const RPT = () => { const r = D.hub.report || {}; return {form: okUrl(r.form), email: okEmail(r.email)}; };
@@ -1279,7 +1529,7 @@ let lastFocus = null;
 function renderSheet() {
   const el = $('sheet'), sh = S.sheet;
   let h = '';
-  if (sh) { try { h = ({occ: sOcc, off: sOff, elec: sElec, install: sInstall, report: sReport, copy: sCopy})[sh.kind](sh) || ''; } catch (e) { h = ''; } }
+  if (sh) { try { h = ({occ: sOcc, off: sOff, elec: sElec, install: sInstall, report: sReport, copy: sCopy, addcal: sAddCal, help: sHelp, setup: sSetup, stamp: sStamp})[sh.kind](sh) || ''; } catch (e) { h = ''; } }
   if (!h) { S.sheet = null; el.hidden = true; el.innerHTML = ''; document.body.style.overflow = ''; return; }
   el.innerHTML = `<div class="card" role="dialog" aria-modal="true" aria-labelledby="sh-t">${h}</div>`;
   el.hidden = false;
@@ -1287,8 +1537,20 @@ function renderSheet() {
   const x = el.querySelector('.x');
   if (x) x.focus({preventScroll: true});
 }
-function openSheet(sh) { lastFocus = document.activeElement; S.sheet = sh; renderSheet(); put(SSn, 'hub.ui', S); }
-function closeSheet() { S.sheet = null; renderSheet(); put(SSn, 'hub.ui', S); if (lastFocus && lastFocus.isConnected) lastFocus.focus({preventScroll: true}); }
+function openSheet(sh) {
+  const was = !!S.sheet;
+  if (!was) lastFocus = document.activeElement;
+  S.sheet = sh; renderSheet(); put(SSn, 'hub.ui', S);
+  /* One history step per open sheet: Back closes it. A sheet opened from another sheet replaces it on the same step. */
+  try { if (S.sheet && !(history.state && history.state.hubSheet)) history.pushState({hubSheet: 1}, ''); } catch (e) {}
+  const c = $('sheet').querySelector('.card');
+  if (c) c.scrollTop = 0;
+}
+function closeSheet(fromBack) {
+  if (!fromBack && history.state && history.state.hubSheet) { try { history.back(); return; } catch (e) {} }
+  S.sheet = null; renderSheet(); put(SSn, 'hub.ui', S); if (lastFocus && lastFocus.isConnected) lastFocus.focus({preventScroll: true});
+}
+window.addEventListener('popstate', e => { if (S.sheet && !(e.state && e.state.hubSheet)) closeSheet(true); });
 
 /* ---------- toast, calendar file, copy ---------- */
 let toastT = 0, toastFn = null;
@@ -1367,12 +1629,42 @@ function rerender(a) {
 }
 document.addEventListener('click', e => {
   if (e.target.id === 'sheet') { closeSheet(); return; }
+  /* A link inside a sheet takes the sheet's place in history, so Back from the new page returns to the page under the sheet. */
+  const ln = e.target.closest('#sheet a[href^="#"]');
+  if (ln && S.sheet && !ln.closest('[data-act]')) {
+    e.preventDefault();
+    const href = ln.getAttribute('href');
+    S.sheet = null; renderSheet();
+    try { if (history.state && history.state.hubSheet) history.replaceState(null, '', href); else history.pushState(null, '', href); } catch (x) { location.hash = href; return; }
+    onHash();
+    return;
+  }
   const a = e.target.closest('[data-act]');
   if (!a) return;
   const act = a.dataset.act, id = a.dataset.id;
   if (act === 'occ') openSheet({kind: 'occ', ev: a.dataset.ev, key: a.dataset.key});
   else if (act === 'close') closeSheet();
   else if (act === 'close-go') { S.sheet = null; renderSheet(); }
+  else if (act === 'help') openSheet({kind: 'help', id});
+  else if (act === 'addcal') openSheet({kind: 'addcal', ev: a.dataset.ev, key: a.dataset.key});
+  else if (act === 'omore') { const c = a.closest('.card'), m = c && c.querySelector('.omore'); if (m) { m.hidden = !m.hidden; a.setAttribute('aria-expanded', String(!m.hidden)); if (!m.hidden) m.scrollIntoView({block: 'nearest'}); } }
+  else if (act === 'went' || act === 'notwent') {
+    const ev = evById(a.dataset.ev), o = ev && occAt(ev, a.dataset.key);
+    if (o) { const k = planKey(o), pk = passKind(grp(ev.group)); if (act === 'went') { addStamp(pk, k); toast('Stamped: ' + passLabel(pk) + '.'); } else { PASS.done.push(k); savePass(); } render(); }
+  }
+  else if (act === 'stamp') openSheet({kind: 'stamp', id});
+  else if (act === 'stampadd') { addStamp(id); renderSheet(); render(); toast('Stamped: ' + passLabel(id) + '.'); }
+  else if (act === 'stampdel') { PASS.n[id] = Math.max(0, (+PASS.n[id] || 0) - 1); savePass(); renderSheet(); render(); }
+  else if (act === 'setup') openSheet({kind: 'setup', step: 1});
+  else if (act === 'setnext') {
+    const st = (S.sheet && S.sheet.step) || 1;
+    if (st === 1 && id === 'look') { const el = $('su-addr'), v = el ? tv(el.value) : ''; if (v) { S.addr = v; runLookup(v); } }
+    S.sheet = {kind: 'setup', step: Math.min(3, st + 1)}; renderSheet();
+  }
+  else if (act === 'supick') { const t = a.dataset.tag, i = S.picks.indexOf(t); if (i < 0) S.picks.push(t); else S.picks.splice(i, 1); put(LS, 'hub.picks', S.picks); renderSheet(); render(); }
+  else if (act === 'setdone' || act === 'setskip') { put(LS, 'hub.setup', 1); closeSheet(); render(); }
+  else if (act === 'forget') { if (a.dataset.sure !== '1') { a.dataset.sure = '1'; a.textContent = 'Tap again to forget everything'; return; } forgetAll(); }
+  else if (act === 'orgtools') { put(LS, 'hub.orgtools', !get(LS, 'hub.orgtools', false)); rerender(a); }
   else if (act === 'fall') { S.f.g = []; saveF(); rerender(a); }
   else if (act === 'fg') { const i = S.f.g.indexOf(id); if (i < 0) S.f.g.push(id); else S.f.g.splice(i, 1); saveF(); rerender(a); }
   else if (act === 'ffirst') { S.f.first = !S.f.first; saveF(); rerender(a); }
@@ -1388,7 +1680,7 @@ document.addEventListener('click', e => {
   }
   else if (act === 'day') { S.sel = a.dataset.d; if (S.sel.slice(0, 7) !== S.cal) S.cal = S.sel.slice(0, 7); rerender(a); }
   else if (act === 'group') { if (!e.target.closest('a,button')) location.hash = 'group-' + id; }
-  else if (act === 'follow') { const i = FOLLOW.indexOf(id); if (i < 0) FOLLOW.push(id); else FOLLOW.splice(i, 1); put(LS, 'hub.follow', FOLLOW); rerender(a); toast(i < 0 ? 'Following. Use \u201cMy groups\u201d on Upcoming to see just these.' : 'Unfollowed.'); }
+  else if (act === 'follow') { const i = FOLLOW.indexOf(id); if (i < 0) FOLLOW.push(id); else FOLLOW.splice(i, 1); put(LS, 'hub.follow', FOLLOW); rerender(a); if (S.sheet) renderSheet(); toast(i < 0 ? 'Following. Its meetings show on your Home screen.' : 'Unfollowed.'); }
   else if (act === 'pick') { const t = a.dataset.tag, i = S.picks.indexOf(t); if (i < 0) S.picks.push(t); else S.picks.splice(i, 1); put(LS, 'hub.picks', S.picks); rerender(a); }
   else if (act === 'copy') {
     const ev = evById(a.dataset.ev), o = ev && occAt(ev, a.dataset.key);
@@ -1397,12 +1689,12 @@ document.addEventListener('click', e => {
   else if (act === 'ics') { const ev = evById(a.dataset.ev), o = ev && occAt(ev, a.dataset.key); if (o) saveIcs([o], slug(ev.title + '-' + o.date) + '.ics'); }
   else if (act === 'remind' || act === 'remind-all') {
     const ev = evById(a.dataset.ev), list = ev ? remindList(ev, a.dataset.key, act === 'remind-all') : [];
-    if (list.length) saveIcs(list, slug(ev.title + (act === 'remind-all' ? '-every-date' : '-' + list[0].date)) + '.ics', ALERTS);
+    if (list.length) { saveIcs(list, slug(ev.title + (act === 'remind-all' ? '-every-date' : '-' + list[0].date)) + '.ics', ALERTS); noteRem(ev.id, a.dataset.key, act === 'remind-all'); }
     else toast('No upcoming dates to add.');
   }
   else if (act === 'going') {
     const ev = evById(a.dataset.ev), o = ev && occAt(ev, a.dataset.key);
-    if (o) { const on = toggleGoing(o); renderSheet(); render(); toast(on ? 'Added to My plan. Find it on Upcoming.' : 'Removed from My plan.'); }
+    if (o) { const on = toggleGoing(o); renderSheet(); render(); toast(on ? 'Added to your plan. It shows on your Home screen and profile.' : 'Removed from your plan.'); }
   }
   else if (act === 'share') { const ev = evById(a.dataset.ev), o = ev && occAt(ev, a.dataset.key); if (o) shareOcc(o); }
   else if (act === 'fplan') { S.f.plan = !S.f.plan; saveF(); rerender(a); }
@@ -1477,6 +1769,7 @@ document.addEventListener('input', e => {
   if (id === 'gq') { S.q = e.target.value; const gg = $('ggrid'); if (gg) gg.innerHTML = groupCards(); }
   else if (id === 'oq') { S.oq = e.target.value; const ol = $('olist'); if (ol) ol.innerHTML = offList(S.of === 'mine' && !MY ? 'all' : S.of || (MY ? 'mine' : 'all'), tv(S.oq).toLowerCase()); }
   else if (id === 'addr') S.addr = e.target.value;
+  else if (id === 'hq') { S.hq = e.target.value.slice(0, 80); const r = $('hres'), hb = $('hbody'); if (r) r.innerHTML = searchResults(S.hq); if (hb) hb.hidden = !!tv(S.hq); }
   else if (id === 'me-name' || id === 'me-street') {
     if (id === 'me-name') ME.name = e.target.value.slice(0, 80); else { ME.street = e.target.value.slice(0, 140); ME.set = true; }
     put(LS, 'hub.me', ME);
@@ -1514,13 +1807,20 @@ function applyHash() {
     if (ev && occAt(ev, key)) { S.tab = 'upcoming'; S.group = ''; S.sheet = {kind: 'occ', ev: ev.id, key}; return 'sheet'; }
   }
 }
-window.addEventListener('hashchange', () => {
+function onHash() {
   const before = S.tab + S.group;
   if (applyHash() === 'sheet') { render(); renderSheet(); return; }
   if (S.sheet && S.sheet.kind !== 'install') { S.sheet = null; renderSheet(); }
   render();
   if (before !== S.tab + S.group) window.scrollTo(0, 0);
-});
+}
+window.addEventListener('hashchange', onHash);
+/* Forget everything this app saved on the phone: name, address, groups, plans, reminders list and passport. */
+function forgetAll() {
+  for (const k of ['hub.my', 'hub.me', 'hub.follow', 'hub.plan', 'hub.pass', 'hub.rems', 'hub.picks', 'hub.filters', 'hub.setup', 'hub.org', 'hub.orgtools']) put(LS, k, null);
+  put(SSn, 'hub.ui', null);
+  try { history.replaceState(null, '', '#home'); location.reload(); } catch (e) { location.hash = '#home'; }
+}
 
 /* ---------- the Google Sheet behind the schedule ---------- */
 const CFG = window.HUB_CONFIG || {};
@@ -1844,7 +2144,11 @@ if (!PREVIEW && !SINGLE && 'serviceWorker' in navigator && webOrigin()) {
   S.f.g = S.f.g.filter(grp);
   const deep = applyHash() === 'sheet';
   render();
-  if (deep) renderSheet();
+  if (deep) {
+    renderSheet();
+    /* Opened straight to an event: put the events page under it, so Back closes the event instead of leaving the app. */
+    try { const h = location.hash; history.replaceState(null, '', '#upcoming'); history.pushState({hubSheet: 1}, '', h); } catch (e) {}
+  } else if (!location.hash && !get(LS, 'hub.setup', 0) && !MY && !FOLLOW.length && D.groups.length && !PREVIEW) openSheet({kind: 'setup', step: 1});
   if (SHEET_ID) loadSheet(false);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && SHEET_ID && Date.now() - LOAD.at > 10 * 60000) loadSheet(false); });
   /* On the Claude page, keep the open view across new versions of the page. */

@@ -173,6 +173,19 @@ HUB = {
 # Offices: what the job is, who votes for it, how long a term runs, and which district list it belongs to.
 # 'seat' says whose ballot it is on: state (all Tennessee), county, city, or a district list (cc, comm, hd, sd, cd).
 OFFICES = {
+    'town-board': {'label': 'Town council or commission', 'level': 'town', 'seat': 'town', 'term': 4, 'noParty': True,
+                   'role': 'Governs one of the county\u2019s other cities or towns: passes its budget and local laws and oversees its services.',
+                   'who': 'Voters who live in that town, in nonpartisan elections', 'chosen': 'Elected by the town\u2019s voters'},
+    'circuit-judge': {'label': 'Circuit Court Judge', 'level': 'courts', 'seat': 'county', 'term': 8,
+                      'role': 'Hears civil lawsuits, divorces and appeals from General Sessions Court.', 'who': 'All Hamilton County voters'},
+    'criminal-judge': {'label': 'Criminal Court Judge', 'level': 'courts', 'seat': 'county', 'term': 8,
+                       'role': 'Hears felony cases and appeals of misdemeanors.', 'who': 'All Hamilton County voters'},
+    'chancellor': {'label': 'Chancellor', 'level': 'courts', 'seat': 'county', 'term': 8,
+                   'role': 'Runs Chancery Court, which hears cases about contracts, estates, land and government decisions.', 'who': 'All Hamilton County voters'},
+    'sessions-judge': {'label': 'General Sessions Judge', 'level': 'courts', 'seat': 'county', 'term': 8,
+                       'role': 'Hears traffic cases, misdemeanors, small civil claims and the first steps of felony cases.', 'who': 'All Hamilton County voters'},
+    'juvenile-judge': {'label': 'Juvenile Court Judge', 'level': 'courts', 'seat': 'county', 'term': 8,
+                       'role': 'Hears cases about children, including delinquency, custody and support.', 'who': 'All Hamilton County voters'},
     'city-mayor': {'label': 'Mayor of Chattanooga', 'level': 'city', 'seat': 'city', 'term': 4,
                    'role': 'Runs city government day to day, including city departments, police and fire, and the proposed city budget.',
                    'who': 'Voters who live in the City of Chattanooga'},

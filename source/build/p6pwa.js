@@ -76,12 +76,42 @@ function rerender(a) {
 }
 document.addEventListener('click', e => {
   if (e.target.id === 'sheet') { closeSheet(); return; }
+  /* A link inside a sheet takes the sheet's place in history, so Back from the new page returns to the page under the sheet. */
+  const ln = e.target.closest('#sheet a[href^="#"]');
+  if (ln && S.sheet && !ln.closest('[data-act]')) {
+    e.preventDefault();
+    const href = ln.getAttribute('href');
+    S.sheet = null; renderSheet();
+    try { if (history.state && history.state.hubSheet) history.replaceState(null, '', href); else history.pushState(null, '', href); } catch (x) { location.hash = href; return; }
+    onHash();
+    return;
+  }
   const a = e.target.closest('[data-act]');
   if (!a) return;
   const act = a.dataset.act, id = a.dataset.id;
   if (act === 'occ') openSheet({kind: 'occ', ev: a.dataset.ev, key: a.dataset.key});
   else if (act === 'close') closeSheet();
   else if (act === 'close-go') { S.sheet = null; renderSheet(); }
+  else if (act === 'help') openSheet({kind: 'help', id});
+  else if (act === 'addcal') openSheet({kind: 'addcal', ev: a.dataset.ev, key: a.dataset.key});
+  else if (act === 'omore') { const c = a.closest('.card'), m = c && c.querySelector('.omore'); if (m) { m.hidden = !m.hidden; a.setAttribute('aria-expanded', String(!m.hidden)); if (!m.hidden) m.scrollIntoView({block: 'nearest'}); } }
+  else if (act === 'went' || act === 'notwent') {
+    const ev = evById(a.dataset.ev), o = ev && occAt(ev, a.dataset.key);
+    if (o) { const k = planKey(o), pk = passKind(grp(ev.group)); if (act === 'went') { addStamp(pk, k); toast('Stamped: ' + passLabel(pk) + '.'); } else { PASS.done.push(k); savePass(); } render(); }
+  }
+  else if (act === 'stamp') openSheet({kind: 'stamp', id});
+  else if (act === 'stampadd') { addStamp(id); renderSheet(); render(); toast('Stamped: ' + passLabel(id) + '.'); }
+  else if (act === 'stampdel') { PASS.n[id] = Math.max(0, (+PASS.n[id] || 0) - 1); savePass(); renderSheet(); render(); }
+  else if (act === 'setup') openSheet({kind: 'setup', step: 1});
+  else if (act === 'setnext') {
+    const st = (S.sheet && S.sheet.step) || 1;
+    if (st === 1 && id === 'look') { const el = $('su-addr'), v = el ? tv(el.value) : ''; if (v) { S.addr = v; runLookup(v); } }
+    S.sheet = {kind: 'setup', step: Math.min(3, st + 1)}; renderSheet();
+  }
+  else if (act === 'supick') { const t = a.dataset.tag, i = S.picks.indexOf(t); if (i < 0) S.picks.push(t); else S.picks.splice(i, 1); put(LS, 'hub.picks', S.picks); renderSheet(); render(); }
+  else if (act === 'setdone' || act === 'setskip') { put(LS, 'hub.setup', 1); closeSheet(); render(); }
+  else if (act === 'forget') { if (a.dataset.sure !== '1') { a.dataset.sure = '1'; a.textContent = 'Tap again to forget everything'; return; } forgetAll(); }
+  else if (act === 'orgtools') { put(LS, 'hub.orgtools', !get(LS, 'hub.orgtools', false)); rerender(a); }
   else if (act === 'fall') { S.f.g = []; saveF(); rerender(a); }
   else if (act === 'fg') { const i = S.f.g.indexOf(id); if (i < 0) S.f.g.push(id); else S.f.g.splice(i, 1); saveF(); rerender(a); }
   else if (act === 'ffirst') { S.f.first = !S.f.first; saveF(); rerender(a); }
@@ -97,7 +127,7 @@ document.addEventListener('click', e => {
   }
   else if (act === 'day') { S.sel = a.dataset.d; if (S.sel.slice(0, 7) !== S.cal) S.cal = S.sel.slice(0, 7); rerender(a); }
   else if (act === 'group') { if (!e.target.closest('a,button')) location.hash = 'group-' + id; }
-  else if (act === 'follow') { const i = FOLLOW.indexOf(id); if (i < 0) FOLLOW.push(id); else FOLLOW.splice(i, 1); put(LS, 'hub.follow', FOLLOW); rerender(a); toast(i < 0 ? 'Following. Use \u201cMy groups\u201d on Upcoming to see just these.' : 'Unfollowed.'); }
+  else if (act === 'follow') { const i = FOLLOW.indexOf(id); if (i < 0) FOLLOW.push(id); else FOLLOW.splice(i, 1); put(LS, 'hub.follow', FOLLOW); rerender(a); if (S.sheet) renderSheet(); toast(i < 0 ? 'Following. Its meetings show on your Home screen.' : 'Unfollowed.'); }
   else if (act === 'pick') { const t = a.dataset.tag, i = S.picks.indexOf(t); if (i < 0) S.picks.push(t); else S.picks.splice(i, 1); put(LS, 'hub.picks', S.picks); rerender(a); }
   else if (act === 'copy') {
     const ev = evById(a.dataset.ev), o = ev && occAt(ev, a.dataset.key);
@@ -106,12 +136,12 @@ document.addEventListener('click', e => {
   else if (act === 'ics') { const ev = evById(a.dataset.ev), o = ev && occAt(ev, a.dataset.key); if (o) saveIcs([o], slug(ev.title + '-' + o.date) + '.ics'); }
   else if (act === 'remind' || act === 'remind-all') {
     const ev = evById(a.dataset.ev), list = ev ? remindList(ev, a.dataset.key, act === 'remind-all') : [];
-    if (list.length) saveIcs(list, slug(ev.title + (act === 'remind-all' ? '-every-date' : '-' + list[0].date)) + '.ics', ALERTS);
+    if (list.length) { saveIcs(list, slug(ev.title + (act === 'remind-all' ? '-every-date' : '-' + list[0].date)) + '.ics', ALERTS); noteRem(ev.id, a.dataset.key, act === 'remind-all'); }
     else toast('No upcoming dates to add.');
   }
   else if (act === 'going') {
     const ev = evById(a.dataset.ev), o = ev && occAt(ev, a.dataset.key);
-    if (o) { const on = toggleGoing(o); renderSheet(); render(); toast(on ? 'Added to My plan. Find it on Upcoming.' : 'Removed from My plan.'); }
+    if (o) { const on = toggleGoing(o); renderSheet(); render(); toast(on ? 'Added to your plan. It shows on your Home screen and profile.' : 'Removed from your plan.'); }
   }
   else if (act === 'share') { const ev = evById(a.dataset.ev), o = ev && occAt(ev, a.dataset.key); if (o) shareOcc(o); }
   else if (act === 'fplan') { S.f.plan = !S.f.plan; saveF(); rerender(a); }
@@ -186,6 +216,7 @@ document.addEventListener('input', e => {
   if (id === 'gq') { S.q = e.target.value; const gg = $('ggrid'); if (gg) gg.innerHTML = groupCards(); }
   else if (id === 'oq') { S.oq = e.target.value; const ol = $('olist'); if (ol) ol.innerHTML = offList(S.of === 'mine' && !MY ? 'all' : S.of || (MY ? 'mine' : 'all'), tv(S.oq).toLowerCase()); }
   else if (id === 'addr') S.addr = e.target.value;
+  else if (id === 'hq') { S.hq = e.target.value.slice(0, 80); const r = $('hres'), hb = $('hbody'); if (r) r.innerHTML = searchResults(S.hq); if (hb) hb.hidden = !!tv(S.hq); }
   else if (id === 'me-name' || id === 'me-street') {
     if (id === 'me-name') ME.name = e.target.value.slice(0, 80); else { ME.street = e.target.value.slice(0, 140); ME.set = true; }
     put(LS, 'hub.me', ME);
@@ -223,13 +254,20 @@ function applyHash() {
     if (ev && occAt(ev, key)) { S.tab = 'upcoming'; S.group = ''; S.sheet = {kind: 'occ', ev: ev.id, key}; return 'sheet'; }
   }
 }
-window.addEventListener('hashchange', () => {
+function onHash() {
   const before = S.tab + S.group;
   if (applyHash() === 'sheet') { render(); renderSheet(); return; }
   if (S.sheet && S.sheet.kind !== 'install') { S.sheet = null; renderSheet(); }
   render();
   if (before !== S.tab + S.group) window.scrollTo(0, 0);
-});
+}
+window.addEventListener('hashchange', onHash);
+/* Forget everything this app saved on the phone: name, address, groups, plans, reminders list and passport. */
+function forgetAll() {
+  for (const k of ['hub.my', 'hub.me', 'hub.follow', 'hub.plan', 'hub.pass', 'hub.rems', 'hub.picks', 'hub.filters', 'hub.setup', 'hub.org', 'hub.orgtools']) put(LS, k, null);
+  put(SSn, 'hub.ui', null);
+  try { history.replaceState(null, '', '#home'); location.reload(); } catch (e) { location.hash = '#home'; }
+}
 
 /* ---------- the Google Sheet behind the schedule ---------- */
 const CFG = window.HUB_CONFIG || {};
@@ -553,7 +591,11 @@ if (!PREVIEW && !SINGLE && 'serviceWorker' in navigator && webOrigin()) {
   S.f.g = S.f.g.filter(grp);
   const deep = applyHash() === 'sheet';
   render();
-  if (deep) renderSheet();
+  if (deep) {
+    renderSheet();
+    /* Opened straight to an event: put the events page under it, so Back closes the event instead of leaving the app. */
+    try { const h = location.hash; history.replaceState(null, '', '#upcoming'); history.pushState({hubSheet: 1}, '', h); } catch (e) {}
+  } else if (!location.hash && !get(LS, 'hub.setup', 0) && !MY && !FOLLOW.length && D.groups.length && !PREVIEW) openSheet({kind: 'setup', step: 1});
   if (SHEET_ID) loadSheet(false);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && SHEET_ID && Date.now() - LOAD.at > 10 * 60000) loadSheet(false); });
   /* On the Claude page, keep the open view across new versions of the page. */

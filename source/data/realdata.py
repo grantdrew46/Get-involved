@@ -574,7 +574,8 @@ ZIPS = {
 }
 
 # Party splits in the legislature from Jan. 2027, counted from Open States' member files (updated Dec. 22, 2026).
-FACTS = {'senateSplit': '27 R, 6 D', 'houseSplit': '69 R, 30 D', 'checked': AS_OF}
+# Tennessee's nine U.S. House members: 8 R, 1 D now, and again after Jan 3, 2027 (official Nov 3, 2026 totals, sos.tn.gov).
+FACTS = {'senateSplit': '27 R, 6 D', 'houseSplit': '69 R, 30 D', 'tnHouseSplit': '8 R, 1 D', 'checked': AS_OF}
 
 # Where this copy of the app is set up. Another county or state would change these and the data above.
 LOCALE = {'state': 'TN', 'stateName': 'Tennessee', 'county': 'Hamilton', 'countyName': 'Hamilton County', 'city': 'Chattanooga',

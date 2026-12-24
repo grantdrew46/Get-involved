@@ -35,6 +35,7 @@ C_HEAD = ['meeting', 'date', "what's happening", 'new date', 'new start', 'new e
 hub = HUB['hub']
 settings = [['hub name', hub['name']], ['city or area', hub['place']], ['extra line under the title', hub['tagline']], ['time zone', 'Eastern'], ['welcome message', hub['welcome']], ['show sample note', 'no'],
             ['Tennessee Senate party split', CIVIC['facts']['senateSplit']], ['Tennessee House party split', CIVIC['facts']['houseSplit']],
+            ['Tennessee U.S. House delegation party split', CIVIC['facts']['tnHouseSplit']],
             ['report form link', hub['report']['form']], ['report email', hub['report']['email']],
             ['data last checked', day(CIVIC['facts']['checked']).strftime('%b ') + str(day(CIVIC['facts']['checked']).day) + day(CIVIC['facts']['checked']).strftime(', %Y')]]
 faq = [[f['q'], f['a']] for f in hub['faq']]
@@ -74,7 +75,7 @@ GUIDE = [
     ('Setting up the report form', 'Make a Google Form with two short-answer or paragraph questions: "What is this about?" and "What should change?". Choose Get pre-filled link, type ABOUT in the first answer and DETAILS in the second, then copy the link into "report form link". In the form\u2019s Responses tab, link it to this spreadsheet so reports land in a new tab.'),
     ('Data last checked', 'Settings tab. The date someone last checked these tabs against official sources. The app shows it on the Vote, Officials and Learn tabs. The scheduled tasks update it.'),
     ('Change the welcome text', 'Settings, FAQ and Links tabs.'),
-    ('Party splits', 'Settings tab. \u201cTennessee Senate party split\u201d and \u201cTennessee House party split\u201d show on the app\u2019s Learn tab. Write them like 27 R, 6 D.'),
+    ('Party splits', 'Settings tab. \u201cTennessee Senate party split\u201d and \u201cTennessee House party split\u201d show on the app\u2019s Learn tab, and \u201cTennessee U.S. House delegation party split\u201d shows Tennessee\u2019s nine members of Congress. Write them like 27 R, 6 D.'),
     ('', None),
     ('Good for (Groups tab)', 'Any of: Young members, Social, Volunteering, Issues, Learning, Leadership, Campus, Online. Separate with commas.'),
     ('Time zone', 'Leave blank when a meeting is in the hub\'s time zone (Settings tab).'),

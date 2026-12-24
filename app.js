@@ -1412,30 +1412,31 @@ const MAPS = {
   overview: {
     title: 'How the layers fit together',
     sub: 'Each layer splits power between a leader who runs it, a body that writes its laws, and courts. Tap any piece to open it in its own map.',
-    cols: [236, 24, 236, 24, 236], gap: 92,
+    cols: [290, 60, 260, 60, 290], gap: 96,
     place: {federal: [1, 1, 5], state: [2, 1, 5], county: [3, 1], school: [3, 3], city: [3, 5]},
-    edges: [['federal', 'state', 'U.S. law comes first', {lab: 'r'}], ['state', 'county', 'sets its powers', {lab: 'r'}], ['state', 'school', 'sets school law', {lab: 'r'}], ['state', 'city', 'charter under state law', {lab: 'r', w: 105}]],
+    edges: [['federal', 'state', 'U.S. law comes first', {lab: 'r'}], ['state', 'county', 'sets its powers', {lab: 'r'}], ['state', 'school', 'sets school law', {lab: 'r'}], ['state', 'city', 'charter under state law', {lab: 'r', w: 105}],
+      ['county', 'school', 'funds', {k: 'c', fs: 'r', ts: 'l'}], ['federal.scotus', 'state.courts', 'can review state rulings on federal law', {k: 'c', lab: 'r', w: 150, lt: .3}]],
     nodes: {
       federal: {t: 'Federal government', ab: 'Federal', s: 'Laws for the whole country', offices: ['president', 'vice-president', 'us-senate', 'us-house', 'us-supreme-court'], open: 'federal',
-        chips: [['pres', 'President'], ['senate', 'Senate'], ['house', 'House'], ['scotus', 'Supreme Court']],
+        chips: [{id: 'pres', t: 'President', k: 'Executive'}, {id: 'leg', t: 'Congress', k: 'Legislative', parts: [['senate', 'Senate'], ['house', 'House']]}, {id: 'scotus', t: 'Supreme Court', k: 'Judicial'}],
         role: 'Handles national matters: defense, foreign policy, Social Security and federal taxes. The U.S. Constitution and federal law come before state law.',
         powers: [V('state', 'law comes first', 'Federal law and the U.S. Constitution come before state law when they conflict.')]},
       state: {t: 'State of Tennessee', ab: 'State', s: 'State laws, the state budget and courts', offices: ['governor', 'state-senate', 'state-house', 'tn-supreme-court'], open: 'state',
-        chips: [['gov', 'Governor'], ['ga', 'General Assembly'], ['courts', 'Courts']],
+        chips: [{id: 'gov', t: 'Governor', k: 'Executive'}, {id: 'ga', t: 'General Assembly', k: 'Legislative', wide: 1}, {id: 'courts', t: 'Courts', k: 'Judicial'}],
         role: 'Writes the laws counties and cities live under, runs state services, and draws the maps for legislative and congressional districts.',
-        checks: [V('federal', 'law comes first', 'Federal law and the U.S. Constitution come first.')],
+        checks: [V('federal', 'law comes first', 'Federal law and the U.S. Constitution come first. The U.S. Supreme Court can review state court rulings that turn on federal law.')],
         powers: [V('county', 'sets its powers', 'Counties are arms of the state. Hamilton County needed state lawmakers\u2019 special legislation even to try a mayoral term limit.'), V('city', 'sets charter rules', 'Cities get their charters under state law. Chattanooga amends its charter by council vote and referendum.')]},
       county: {t: 'Hamilton County', ab: 'County', s: 'County services, the jail and courts', offices: ['county-mayor', 'county-commission'], open: 'county',
-        chips: [['mayor', 'Mayor'], ['comm', 'Commission'], ['courts', 'Courts']],
+        chips: [{id: 'mayor', t: 'Mayor', k: 'Executive'}, {id: 'comm', t: 'Commission', k: 'Legislative'}, {id: 'courts', t: 'Courts', k: 'Judicial'}],
         role: 'Funds the schools, the jail and the courts, and runs county services for everyone in the county, inside and outside cities.',
         checks: [V('state', 'sets its powers', 'State law decides what the county may do.')],
         powers: [V('school', 'funds', 'The County Commission decides how much local money the schools get.')]},
       school: {t: 'Schools', ab: 'Schools', s: 'Hamilton County Schools', offices: ['school-board', 'superintendent'], open: 'county',
-        chips: [['school', 'School board'], ['supt', 'Superintendent']],
+        chips: [{id: 'school', t: 'School board', k: 'Sets policy'}, {id: 'supt', t: 'Superintendent', k: 'Runs the schools'}],
         role: 'The school board sets policy, approves the school budget and hires the superintendent. City schools merged into the county system in 1997, so city residents vote here too.',
         checks: [V('county', 'funds', 'The County Commission decides how much local money the schools get, and fills vacancies on the board.')]},
       city: {t: 'City of Chattanooga', ab: 'City', s: 'Police, fire and city streets', offices: ['city-mayor', 'city-council', 'city-judge'], open: 'city',
-        chips: [['mayor', 'Mayor'], ['council', 'Council'], ['court', 'City Court']],
+        chips: [{id: 'mayor', t: 'Mayor', k: 'Executive'}, {id: 'council', t: 'Council', k: 'Legislative'}, {id: 'court', t: 'City Court', k: 'Judicial'}],
         role: 'Runs police, fire and public works inside city limits. City residents pay both city and county property taxes.',
         checks: [V('state', 'charter rules', 'The city\u2019s charter works under state law.')]}
     }
@@ -1443,9 +1444,11 @@ const MAPS = {
   city: {
     title: 'A strong mayor runs the city; the council writes its laws',
     sub: 'City races are nonpartisan, and it takes a majority to win. The council confirms the mayor\u2019s department heads and board members.',
-    cols: [236, 24, 236, 24, 236], gap: 96,
-    place: {voters: [1, 1, 5], mayor: [2, 1], council: [2, 5], team: [3, 1], court: [3, 3], atty: [3, 5]},
-    edges: [['voters', 'mayor', 'elect citywide', {lab: 'r'}], ['voters', 'court', 'elect, 8-year term', {lab: 'r'}], ['voters', 'council', 'elect by district', {lab: 'l'}], ['mayor', 'team', 'appoints', {lab: 'r'}], ['council', 'atty', 'picks with the mayor', {lab: 'r', w: 100}]],
+    cols: [236, 96, 118, 118, 110, 118, 118], gap: 100,
+    place: {voters: [1, 1, 7], court: [2, 1], mayor: [2, 3, 2], council: [2, 6, 2], team: [3, 4, 3], atty: [4, 4, 3]},
+    edges: [['voters', 'court', 'elect, 8-year term', {lab: 'r'}], ['voters', 'mayor', 'elect citywide', {lab: 'r'}], ['voters', 'council', 'elect by district', {lab: 'r'}],
+      ['mayor', 'team', 'appoints', {f: .8, lab: 'l'}], ['council', 'team', 'confirms', {f: .2, lab: 'r'}], ['mayor', 'atty', 'picks with the council', {f: .15, ts: 'l', lab: 'l', w: 110}], ['council', 'atty', 'picks with the mayor', {f: .95, ts: 'r', lab: 'l', w: 78}],
+      ['mayor', 'council', 'can veto, proposes budget', {k: 'c', fs: 'r', ts: 'l', fy: .3, lab: 'a', w: 104}], ['council', 'mayor', 'overrides veto, passes budget', {k: 'c', fs: 'l', ts: 'r', fy: .7, lab: 'b', w: 104}]],
     nodes: {
       voters: {t: 'City voters', s: ['Only residents inside city limits vote', 'Runoff if no one wins a majority'], kind: 'voters',
         role: 'City voters elect the mayor, the nine council members and the City Court judge. Charter amendments also go to city voters, as in March 2025.',
@@ -1477,9 +1480,10 @@ const MAPS = {
   county: {
     title: 'The mayor runs the county; the commission holds the purse',
     sub: 'Voters elect the mayor, the commission, the school board, the county officers and the judges. Most county races are partisan.',
-    cols: [236, 24, 236, 24, 236], gap: 92,
+    cols: [236, 110, 236, 110, 236], gap: 100,
     place: {voters: [1, 1, 5], mayor: [2, 1], comm: [2, 3], school: [2, 5], depts: [3, 1], officers: [3, 3], supt: [3, 5], courts: [4, 3], ecomm: [4, 5], clerk: [5, 3]},
-    edges: [['voters', 'mayor', 'elect countywide', {lab: 'r'}], ['voters', 'comm', 'elect by district', {lab: 'r'}], ['voters', 'school', 'elect by district', {lab: 'r'}], ['mayor', 'depts', 'appoints', {f: .3, lab: 'r', ly: .72}], ['comm', 'depts', 'confirms', {f: .15, t: .8, y: .32}], ['comm', 'officers', 'fills vacancies', {f: .6, lab: 'r'}], ['school', 'supt', 'hires', {lab: 'r'}], ['courts', 'clerk', 'chancellors appoint', {lab: 'r'}]],
+    edges: [['voters', 'mayor', 'elect countywide', {lab: 'r'}], ['voters', 'comm', 'elect by district', {lab: 'r'}], ['voters', 'school', 'elect by district', {lab: 'r'}], ['mayor', 'depts', 'appoints', {f: .3, lab: 'r', ly: .72}], ['comm', 'depts', 'confirms', {f: .15, t: .8, y: .62}], ['comm', 'officers', 'fills vacancies', {f: .6, lab: 'r'}], ['school', 'supt', 'hires', {lab: 'r'}], ['courts', 'clerk', 'chancellors appoint', {lab: 'r'}],
+      ['mayor', 'comm', 'can veto, proposes budget', {k: 'c', fs: 'r', ts: 'l', fy: .3, lab: 'a', w: 104}], ['comm', 'mayor', 'overrides veto, adopts budget', {k: 'c', fs: 'l', ts: 'r', fy: .7, lab: 'b', w: 104}], ['comm', 'school', 'funds', {k: 'c', fs: 'r', ts: 'l', fy: .3}], ['comm', 'courts', 'funds', {k: 'c', fs: 'r', ts: 'r', fy: .7, ty: .5, d: 55, ls: 1}]],
     nodes: {
       voters: {t: 'County voters', s: 'Also elect the sheriff, trustee, register, clerks and assessor (4-year terms)', kind: 'voters',
         role: 'County voters, inside and outside the cities, elect the county mayor, eleven commissioners, eleven school board members, the county officers, and the judges, district attorney and public defender.',
@@ -1528,9 +1532,10 @@ const MAPS = {
   },
   state: {
     title: 'Voters elect few officials; other branches pick the rest', sub: 'Voters choose the governor, legislators and trial judges directly. The governor, the legislature and the Supreme Court pick nearly everyone else.',
-    cols: [236, 24, 236, 24, 236], gap: 84,
+    cols: [236, 110, 236, 110, 236], gap: 110,
     place: {voters: [1, 1, 5], gov: [2, 1], ga: [2, 5], cabinet: [3, 1], courts: [3, 3], officers: [3, 5], ag: [4, 3]},
-    edges: [['voters', 'gov', 'elect', {lab: 'r'}], ['voters', 'courts', 'keep or remove (retention vote)', {lab: 'r'}], ['voters', 'ga', 'elect by district', {lab: 'l'}], ['gov', 'cabinet', 'appoints', {f: .36, lab: 'r'}], ['gov', 'courts', 'appoints', {f: .86, t: .27}], ['ga', 'courts', 'confirms', {f: .14, t: .73}], ['ga', 'officers', 'elects', {f: .64, lab: 'r'}], ['courts', 'ag', 'Supreme Court appoints', {lab: 'r'}]],
+    edges: [['voters', 'gov', 'elect', {lab: 'r'}], ['voters', 'courts', 'keep or remove (retention vote)', {lab: 'r', ly: .12}], ['voters', 'ga', 'elect by district', {lab: 'r'}], ['gov', 'cabinet', 'appoints', {f: .36, lab: 'l'}], ['gov', 'courts', 'appoints', {f: .86, t: .27, y: .35}], ['ga', 'courts', 'confirms', {f: .14, t: .73, y: .35}], ['ga', 'officers', 'elects', {f: .64, lab: 'r'}], ['courts', 'ag', 'Supreme Court appoints', {lab: 'r'}],
+      ['gov', 'ga', 'can veto, calls special sessions', {k: 'c', fs: 'r', ts: 'l', fy: .3, lab: 'a', lt: .22, w: 120}], ['ga', 'gov', 'overrides veto, can impeach', {k: 'c', fs: 'l', ts: 'r', fy: .7, lab: 'b', lt: .22, w: 120}], ['courts', 'ga', 'can strike down laws', {k: 'c', fs: 't', ts: 'b', f: .92, t: .38, y: .8}], ['courts', 'gov', 'can rule against', {k: 'c', fs: 't', ts: 'b', f: .08, t: .62, y: .8}], ['ga', 'voters', 'proposes amendments', {k: 'c', fs: 't', ts: 'b', f: .2, lab: 'l', w: 100}]],
     nodes: {
       voters: {t: 'Voters', s: 'Also elect trial judges, district attorneys and public defenders (8-year terms)', kind: 'voters',
         role: 'Tennessee voters elect only one statewide executive, the governor, plus their state senator and representative. They keep or remove appellate judges in retention votes.',
@@ -1538,7 +1543,7 @@ const MAPS = {
       gov: {t: 'Governor', s: ['Statewide vote, 4 years', 'Two terms in a row max'], offices: ['governor'],
         role: 'Runs the executive branch, proposes the state budget, signs or vetoes bills, and appoints department heads and appellate judges.',
         chosen: 'Statewide vote for four years, no more than two terms in a row.',
-        checks: [V('ga', 'overrides veto', 'The same simple majority that passes a bill overrides a veto: 50 of 99 House votes and 17 of 33 Senate votes. Tennessee\u2019s governor has one of the weakest vetoes in the country.'), V('ga', 'can impeach', 'The House impeaches and the Senate tries; two-thirds of the Senate must vote to convict.'), V('courts', 'can strike down', 'Courts can strike down state laws and actions that break the constitution.'), V('voters', 'elect', 'Voters elect the governor every four years.')],
+        checks: [V('ga', 'overrides veto', 'The same simple majority that passes a bill overrides a veto: 50 of 99 House votes and 17 of 33 Senate votes. Tennessee\u2019s governor has one of the weakest vetoes in the country.'), V('ga', 'can impeach', 'The House impeaches and the Senate tries; two-thirds of the Senate must vote to convict.'), V('courts', 'can rule against', 'Courts can strike down the governor\u2019s actions, and state laws, that break the law or the constitution.'), V('voters', 'elect', 'Voters elect the governor every four years.')],
         powers: [V('ga', 'can veto', 'Can veto a bill, or cut spending lines in a budget bill, within 10 days, Sundays excepted. A bill left unsigned becomes law.'), V('cabinet', 'appoints', 'Appoints department heads and can remove them.'), V('courts', 'appoints', 'Appoints Supreme Court and appeals court judges.'), V('ga', 'special session', 'Can call a special session and limit what it may pass.')]},
       ga: {t: 'General Assembly', ab: 'Legislature', s: ['33 senators, 99 reps', 'Senate picks Lt. Gov.'], offices: ['state-senate', 'state-house', 'lt-governor', 'house-speaker'], split: [['Senate', 'senateSplit', 33], ['House', 'houseSplit', 99]],
         role: 'Writes state laws and the budget. A bill needs a majority of all members, 50 House votes and 17 Senate votes, after three readings in each chamber.',
@@ -1554,7 +1559,7 @@ const MAPS = {
         role: 'The Supreme Court and the two appeals courts hear appeals and decide what the state constitution and laws mean.',
         chosen: 'The governor appoints; the legislature has 60 days to reject; then voters keep or remove each judge in a yes/no retention vote at the next August election and every eight years. No more than two of the five justices may come from the same grand division of the state.',
         checks: [V('gov', 'appoints', 'The governor appoints its judges.'), V('ga', 'confirms', 'The legislature confirms appointees and can remove a judge with two-thirds of each chamber.'), V('voters', 'retention vote', 'Voters keep or remove each judge in retention votes.')],
-        powers: [V('ga', 'can strike down', 'Can strike down state laws that break the constitution.'), V('ag', 'appoints', 'The Supreme Court appoints the Attorney General for eight years.')]},
+        powers: [V('gov', 'can rule against', 'Can strike down actions of the governor and state agencies that break the law or the constitution.'), V('ga', 'can strike down', 'Can strike down state laws that break the constitution.'), V('ag', 'appoints', 'The Supreme Court appoints the Attorney General for eight years.')]},
       officers: {t: 'Three officers', s: ['Secretary of State: 4 yrs', 'Treasurer: 2 yrs', 'Comptroller: 2 yrs'], offices: ['secretary-of-state', 'treasurer', 'comptroller'],
         role: 'The Secretary of State oversees elections and business filings, the Treasurer manages the state\u2019s money, and the Comptroller audits state and local governments.',
         chosen: 'Elected by all 132 legislators voting together in a joint convention, where 67 votes wins. The majority party\u2019s caucus picks the nominees beforehand.',
@@ -1568,9 +1573,10 @@ const MAPS = {
   federal: {
     title: 'Three branches share power in Washington',
     sub: 'Congress makes the laws, the president carries them out, and the courts decide what they mean. Each branch can check the other two.',
-    cols: [120, 12, 120, 24, 236, 24, 120, 12, 120], gap: 96,
+    cols: [120, 12, 120, 100, 236, 100, 120, 12, 120], gap: 96,
     place: {voters: [1, 1, 9], pres: [2, 1], vp: [2, 3], senate: [2, 7], house: [2, 9], cabinet: [3, 1, 3], scotus: [3, 5], speaker: [3, 7, 3], appeals: [4, 5], district: [5, 5]},
-    edges: [['voters', 'pres', 'elect (Electoral College)', {lab: 'r'}], ['voters', 'senate', 'elect, 2 per state', {lab: 'l'}], ['voters', 'house', 'elect by district', {lab: 'l'}], ['vp', 'senate', 'presides, breaks ties', {fs: 'r', ts: 'l'}], ['pres', 'cabinet', 'appoints', {f: .3, lab: 'r', ly: .72}], ['pres', 'scotus', 'nominates judges', {f: .82, t: .25, y: .3}], ['senate', 'scotus', 'confirms judges', {f: .18, t: .75, y: .3}], ['house', 'speaker', 'elects', {lab: 'r'}], ['scotus', 'appeals', 'can overturn', {lab: 'r'}], ['appeals', 'district', 'can overturn', {lab: 'r'}]],
+    edges: [['voters', 'pres', 'elect (Electoral College)', {lab: 'r'}], ['voters', 'senate', 'elect, 2 per state', {lab: 'l'}], ['voters', 'house', 'elect by district', {lab: 'l', w: 62}], ['vp', 'senate', 'presides, breaks ties', {fs: 'r', ts: 'l'}], ['pres', 'cabinet', 'appoints', {f: .3, lab: 'r', ly: .72}], ['pres', 'scotus', 'nominates judges', {f: .82, t: .25, y: .3, lx: .65, w: 80}], ['senate', 'scotus', 'confirms judges', {f: .18, t: .75, y: .3, lx: .4, w: 80}], ['house', 'speaker', 'elects', {lab: 'r'}], ['scotus', 'appeals', 'can overturn', {lab: 'r'}], ['appeals', 'district', 'can overturn', {lab: 'r'}],
+      ['exec', 'leg', 'can veto bills', {k: 'c', fs: 'r', ts: 'l', yref: 'vp', fy: .18, who: ['pres']}], ['leg', 'exec', 'override vetoes, impeach, control funding', {k: 'c', fs: 'l', ts: 'r', yref: 'vp', fy: .82, lab: 'b', w: 260, who: ['senate', 'house']}], ['scotus', 'exec', 'can rule against', {k: 'c', fs: 'l', ts: 'r', yref: 'scotus', fy: .32, w: 78, who: ['pres']}], ['scotus', 'leg', 'can strike down laws', {k: 'c', fs: 'r', ts: 'l', yref: 'scotus', fy: .3, w: 78, who: ['senate', 'house']}], ['leg', 'scotus', 'can impeach judges', {k: 'c', fs: 'l', ts: 'r', yref: 'scotus', fy: .74, lab: 'b', w: 78, who: ['house', 'senate']}]],
     nodes: {
       voters: {t: 'Voters', s: ['Elect Congress and the president', 'Tennessee: 11 electoral votes, 2 senators, 9 representatives'], kind: 'voters',
         role: 'Tennessee voters choose 11 presidential electors, two U.S. senators for six-year terms and a U.S. representative every two years. The state legislature draws the congressional map. Federal judges are not elected.',
@@ -1590,12 +1596,12 @@ const MAPS = {
         chosen: 'The president nominates federal judges and the Senate confirms them. They serve for life during good behavior.',
         checks: [V('exec', 'nominates, pardons', 'The president nominates every federal judge and can pardon people for federal crimes.'), V('leg', 'confirm, impeach, set size', 'The Senate confirms judges; Congress can impeach and remove them, and decides how many judges and courts there are.')],
         powers: [V('leg', 'can strike down', 'Courts can strike down laws Congress passes when they break the Constitution.'), V('exec', 'can rule against', 'Courts can rule a president\u2019s actions unconstitutional or illegal.')]},
-      senate: {t: 'Senate', s: ['100 senators, 2 per state', '6-year terms'], offices: ['us-senate'], split: [['', 'usSenateSplit', 100]], clab: 'Tennessee\u2019s 2',
+      senate: {t: 'Senate', s: ['100 senators, 2 per state', '6-year terms'], offices: ['us-senate'], split: [['Tennessee\u2019s 2', '@holders', 2], ['All 100 senators', 'usSenateSplit', 100, 'sheet']],
         role: 'Passes laws with the House, confirms the president\u2019s nominees, approves treaties by a two-thirds vote, and holds impeachment trials.',
         chosen: 'Each state elects two senators to six-year terms; about a third of the seats are up every two years. The vice president presides. When a Tennessee seat opens, the governor appoints a senator who serves until the next regular November election.',
         checks: [V('pres', 'can veto', 'The president can veto its bills; two-thirds of both chambers override.'), V('house', 'must agree', 'A bill becomes law only if both chambers pass it.'), V('scotus', 'can strike down', 'The Supreme Court can strike down laws that break the Constitution.'), V('vp', 'breaks ties', 'The vice president presides over the Senate and casts the deciding vote in a tie.'), V('voters', 'elect', 'Tennessee voters elect both senators statewide.')],
         powers: [V('pres', 'tries impeachment', 'After a House impeachment, the Senate holds the trial; two-thirds convicts and removes.'), V('cabinet', 'confirms', 'Confirms or rejects department heads and other top officials.'), V('scotus', 'confirms', 'Confirms or rejects Supreme Court justices.'), V('appeals', 'confirms', 'Confirms or rejects appeals court judges.'), V('district', 'confirms', 'Confirms or rejects district judges.')]},
-      house: {t: 'House', s: ['435 seats by population', '2-year terms'], offices: ['us-house'], split: [['', 'usHouseSplit', 435]], clab: 'Your district',
+      house: {t: 'House', s: ['435 seats by population', '2-year terms'], offices: ['us-house'], split: [['Tennessee\u2019s 9', 'tnHouseSplit', 9], ['Your district', '@holders', 1], ['All 435 seats', 'usHouseSplit', 435, 'sheet']],
         role: 'Passes laws with the Senate, starts every tax bill, and can impeach federal officials by a simple majority.',
         chosen: 'Seats are divided among the states by population; Tennessee has nine, in districts drawn by the legislature. Members serve two-year terms. An open seat is filled by special election, not appointment.',
         checks: [V('pres', 'can veto', 'The president can veto its bills; two-thirds of both chambers override.'), V('senate', 'must agree', 'A bill becomes law only if both chambers pass it.'), V('scotus', 'can strike down', 'The Supreme Court can strike down laws that break the Constitution.'), V('voters', 'elect', 'Voters in each district elect a representative every two years.')],
@@ -1652,14 +1658,20 @@ function holdersOf(n) {
   return C.officials.filter(x => (n.offices || []).includes(x.office) && (isCurrent(x) || x.vacant));
 }
 const pkey = (x, n) => x.vacant ? 'V' : n && n.by ? (x.appt || 'U') : offOf(x).noParty || x.party === 'N' ? 'N' : x.party || 'U';
-function comps(n) {
-  if (n.split) {
-    const rows = n.split.map(([lab, key, total]) => [lab, parseSplit((C.facts || {})[key]), total]);
-    if (rows.some(r => r[1])) return rows;
-  }
+function holderCount(n) {
   const c = {};
   for (const x of holdersOf(n)) { const k = pkey(x, n); c[k] = (c[k] || 0) + 1; }
-  return Object.keys(c).length ? [[n.clab || '', c, 0]] : [];
+  return Object.keys(c).length ? c : null;
+}
+/* Rows of party bars. A row comes from a Settings total or, with '@holders', from the people the app lists.
+   Rows marked 'sheet' (national totals) show only in the details. */
+function comps(n, all) {
+  if (n.split) {
+    const rows = n.split.filter(r => all || !r[3]).map(([lab, key, total]) => [lab, key === '@holders' ? holderCount(n) : parseSplit((C.facts || {})[key]), key === '@holders' ? 0 : total]);
+    if (rows.some(r => r[1])) return rows.filter(r => r[1]);
+  }
+  const c = holderCount(n);
+  return c ? [[n.clab || '', c, 0]] : [];
 }
 const countText = c => PKEYS.filter(k => c[k]).map(k => k === 'N' ? `${c[k]} nonpartisan` : k === 'U' ? `${c[k]} not listed` : k === 'V' ? `${c[k]} vacant` : `${c[k]} ${k}`).join(' \u00b7 ');
 /* Words after a number in a legend ("27 Republicans", "6 named by Republican presidents"), and over a group of members. */
@@ -1671,7 +1683,7 @@ function bar(c) {
 function compLine(n) {
   const cs = comps(n);
   if (!cs.length) return '';
-  return cs.map(([lab, c]) => c ? `<span class="mcomp">${lab ? `<small class="ml">${esc(lab)}</small>` : ''}${bar(c)}<small>${esc(countText(c))}</small></span>` : '').join('');
+  return `<span class="mcomps">${cs.map(([lab, c]) => c ? `<span class="mcomp">${lab ? `<small class="ml">${esc(lab)}</small>` : ''}${bar(c)}<small>${esc(countText(c))}</small></span>` : '').join('')}</span>`;
 }
 const lines = n => (Array.isArray(n.s) ? n.s : [n.s]).filter(Boolean).map(esc).join('<br>');
 /* When a box is tapped, each related box gets a tag: orange for what it does to the tapped box (a check on it),
@@ -1687,10 +1699,13 @@ const parentOf = (M, nid) => Object.keys(M.nodes).find(k => (M.nodes[k].sub || [
 /* Dim a box that has nothing to do with the tapped one. A branch and its own parts stay lit together. */
 const dimmed = (M, sel, nid) => { if (!sel || sel === nid) return false; const p = parentOf(M, nid); return !related(M, sel, nid) && p !== sel && parentOf(M, sel) !== nid && !(p && related(M, sel, p)); };
 /* A piece of a layer, shown inside the big picture: its name and party bar; tapping it opens that layer's map. */
-function chipHtml(lv, nid, label) {
-  const n = MAPS[lv] && MAPS[lv].nodes[nid];
+function chipHtml(lv, ch, close) {
+  const M = MAPS[lv], n = M && M.nodes[ch.id];
   if (!n) return '';
-  return `<button class="gchip" data-act="mjump" data-map="${esc(lv)}" data-lv="${esc(lv)}" data-id="${esc(nid)}"><b>${esc(label)}</b>${compLine(n)}</button>`;
+  const go = id => `data-act="mjump"${close ? ' data-close="1"' : ''} data-map="${esc(lv)}" data-lv="${esc(lv)}" data-id="${esc(id)}"`;
+  const kick = ch.k ? `<span class="gkick">${esc(ch.k)}</span>` : '';
+  if (ch.parts) return `<div class="gchip gcomp" data-id="${esc(ch.id)}">${kick}<button class="gcomph" ${go(ch.id)}><b>${esc(ch.t)}</b></button><div class="gcomps">${ch.parts.map(([pid, pt]) => M.nodes[pid] ? `<button class="gsubc" ${go(pid)} data-id="${esc(pid)}"><b>${esc(pt)}</b>${compLine(M.nodes[pid])}</button>` : '').join('')}</div></div>`;
+  return `<button class="gchip${ch.wide ? ' wide' : ''}" ${go(ch.id)} data-id="${esc(ch.id)}"><span class="gname">${kick}<b>${esc(ch.t)}</b></span>${compLine(n)}</button>`;
 }
 
 /* Zoom and position of each map, kept outside S so a reload starts with the whole map in view.
@@ -1704,9 +1719,10 @@ function mapBlock(lvId) {
   const id = MAPLV[lvId], M = MAPS[id];
   if (!M) return '';
   const sel = (S.msel || {})[id] || '', fs = MAPFS === id;
-  let h = `<section class="sec gmapsec${fs ? ' fs' : ''}" aria-label="How it works"><p class="kick">How it works</p><h3 class="mtitle">${esc(M.title)}</h3><p class="muted">${esc(M.sub)}</p>`;
-  h += `<p class="small mlegend"><span><span class="lg solid"></span> Arrows show who chooses whom</span><span>Tap a box to see <span class="rtag in">checks on it</span> and <span class="rtag out">what it checks</span></span></p>`;
-  h += `<div class="gbar">${fs ? `<button class="gbtn gclose" data-act="mfs" aria-label="Close full screen">${ICON.x}<span>Close</span></button><b class="gfst">${esc(M.title)}</b>` : ''}<span class="gzoom" role="group" aria-label="Zoom the map"><button class="gbtn" data-act="mzoom" data-z="out" aria-label="Zoom out">${ICON.minus}</button><button class="gbtn" data-act="mzoom" data-z="in" aria-label="Zoom in">${ICON.plus}</button><button class="gbtn" data-act="mzoom" data-z="fit" aria-label="Show the whole map">${ICON.fit}<span>Fit</span></button>${fs ? '' : `<button class="gbtn" data-act="mfs" aria-label="Open the map full screen">${ICON.expand}<span>Full screen</span></button>`}</span></div>`;
+  let h = `<section class="sec gmapsec${fs ? ' fs' : ''}${S.mchk === false ? ' nochk' : ''}" aria-label="How it works"><p class="kick">How it works</p><h3 class="mtitle">${esc(M.title)}</h3><p class="muted">${esc(M.sub)}</p>`;
+  const chk = S.mchk !== false;
+  h += `<p class="small mlegend"><span><span class="lg solid"></span> Who chooses whom</span><span><span class="lg dash"></span> Checks and balances</span><span>Tap a box to see <span class="rtag in">checks on it</span> and <span class="rtag out">what it checks</span></span></p>`;
+  h += `<div class="gbar">${fs ? `<button class="gbtn gclose" data-act="mfs" aria-label="Close full screen">${ICON.x}<span>Close</span></button><b class="gfst">${esc(M.title)}</b>` : ''}<button class="gbtn gchk" data-act="mchk" aria-pressed="${chk}"><span class="lg dash"></span><span>Checks</span></button><span class="gzoom" role="group" aria-label="Zoom the map"><button class="gbtn" data-act="mzoom" data-z="out" aria-label="Zoom out">${ICON.minus}</button><button class="gbtn" data-act="mzoom" data-z="in" aria-label="Zoom in">${ICON.plus}</button><button class="gbtn" data-act="mzoom" data-z="fit" aria-label="Show the whole map">${ICON.fit}<span>Fit</span></button>${fs ? '' : `<button class="gbtn" data-act="mfs" aria-label="Open the map full screen">${ICON.expand}<span>Full screen</span></button>`}</span></div>`;
   h += `<div class="gview" data-map="${esc(id)}"><div class="gmap" data-map="${esc(id)}"><svg class="gwires" aria-hidden="true"></svg><div class="gframes">`;
   /* A branch with parts (the federal map) is a frame drawn around its boxes, with its name at the bottom. */
   for (const [gid, g] of Object.entries(M.nodes)) {
@@ -1719,7 +1735,7 @@ function mapBlock(lvId) {
     if (!n) continue;
     const cls = `gnode k-${esc(n.kind || 'body')}${sel === nid ? ' on' : ''}${dimmed(M, sel, nid) ? ' dim' : ''}`;
     const title = `<b>${esc(n.t)}</b><span class="gs">${lines(n)}</span>`;
-    if (n.chips) h += `<div class="${cls} gnode-grp" data-n="${esc(nid)}" style="${pos}"><button class="gtitle" data-act="mnode" data-map="${esc(id)}" data-id="${esc(nid)}" aria-pressed="${sel === nid}">${relTags(M, sel, nid)}${title}</button><div class="gchips">${n.chips.map(([cid, lab]) => chipHtml(n.open, cid, lab)).join('')}</div></div>`;
+    if (n.chips) h += `<div class="${cls} gnode-grp" data-n="${esc(nid)}" style="${pos}"><button class="gtitle" data-act="mnode" data-map="${esc(id)}" data-id="${esc(nid)}" aria-pressed="${sel === nid}">${relTags(M, sel, nid)}${title}</button><div class="gchips ${(span || 1) > 1 ? 'b3' : 'rows'}">${n.chips.map(ch => chipHtml(n.open, ch)).join('')}</div></div>`;
     else h += `<button class="${cls}" style="${pos}" data-act="mnode" data-map="${esc(id)}" data-id="${esc(nid)}" data-n="${esc(nid)}" aria-pressed="${sel === nid}">${n.tag ? `<span class="vtag">${esc(n.tag)}</span>` : ''}${relTags(M, sel, nid)}${title}${compLine(n)}</button>`;
   }
   h += `</div></div></div><p class="ghint small muted">Pinch or tap + to zoom in, then drag to move around. Full screen gives the map more room.</p><p class="gfstip small">Turn your phone sideways for a bigger map.</p>`;
@@ -1760,7 +1776,16 @@ function layoutMap(view) {
   if (!M || !box || !view.clientWidth) return;
   const grid = box.querySelector('.ggrid'), PAD = 18;
   box.style.height = '';
-  const rect = nid => { const el = grid.querySelector(`[data-n="${nid}"]`); return el ? {x: grid.offsetLeft + el.offsetLeft, y: grid.offsetTop + el.offsetTop, w: el.offsetWidth, h: el.offsetHeight} : null; };
+  /* Positions in the drawing's own units, whatever the current zoom. */
+  const C0 = box.getBoundingClientRect(), sc = C0.width / box.offsetWidth || 1;
+  const rectEl = el => { const r = el.getBoundingClientRect(); return {x: (r.left - C0.left) / sc, y: (r.top - C0.top) / sc, w: r.width / sc, h: r.height / sc}; };
+  const FR = {};
+  /* A box, a branch frame, or a piece inside a layer on the big picture ("federal.scotus"). */
+  const rect = nid => {
+    if (FR[nid]) return FR[nid];
+    const [g, c] = nid.split('.'), el = c ? grid.querySelector(`[data-n="${g}"] [data-id="${c}"]`) : grid.querySelector(`:scope > [data-n="${nid}"]`);
+    return el ? rectEl(el) : null;
+  };
   /* Frames around a branch's boxes, with room at the bottom for the branch's name. */
   let bottom = grid.offsetTop + grid.offsetHeight;
   for (const fr of box.querySelectorAll('.gframe')) {
@@ -1769,38 +1794,37 @@ function layoutMap(view) {
     const x1 = Math.min(...rs.map(r => r.x)) - 9, y1 = Math.min(...rs.map(r => r.y)) - 9, x2 = Math.max(...rs.map(r => r.x + r.w)) + 9;
     const lab = fr.querySelector('.gflab'), y2 = Math.max(...rs.map(r => r.y + r.h)) + 12 + lab.offsetHeight + 8;
     Object.assign(fr.style, {left: x1 + 'px', top: y1 + 'px', width: (x2 - x1) + 'px', height: (y2 - y1) + 'px'});
+    FR[fr.dataset.g] = {x: x1, y: y1, w: x2 - x1, h: y2 - y1};
     bottom = Math.max(bottom, y2);
   }
   box.style.height = Math.ceil(bottom + PAD) + 'px';
-  /* Arrows: each leaves its box from its own spot (f) and enters its target at another (t), so lines never share a path.
-     A straight line gets its label beside it (r or l); an elbow gets its label above the run between boxes. */
+  /* Lines: solid gray for who chooses whom, dashed orange for checks and balances. Each leaves its box from its own spot
+     and enters its target at another, so lines don't share a path. A label sits beside a line or above a run. */
   const sel = (S.msel || {})[id] || '', lit = new Set(sel ? [sel, ...((M.nodes[sel] || {}).sub || [])] : []);
   let p = '', labs = '';
   for (const [a, b, text, o0] of M.edges) {
     const o = o0 || {}, A = rect(a), B = rect(b);
     if (!A || !B) continue;
-    const on = lit.has(a) || lit.has(b) ? ' on' : '';
-    let d, L;
-    if ((o.fs || 'b') === 'b') {
-      let bx = B.x + B.w * (o.t ?? 0.5), ax;
-      if (o.f !== undefined) ax = A.x + A.w * o.f;
-      else ax = bx >= A.x + 10 && bx <= A.x + A.w - 10 ? bx : A.x + A.w / 2;
-      if (o.t === undefined && ax >= B.x + 10 && ax <= B.x + B.w - 10) bx = ax;
-      const ay = A.y + A.h, by = B.y;
-      if (Math.abs(ax - bx) < 1) { d = `M${ax} ${ay}V${by - 1}`; L = {k: o.lab || 'r', x: ax, y: ay + (by - ay) * (o.ly ?? 0.5)}; }
-      else { const my = Math.round(ay + (by - ay) * (o.y ?? 0.5)); d = `M${ax} ${ay}V${my}H${bx}V${by - 1}`; L = {k: o.lab === 'b' ? 'b' : 'a', x: ax + (bx - ax) * (o.lx ?? 0.5), y: my}; }
-    } else {
-      const ax = o.fs === 'r' ? A.x + A.w : A.x, bx = (o.ts || 'l') === 'l' ? B.x : B.x + B.w, ay = A.y + A.h / 2, by = B.y + B.h / 2, dir = bx > ax ? -1 : 1;
-      if (Math.abs(ay - by) < 1) d = `M${ax} ${ay}H${bx + dir}`;
-      else { const mx = Math.round((ax + bx) / 2); d = `M${ax} ${ay}H${mx}V${by}H${bx + dir}`; }
-      L = {k: o.lab === 'b' ? 'b' : 'a', x: (ax + bx) / 2, y: Math.min(ay, by)};
-    }
-    p += `<path d="${d}" class="w${on}" marker-end="url(#ah${on ? 'on' : ''}-${id})"/>`;
-    labs += `<span class="wl ${L.k}${on}" style="left:${Math.round(L.x)}px;top:${Math.round(L.y)}px${o.w ? `;max-width:${o.w}px` : ''}"><span>${esc(text)}</span></span>`;
+    const pts = routeLine(A, B, o, o.yref ? rect(o.yref) : null), kind = o.k === 'c' ? 'c' : 'w';
+    const on = lit.has(a) || lit.has(b) || (o.who || []).some(w => lit.has(w)) ? ' on' : '';
+    /* Pull the end back a pixel so the arrowhead's tip touches the box. */
+    const [q1, q2] = pts.slice(-2), dx = Math.sign(q2[0] - q1[0]), dy = Math.sign(q2[1] - q1[1]);
+    pts[pts.length - 1] = [q2[0] - dx, q2[1] - dy];
+    const d = pts.map(([x, y], i) => i ? (Math.abs(x - pts[i - 1][0]) < 0.5 ? `V${r1(y)}` : `H${r1(x)}`) : `M${r1(x)} ${r1(y)}`).join('');
+    if (kind === 'c') p += `<path d="${d}" class="halo"/>`;
+    p += `<path d="${d}" class="${kind}${on}" data-a="${esc(a)}" data-b="${esc(b)}" marker-end="url(#${kind}${on ? 'on' : ''}-${id})"/>`;
+    /* Label: the segment ls (default: the run of an elbow, or the longer leg), beside it (r/l) or above/below it (a/b). */
+    const segs = pts.slice(1).map((q, i) => [pts[i], q]), len = sg => Math.abs(sg[1][0] - sg[0][0]) + Math.abs(sg[1][1] - sg[0][1]);
+    let si = o.ls ?? (segs.length === 3 && len(segs[1]) >= 30 ? 1 : segs.indexOf(segs.reduce((m, sg) => len(sg) > len(m) ? sg : m)));
+    const sg = segs[Math.min(si, segs.length - 1)], vert = Math.abs(sg[0][0] - sg[1][0]) < 0.5;
+    const t = o.lt ?? (vert ? o.ly : o.lx) ?? 0.5, side = o.lab && (vert ? 'rl' : 'ab').includes(o.lab) ? o.lab : vert ? 'r' : 'a';
+    const lx = sg[0][0] + (sg[1][0] - sg[0][0]) * t, ly = sg[0][1] + (sg[1][1] - sg[0][1]) * t;
+    labs += `<span class="wl ${side} ${kind}${on}" style="left:${Math.round(lx)}px;top:${Math.round(ly)}px${o.w ? `;max-width:${o.w}px` : ''}"><span>${esc(text)}</span></span>`;
   }
   const svg = box.querySelector('.gwires'), W = box.offsetWidth, H = box.offsetHeight;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
-  svg.innerHTML = `<defs><marker id="ah-${id}" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker><marker id="ahon-${id}" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ahon"/></marker></defs>` + p;
+  const mk = (n, c) => `<marker id="${n}-${id}" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="${c}"/></marker>`;
+  svg.innerHTML = `<defs>${mk('w', 'ah')}${mk('won', 'ahon')}${mk('c', 'ahc')}${mk('con', 'ahcon')}</defs>` + p;
   box.querySelector('.glabels').innerHTML = labs;
   box.classList.toggle('picked', !!sel);
   /* The view: starts with the whole map in the frame; zoom and position stay put while you tap around. */
@@ -1812,6 +1836,36 @@ function layoutMap(view) {
   if (!st.user || st.s < st.fit) { st.s = st.fit; st.x = null; st.user = false; }
   applyView(view, id);
   bindView(view, id);
+}
+const r1 = v => Math.round(v * 10) / 10;
+/* Route an orthogonal line from box A to box B. Sides: fs/ts (t, b, l, r); f/t: where along a top or bottom edge;
+   fy/ty: where along a side (of yref instead, when given); y/x: where the run sits between the two; d: how far a
+   same-side bracket reaches out. With no f or t, a line drops straight when one box sits over the other. */
+function routeLine(A, B, o, Y) {
+  const fs = o.fs || 'b', ts = o.ts || {b: 't', t: 'b', r: 'l', l: 'r'}[fs], vert = s => s === 't' || s === 'b';
+  const sideY = (R, fr) => Y ? Y.y + Y.h * fr : R.y + R.h * fr, inX = (x, R) => x >= R.x + 10 && x <= R.x + R.w - 10;
+  if (vert(fs) && vert(ts)) {
+    let px = o.f !== undefined ? A.x + A.w * o.f : null, qx = o.t !== undefined ? B.x + B.w * o.t : null;
+    if (px === null && qx === null) { const cx = B.x + B.w / 2; if (inX(cx, A)) px = qx = cx; else { px = A.x + A.w / 2; qx = inX(px, B) ? px : cx; } }
+    else if (qx === null) qx = inX(px, B) ? px : B.x + B.w / 2;
+    else if (px === null) px = inX(qx, A) ? qx : A.x + A.w / 2;
+    const P = [px, fs === 'b' ? A.y + A.h : A.y], Q = [qx, ts === 't' ? B.y : B.y + B.h];
+    if (Math.abs(px - qx) < 1) return [P, [px, Q[1]]];
+    if (fs !== ts) { const lo = Math.min(P[1], Q[1]), hi = Math.max(P[1], Q[1]), ry = Math.round(lo + (hi - lo) * (o.y ?? 0.5)); return [P, [px, ry], [qx, ry], Q]; }
+    const ry = fs === 'b' ? Math.max(P[1], Q[1]) + (o.d || 30) : Math.min(P[1], Q[1]) - (o.d || 30);
+    return [P, [px, ry], [qx, ry], Q];
+  }
+  const fy = o.fy ?? 0.5, ty = o.ty ?? fy;
+  if (!vert(fs) && !vert(ts)) {
+    const P = [fs === 'r' ? A.x + A.w : A.x, sideY(A, fy)], Q = [ts === 'l' ? B.x : B.x + B.w, Y ? sideY(B, ty) : B.y + B.h * ty];
+    if (Math.abs(P[1] - Q[1]) < 1) return [P, [Q[0], P[1]]];
+    if (fs !== ts) { const mx = Math.round(P[0] + (Q[0] - P[0]) * (o.x ?? 0.5)); return [P, [mx, P[1]], [mx, Q[1]], Q]; }
+    const lx = fs === 'r' ? Math.max(P[0], Q[0]) + (o.d || 40) : Math.min(P[0], Q[0]) - (o.d || 40);
+    return [P, [lx, P[1]], [lx, Q[1]], Q];
+  }
+  if (vert(fs)) { const P = [A.x + A.w * (o.f ?? 0.5), fs === 'b' ? A.y + A.h : A.y], Q = [ts === 'l' ? B.x : B.x + B.w, B.y + B.h * ty]; return [P, [P[0], Q[1]], Q]; }
+  const P = [fs === 'r' ? A.x + A.w : A.x, sideY(A, fy)], Q = [B.x + B.w * (o.t ?? 0.5), ts === 't' ? B.y : B.y + B.h];
+  return [P, [Q[0], P[1]], Q];
 }
 function applyView(view, id) {
   const st = MVIEW[id], box = view.querySelector('.gmap');
@@ -1962,15 +2016,15 @@ function sGnode(sh) {
   const par = parentOf(M, sh.id);
   let h = `<div class="shead"><div><p class="kick">${esc(lvName + (par ? ' \u00b7 ' + M.nodes[par].t : ''))}</p><h2 id="sh-t">${esc(n.t)}</h2></div><button class="x" data-act="close" aria-label="Close">${ICON.x}</button></div>`;
   if (n.s) h += `<p class="mlines">${lines(n)}</p>`;
-  const cs = comps(n);
-  if (cs.length) h += `<div class="mbig">${cs.map(([lab, c, total]) => c ? `<p><b>${esc(lab || 'Right now')}</b>${total ? ` <small>(${total} seats)</small>` : ''}</p>${bar(c)}<p class="small">${PKEYS.filter(k => c[k]).map(k => `<span class="lk"><i class="pseg s${k}"></i>${c[k]} ${esc(legendWord(n, k, c[k]))}</span>`).join(' ')}</p>` : '').join('')}${n.split && cs[0] && cs[0][2] ? `<p class="muted small">Party totals from the Settings tab${checkedOn() ? ', checked ' + esc(checkedOn()) : ''}.</p>` : ''}</div>`;
+  const cs = comps(n, true);
+  if (cs.length) h += `<div class="mbig">${cs.map(([lab, c, total]) => c ? `<p><b>${esc(lab || 'Right now')}</b>${total ? ` <small>(${total} seats)</small>` : ''}</p>${bar(c)}<p class="small">${PKEYS.filter(k => c[k]).map(k => `<span class="lk"><i class="pseg s${k}"></i>${c[k]} ${esc(legendWord(n, k, c[k]))}</span>`).join(' ')}</p>` : '').join('')}${n.split && cs.some(r => r[2]) ? `<p class="muted small">Party totals from the Settings tab${checkedOn() ? ', checked ' + esc(checkedOn()) : ''}.</p>` : ''}</div>`;
   h += `<h3>What it does</h3><p>${esc(n.role)}</p>`;
   if (n.chosen) h += `<h3>How it\u2019s chosen</h3><p>${esc(n.chosen)}</p>`;
   const jump = (v, out) => v[0] && M.nodes[v[0]] ? `<button class="chk" data-act="gnode" data-map="${esc(sh.map)}" data-id="${esc(v[0])}" data-from="${esc(sh.id)}">${out ? `${esc(v[1])} \u2192 <b>${esc(M.nodes[v[0]].t)}</b>` : `<b>${esc(M.nodes[v[0]].t)}</b> ${esc(v[1])}`}${ICON.right}<small>${esc(v[2])}</small></button>` : `<p class="chk plain"><small>${esc(v[2])}</small></p>`;
   if (n.sub) h += `<h3>What\u2019s in it</h3>${n.sub.map(k => `<button class="chk" data-act="gnode" data-map="${esc(sh.map)}" data-id="${esc(k)}" data-from="${esc(sh.id)}"><b>${esc(M.nodes[k].t)}</b>${ICON.right}<small>${lines(M.nodes[k]).replace(/<br>/g, ' \u00b7 ')}</small></button>`).join('')}`;
   if (n.checks && n.checks.length) h += `<h3>Checks on it</h3>${n.checks.map(v => jump(v)).join('')}`;
   if (n.powers && n.powers.length) h += `<h3>What it checks</h3>${n.powers.map(v => jump(v, true)).join('')}`;
-  if (n.chips) h += `<h3>Its pieces</h3><div class="gchips big">${n.chips.map(([cid, lab]) => chipHtml(n.open, cid, lab).replace('data-act="mjump"', 'data-act="mjump" data-close="1"')).join('')}</div>`;
+  if (n.chips) h += `<h3>Its pieces</h3><div class="gchips big">${n.chips.map(ch => chipHtml(n.open, ch, true)).join('')}</div>`;
   if (n.offices) {
     const hs = holdersOf(n).sort((a, b) => PKEYS.indexOf(pkey(a, n)) - PKEYS.indexOf(pkey(b, n)) || (a.district || '').localeCompare(b.district || '', undefined, {numeric: true}));
     h += `<h3>Who\u2019s in it now</h3>`;
@@ -2322,6 +2376,7 @@ document.addEventListener('click', e => {
   /* A piece of the big-picture map: open that layer's map with the piece picked. */
   else if (act === 'mjump') { if (a.dataset.close) closeSheet(); const m = a.dataset.map; S.msel = S.msel || {}; S.msel[m] = id; S.lv = a.dataset.lv || m; render(); mapReveal(m, id); }
   else if (act === 'mzoom') mapZoom(a);
+  else if (act === 'mchk') { S.mchk = S.mchk === false; render(); }
   else if (act === 'mfs') mapFs(!MAPFS);
   else if (act === 'gnode') openSheet({kind: 'gnode', map: a.dataset.map, id, from: a.dataset.from || ''});
   else if (act === 'offq') { S.oq = a.dataset.q || ''; S.of = 'all'; put(SSn, 'hub.ui', S); location.hash = '#officials'; }
@@ -2602,7 +2657,7 @@ function fromSheets(raw) {
     if (!Object.keys(c).length) { note('Changes', r.row, 'says moved but has no new date, time or place'); continue; }
     ev.changes[key] = c;
   }
-  const facts = {}, FACT_KEYS = {tennesseesenatepartysplit: 'senateSplit', statesenatepartysplit: 'senateSplit', tennesseehousepartysplit: 'houseSplit', statehousepartysplit: 'houseSplit', ussenatepartysplit: 'usSenateSplit', ushousepartysplit: 'usHouseSplit'};
+  const facts = {}, FACT_KEYS = {tennesseesenatepartysplit: 'senateSplit', statesenatepartysplit: 'senateSplit', tennesseehousepartysplit: 'houseSplit', statehousepartysplit: 'houseSplit', ussenatepartysplit: 'usSenateSplit', ushousepartysplit: 'usHouseSplit', tennesseeushousedelegationpartysplit: 'tnHouseSplit'};
   for (const [k, f] of Object.entries(FACT_KEYS)) if (set[k] && !facts[f]) facts[f] = set[k];
   if (sheetDate(set.datalastchecked)) facts.checked = sheetDate(set.datalastchecked);
   const leaders = [], leadT = raw.leaders ? table(raw.leaders, ['role']) : null;

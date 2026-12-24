@@ -151,6 +151,7 @@ document.addEventListener('click', e => {
   /* A piece of the big-picture map: open that layer's map with the piece picked. */
   else if (act === 'mjump') { if (a.dataset.close) closeSheet(); const m = a.dataset.map; S.msel = S.msel || {}; S.msel[m] = id; S.lv = a.dataset.lv || m; render(); mapReveal(m, id); }
   else if (act === 'mzoom') mapZoom(a);
+  else if (act === 'mchk') { S.mchk = S.mchk === false; render(); }
   else if (act === 'mfs') mapFs(!MAPFS);
   else if (act === 'gnode') openSheet({kind: 'gnode', map: a.dataset.map, id, from: a.dataset.from || ''});
   else if (act === 'offq') { S.oq = a.dataset.q || ''; S.of = 'all'; put(SSn, 'hub.ui', S); location.hash = '#officials'; }
@@ -431,7 +432,7 @@ function fromSheets(raw) {
     if (!Object.keys(c).length) { note('Changes', r.row, 'says moved but has no new date, time or place'); continue; }
     ev.changes[key] = c;
   }
-  const facts = {}, FACT_KEYS = {tennesseesenatepartysplit: 'senateSplit', statesenatepartysplit: 'senateSplit', tennesseehousepartysplit: 'houseSplit', statehousepartysplit: 'houseSplit', ussenatepartysplit: 'usSenateSplit', ushousepartysplit: 'usHouseSplit'};
+  const facts = {}, FACT_KEYS = {tennesseesenatepartysplit: 'senateSplit', statesenatepartysplit: 'senateSplit', tennesseehousepartysplit: 'houseSplit', statehousepartysplit: 'houseSplit', ussenatepartysplit: 'usSenateSplit', ushousepartysplit: 'usHouseSplit', tennesseeushousedelegationpartysplit: 'tnHouseSplit'};
   for (const [k, f] of Object.entries(FACT_KEYS)) if (set[k] && !facts[f]) facts[f] = set[k];
   if (sheetDate(set.datalastchecked)) facts.checked = sheetDate(set.datalastchecked);
   const leaders = [], leadT = raw.leaders ? table(raw.leaders, ['role']) : null;

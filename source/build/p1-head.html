@@ -261,12 +261,13 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--brand);outline-o
 .chips.wrap{flex-wrap:wrap;overflow:visible}
 .newhere.setup{width:100%;border:0;cursor:pointer;text-align:left;font:inherit}
 .omore{margin-top:12px}
-.gmapsec{--wire:light-dark(#bdb8c9,#5d5679)}
-@supports not (color:light-dark(#000,#fff)){.gmapsec{--wire:#bdb8c9}}
+.gmapsec{--wire:light-dark(#bdb8c9,#5d5679);--chk:light-dark(#e0561f,#ff8a55);--chkt:light-dark(#a8400f,#ffad85)}
+@supports not (color:light-dark(#000,#fff)){.gmapsec{--wire:#bdb8c9;--chk:#e0561f;--chkt:#a8400f}}
 .gmapsec .mtitle{font-size:21px;margin:2px 0 4px}
 .mlegend{display:flex;align-items:center;gap:8px;row-gap:4px;flex-wrap:wrap;color:var(--mute)}
 .mlegend>span{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .lg{display:inline-block;width:26px;height:0;border-top:2px solid var(--wire);vertical-align:middle}
+.lg.dash{border-top:2px dashed var(--chk)}
 .mcomp .ml{font-weight:600;color:var(--mute);font-size:12px}
 .vtag{font-size:11px;font-weight:700;letter-spacing:.02em;color:var(--mute);border:1px solid currentColor;border-radius:999px;padding:0 7px;line-height:1.5}
 .gnode-grp{justify-content:flex-start;gap:8px;cursor:default}
@@ -275,7 +276,21 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--brand);outline-o
 .gtitle:focus-visible,.gchip:focus-visible,.gflab:focus-visible,.gnode:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .gchips{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px;width:100%}
 .gchip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;padding:7px 5px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;text-align:center;cursor:pointer}
-.gchip>b{font-size:13px;line-height:1.2}
+.gchip .gname b,.gsubc>b{font-size:13px;line-height:1.2}
+.gname{display:flex;flex-direction:column;align-items:center;gap:2px}
+.gkick{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.mcomps{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
+.gmap .gchips.b3{grid-template-columns:1fr 1.9fr 1fr;align-items:stretch}
+.gmap .gchips.rows{grid-template-columns:1fr}
+.gchips.rows .gchip{flex-direction:row;justify-content:space-between;align-items:center;text-align:left;gap:10px;padding:8px 10px}
+.gchips.rows .gname{align-items:flex-start}
+.gchips.rows .mcomps{width:auto;flex:none;min-width:104px}
+.gchip.wide .mcomps{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gcomp{align-items:stretch;justify-content:flex-start;gap:6px;cursor:default}
+.gcomph{border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:2px 4px;border-radius:10px}
+.gcomps{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gsubc{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:8px 6px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;text-align:center;cursor:pointer}
+.gsubc:focus-visible,.gcomph:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .gchip .mcomp small{font-size:12px}
 .gchip .pbar{height:7px}
 .gchip:active{background:var(--panel)}
@@ -293,6 +308,11 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--brand);outline-o
 .gbtn:disabled{opacity:.38;cursor:default}
 .gbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .gbtn[data-z="fit"] span{display:none}
+@media(max-width:479px){.gbtn[data-act="mfs"] span{display:none}}
+.gchk .lg{width:20px}
+.gchk[aria-pressed="true"]{border-color:var(--chk);background:color-mix(in srgb,var(--chk) 12%,var(--bg))}
+.gchk[aria-pressed="false"]{opacity:.7}
+.gchk[aria-pressed="false"] .lg{border-top-color:var(--mute)}
 @media(min-width:480px){.gbtn[data-z="fit"] span{display:inline}}
 .gview{position:relative;overflow:hidden;overflow:clip;border:1px solid var(--line);border-radius:18px;background:var(--bg);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .gview.can-pan{cursor:grab}
@@ -305,16 +325,23 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--brand);outline-o
 .gwires{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:1}
 .gwires .w{fill:none;stroke:var(--wire);stroke-width:1.7}
 .gwires .ah{fill:var(--wire)}
-.gwires .w.on{stroke:var(--accent);stroke-width:2.4}
-.gwires .ahon{fill:var(--accent)}
-.gmap.picked .gwires .w:not(.on){opacity:.4}
+.gwires .w.on{stroke:var(--ink);stroke-width:2.4}
+.gwires .ahon{fill:var(--ink)}
+.gwires .halo{fill:none;stroke:var(--bg);stroke-width:6}
+.gwires .c{fill:none;stroke:var(--chk);stroke-width:1.9;stroke-dasharray:7 5}
+.gwires .c.on{stroke-width:2.8;stroke-dasharray:9 4}
+.gwires .ahc,.gwires .ahcon{fill:var(--chk)}
+.gmap.picked .gwires .w:not(.on),.gmap.picked .gwires .c:not(.on),.gmap.picked .gwires .halo{opacity:.35}
+.gmapsec.nochk .gwires .c,.gmapsec.nochk .gwires .halo,.gmapsec.nochk .wl.c{display:none}
 .glabels{position:absolute;inset:0;pointer-events:none;z-index:2}
 .wl{position:absolute;font-size:14px;line-height:1.35;color:var(--mute);max-width:150px;width:max-content;text-wrap:balance}
 .wl.r{transform:translate(10px,-50%)}
 .wl.l{transform:translate(calc(-100% - 10px),-50%);text-align:right}
 .wl.a{transform:translate(-50%,calc(-100% - 6px));text-align:center}
 .wl.b{transform:translate(-50%,6px);text-align:center}
+.wl.c{color:var(--chkt)}
 .wl.on{color:var(--ink);font-weight:700}
+.wl.c.on{color:var(--chkt)}
 .gmap.picked .wl:not(.on){opacity:.45}
 .gframes{position:absolute;inset:0;pointer-events:none;z-index:0}
 .gframe{position:absolute;border:1.5px dashed var(--wire);border-radius:22px;background:var(--panel)}
@@ -338,7 +365,9 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--brand);outline-o
 .gmap .gtitle b{font-size:19px}
 .gmap .gtitle .gs{font-size:14.5px;color:var(--mute)}
 .gmap .gchips{grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px}
-.gmap .gchip>b{font-size:15px}
+.gmap .gchip .gname b,.gmap .gcomph b{font-size:16px}
+.gmap .gsubc>b{font-size:15px}
+.gmap .gkick{font-size:12px}
 .gmap .gchip .mcomp small{font-size:13px}
 /* Full screen: the map fills the screen; a picked box's details slide up from the bottom */
 html.mapfs,html.mapfs body{overflow:hidden}

@@ -28,7 +28,7 @@ GEOM = r"""() => {
   const boxes = [...box.querySelectorAll('.ggrid > .gnode')].map(e => ({id: e.dataset.n, r: R(e)}));
   /* The override-vote tags between a veto's arrows count as labels for overlaps, not in the label count. */
   const labEls = [...box.querySelectorAll('.glabels .wl > span, .glabels .wpill')], labs = labEls.map(R);
-  const paths = [...box.querySelectorAll('.gwires path.w:not(.stub), .gwires path.c:not(.stub)')];
+  const paths = [...box.querySelectorAll('.gwires path.w:not(.stub), .gwires path.c:not(.stub), .gwires path.s:not(.stub)')];
   const edges = paths.map(p => {
     const pts = []; let x = 0, y = 0;
     for (const m of p.getAttribute('d').matchAll(/([MVH])\s*(-?[\d.]+)(?:\s+(-?[\d.]+))?/g)) {
@@ -36,7 +36,7 @@ GEOM = r"""() => {
       pts.push([C.left + x * s, C.top + y * s]);
     }
     const segs = []; for (let i = 1; i < pts.length; i++) segs.push([pts[i - 1], pts[i]]);
-    segs.kind = p.classList.contains('c') ? 'c' : 'w'; segs.ends = [p.dataset.a, p.dataset.b].map(e => (e || '').split('.')[0]);
+    segs.kind = p.classList.contains('c') ? 'c' : p.classList.contains('s') ? 's' : 'w'; segs.ends = [p.dataset.a, p.dataset.b].map(e => (e || '').split('.')[0]); segs.bus = p.dataset.bus || '';
     return segs;
   });
   const segHits = (sg, r, m) => { const [[x1, y1], [x2, y2]] = sg, lo = Math.min, hi = Math.max;
@@ -45,15 +45,16 @@ GEOM = r"""() => {
   let labLab = 0, labBox = 0, labLine = 0, lineBox = 0, labOut = 0, cross = 0, frameBad = 0;
   /* labNear: a label within 10 drawing units of a line it doesn't name (lane partners and the vote tag excepted). */
   const NEAR = 10 * C.width / box.offsetWidth, near = [];
-  labs.forEach((l, i) => { const own = i < edges.length ? [i] : []; const lane = box.querySelector('.gwires .lane');
+  labs.forEach((l, i) => { if (!l.width) return; const own = i < edges.length ? [i] : []; const lane = box.querySelector('.gwires .lane');
+    if (own.length && edges[i].bus) edges.forEach((e, j) => { if (e.bus === edges[i].bus) own.push(j); });
     if (lane) { const L = R(lane), inl = e => e.length === 1 && Math.abs(e[0][0][1] - e[0][1][1]) < .5 && e[0][0][1] > L.top && e[0][0][1] < L.bottom && Math.max(e[0][0][0], e[0][1][0]) > L.left + 2 && Math.min(e[0][0][0], e[0][1][0]) < L.right - 2;
       if (i >= edges.length || (own.length && inl(edges[i]))) edges.forEach((e, j) => { if (inl(e)) own.push(j); }); }
     edges.forEach((segs, j) => { if (own.includes(j)) return; if (segs.some(sg => segHits(sg, l, -NEAR))) near.push(labEls[i].textContent.trim().slice(0, 40) + ' ~ ' + (labEls[j] ? labEls[j].textContent.trim().slice(0, 30) : j)); }); });
-  for (let i = 0; i < labs.length; i++) for (let j = 0; j < i; j++) if (ov(labs[i], labs[j], 1)) labLab++;
-  for (const l of labs) { for (const b of boxes) if (ov(l, b.r, 1)) labBox++; if (l.left < C.left - 1 || l.right > C.right + 1 || l.top < C.top - 1 || l.bottom > C.bottom + 1) labOut++; }
-  for (const segs of edges) for (const sg of segs) { for (const l of labs) if (segHits(sg, l, 1)) labLine++; for (const b of boxes) if (!segs.ends.includes(b.id) && segHits(sg, b.r, 3)) lineBox++; }
+  for (let i = 0; i < labs.length; i++) for (let j = 0; j < i; j++) if (labs[i].width && labs[j].width && ov(labs[i], labs[j], 1)) labLab++;
+  for (const l of labs.filter(l => l.width)) { for (const b of boxes) if (ov(l, b.r, 1)) labBox++; if (l.left < C.left - 1 || l.right > C.right + 1 || l.top < C.top - 1 || l.bottom > C.bottom + 1) labOut++; }
+  for (const segs of edges) for (const sg of segs) { for (const l of labs) if (l.width && segHits(sg, l, 1)) labLine++; for (const b of boxes) if (!segs.ends.includes(b.id) && segHits(sg, b.r, 3)) lineBox++; }
   /* Lines of the same kind never cross; a dashed check line may pass over a solid one. */
-  for (let i = 0; i < edges.length; i++) for (let j = 0; j < i; j++) if (edges[i].kind === edges[j].kind) for (const a of edges[i]) for (const b of edges[j]) {
+  for (let i = 0; i < edges.length; i++) for (let j = 0; j < i; j++) if (edges[i].kind === edges[j].kind && !(edges[i].bus && edges[i].bus === edges[j].bus)) for (const a of edges[i]) for (const b of edges[j]) {
     const h = Math.abs(a[0][1] - a[1][1]) < .5 ? a : Math.abs(b[0][1] - b[1][1]) < .5 ? b : null, v = h === a ? b : a;
     if (!h || Math.abs(v[0][1] - v[1][1]) < .5) continue;
     const X = v[0][0], Y = h[0][1];
@@ -83,11 +84,11 @@ SWIPE = """([dx, dy]) => { const view = document.querySelector('.gview'), r = vi
   fire('touchstart', [mk(cx, cy)]); for (const f of [0.25, 0.5, 1]) fire('touchmove', [mk(cx + dx * f, cy + dy * f)]); fire('touchend', [], [mk(cx + dx, cy + dy)]); }"""
 
 # Each labeled line with where it starts and ends, in drawing order.
-ATT = r"""() => { const box = document.querySelector('.gview .gmap'), ps = [...box.querySelectorAll('.gwires:not(.top) path.w, .gwires:not(.top) path.c')], ls = [...box.querySelectorAll('.glabels .wl')];
+ATT = r"""() => { const box = document.querySelector('.gview .gmap'), ps = [...box.querySelectorAll('.gwires:not(.top) path.w, .gwires:not(.top) path.c, .gwires:not(.top) path.s')], ls = [...box.querySelectorAll('.glabels .wl')];
   return ps.map((p, i) => [ls[i] ? ls[i].textContent : '', p.dataset.a, p.dataset.b]); }"""
 # Does the labeled line start on the edge of this element (a piece inside a box)?
 TOUCH = r"""([label, sel]) => { const box = document.querySelector('.gview .gmap'), ls = [...box.querySelectorAll('.glabels .wl')].map(e => e.textContent), i = ls.indexOf(label);
-  const p = [...box.querySelectorAll('.gwires:not(.top) path.w, .gwires:not(.top) path.c')][i], el = box.querySelector(sel); if (!p || !el) return false;
+  const p = [...box.querySelectorAll('.gwires:not(.top) path.w, .gwires:not(.top) path.c, .gwires:not(.top) path.s')][i], el = box.querySelector(sel); if (!p || !el) return false;
   const m = /M\s*(-?[\d.]+)\s+(-?[\d.]+)/.exec(p.getAttribute('d')), C = box.getBoundingClientRect(), s = C.width / box.offsetWidth, r = el.getBoundingClientRect();
   const x = C.left + +m[1] * s, y = C.top + +m[2] * s, near = (a, b) => Math.abs(a - b) < 2.5;
   return (near(x, r.left) || near(x, r.right)) && y > r.top && y < r.bottom || (near(y, r.top) || near(y, r.bottom)) && x > r.left && x < r.right; }"""
@@ -97,11 +98,11 @@ PAIR = r"""() => { const box = document.querySelector('.gview .gmap'), R = e => 
   const L = R(lane), P = R(pill), ps = [...box.querySelectorAll('.gwires:not(.top) path.c')].filter(p => { const m = p.getAttribute('d').match(/^M(-?[\d.]+) (-?[\d.]+)H(-?[\d.]+)$/); if (!m) return false; const y = C.top + m[2] * s, x1 = C.left + Math.min(m[1], m[3]) * s, x2 = C.left + Math.max(m[1], m[3]) * s; return y > L.top && y < L.bottom && x1 < L.right - 2 && x2 > L.left + 2; });
   const ys = ps.map(p => C.top + p.getAttribute('d').match(/^M(-?[\d.]+) (-?[\d.]+)/)[2] * s).sort((a, b) => a - b);
   const dirs = ps.map(p => { const m = p.getAttribute('d').match(/^M(-?[\d.]+) (-?[\d.]+)H(-?[\d.]+)$/); return Math.sign(m[3] - m[1]); });
-  const ls = [...box.querySelectorAll('.glabels .wl')], idx = [...box.querySelectorAll('.gwires:not(.top) path.w, .gwires:not(.top) path.c')].map((p, i) => ps.includes(p) ? i : -1).filter(i => i >= 0);
+  const ls = [...box.querySelectorAll('.glabels .wl')], idx = [...box.querySelectorAll('.gwires:not(.top) path.w, .gwires:not(.top) path.c, .gwires:not(.top) path.s')].map((p, i) => ps.includes(p) ? i : -1).filter(i => i >= 0);
   const lr = idx.map(i => R(ls[i].firstElementChild)), out = lr.length === 2 && lr.every(r => r.bottom <= L.top + 1 || r.top >= L.bottom - 1);
   return {pill: pill.textContent.trim(), lines: ps.length, inLane: ps.length === 2 && P.left >= L.left && P.right <= L.right, between: ys.length === 2 && P.top > ys[0] + 1 && P.bottom < ys[1] - 1, opposite: dirs.length === 2 && dirs[0] === -dirs[1], labelsOut: out}; }"""
 VETO = r"""() => { const box = document.querySelector('.gview .gmap'), C = box.getBoundingClientRect(), s = C.width / box.offsetWidth, R = q => box.querySelector(q).getBoundingClientRect();
-  const ends = lab => { const ls = [...box.querySelectorAll('.glabels .wl')].map(e => e.textContent), p = [...box.querySelectorAll('.gwires:not(.top) path.w, .gwires:not(.top) path.c')][ls.indexOf(lab)], d = p.getAttribute('d');
+  const ends = lab => { const ls = [...box.querySelectorAll('.glabels .wl')].map(e => e.textContent), p = [...box.querySelectorAll('.gwires:not(.top) path.w, .gwires:not(.top) path.c, .gwires:not(.top) path.s')][ls.indexOf(lab)], d = p.getAttribute('d');
     const m = /M\s*(-?[\d.]+)\s+(-?[\d.]+)/.exec(d), hs = [...d.matchAll(/H\s*(-?[\d.]+)/g)]; return [C.left + +m[1] * s, C.left + +hs[hs.length - 1][1] * s]; };
   const [vx0, vx1] = ends('can veto bills'), [fx0, fx1] = ends('controls funding'), pr = R('.gnode[data-n="pres"]'), lf = R('.gframe[data-g="leg"]'), ef = R('.gframe[data-g="exec"]'), sn = R('.gnode[data-n="senate"]');
   return {fromPres: Math.abs(vx0 - pr.right) < 2, toFrame: Math.abs(vx1 - lf.left) < 3, clearOfSenate: Math.round((sn.left - vx1) / s), fundToFrame: Math.abs(fx1 - ef.right) < 3, fundClearOfPres: Math.round((fx1 - pr.right) / s)}; }"""
@@ -131,7 +132,7 @@ async def main():
         await pg.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=''))
         await pg.goto(BASE + '#learn'); await pg.wait_for_timeout(1200)
 
-        want = {'overview': (5, 6, 2), 'city': (6, 10, 3), 'county': (10, 14, 4), 'state': (7, 15, 7), 'federal': (10, 19, 10)}
+        want = {'overview': (5, 6, 2), 'city': (6, 10, 3), 'county': (11, 20, 6), 'state': (7, 15, 7), 'federal': (10, 19, 10)}
         votes = {'city': 'majority: 5 of 9', 'county': 'majority: 6 of 11', 'state': 'Senate 17 of 33 and House 50 of 99', 'federal': 'two-thirds of both chambers'}
         for lv, (nn, ne, nc) in want.items():
             await pg.locator(f'.lvchips [data-id="{lv}"]').click(); await pg.wait_for_timeout(350)
@@ -149,7 +150,7 @@ async def main():
             ok(g['boxes'] == nn and g['arrows'] == ne and g['checks'] == nc and g['labels'] == ne and not ov, f'{lv} map: {nn} boxes and {ne} labeled lines, {nc} of them checks, no sideways scrolling')
             ok(g['labLab'] == 0 and g['labBox'] == 0 and g['labLine'] == 0 and g['labOut'] == 0, f'{lv} map: every label sits clear of other labels, boxes and lines, inside the drawing')
             ok(g['labNear'] == 0, f'{lv} map: every label keeps clear of lines it doesn\u2019t name ' + str(g['nearList']))
-            tags = await pg.evaluate("[...document.querySelectorAll('.gview .glabels .wl > span')].every(sp => { const c = getComputedStyle(sp, '::after'); return c.content !== 'none' && parseFloat(c.height) > 0 && parseFloat(c.width) > 0; })")
+            tags = await pg.evaluate("[...document.querySelectorAll('.gview .glabels .wl:not(.nolab) > span')].every(sp => { const c = getComputedStyle(sp, '::after'); return c.content !== 'none' && parseFloat(c.height) > 0 && parseFloat(c.width) > 0; })")
             ok(tags, f'{lv} map: each label is a tag with a stem to its own line')
             ok(g['lineBox'] == 0 and g['cross'] == 0 and g['frameBad'] == 0, f'{lv} map: no line runs through a box, no two lines of a kind cross, and frames hold only their own boxes')
             ok(g['fits'] and await pg.locator('.gbtn[data-z="out"]').is_disabled() and await pg.locator('.gbtn[data-z="fit"]').is_disabled(), f'{lv} map starts with the whole drawing in the frame')
@@ -241,7 +242,7 @@ async def main():
         lit = await pg.evaluate("[...document.querySelectorAll('.glabels .wl.on')].map(e => e.textContent)")
         tg = await pg.evaluate(TAGS)
         print('C2 governor:', ga_in, '/', ga_out, '/', cab, '/', vin, '| lit arrows', lit, '|', tg)
-        ok(dim >= 1 and 'Checks on it' in panel and 'What it checks' in panel and 'overrides veto' in ga_in and 'Governor: can veto' in ga_out and cab == 'Governor: appoints' and vin == 'elect', 'tapping the Governor tags each related box with its check, and lists them below')
+        ok(dim >= 1 and 'Checks on it' in panel and 'What it does' in panel and 'overrides veto' in ga_in and 'Governor: can veto' in ga_out and cab == 'Governor: appoints' and vin == 'elect', 'tapping the Governor tags each related box with its check, and lists them below')
         ok(hs_in == 'can impeach' and sn_in == 'tries impeachments', 'tapping the Governor tags the House part with impeachment and the Senate part with the trial')
         ok(sorted(lit) == ['appoints', 'appoints', 'can impeach', 'can rule against', 'can veto, calls special sessions', 'elect', 'overrides veto: a majority of both chambers', 'tries impeachments'] and await pg.locator('.gwires path.w.on:not(.stub)').count() == 3 and await pg.locator('.gwires path.c.on:not(.stub)').count() == 5, 'tapping the Governor lights up its own lines: three who-chooses arrows and five checks')
         ok(tg['n'] >= 5 and tg['hit'] == 0 and tg['out'] == 0, 'check tags never overlap and stay inside their own boxes')
@@ -271,8 +272,20 @@ async def main():
         labels = await pg.evaluate("[...document.querySelectorAll('.glabels .wl')].map(e => e.textContent)")
         print('E county:', crt.replace('\n', ' | '), '/', ec.replace('\n', ' | '), '/', labels)
         catt = await pg.evaluate(ATT)
+        parts = await pg.evaluate("[...document.querySelectorAll('.gview .gnode[data-n=\"officers\"] .gpart')].map(e => e.dataset.id)")
+        bus = await pg.evaluate("[...document.querySelectorAll('.gview .gwires:not(.top) path[data-bus=\"funds\"]')].map(p => p.dataset.a + '>' + p.dataset.b).sort()")
+        flabs = await pg.evaluate("[...document.querySelectorAll('.gview .glabels .wl:not(.nolab)')].filter(l => l.textContent === 'funds').length")
+        tsher = await pg.evaluate(TOUCH, ['guards the courts, runs the jail', '.gnode[data-n="officers"] .gpart[data-id="sheriff"]'])
+        tclk = await pg.evaluate(TOUCH, ['keep court records', '.gnode[data-n="officers"] .gpart[data-id="clerks"]'])
+        leg = await pg.locator('.mlegend').inner_text()
+        print('C county officers:', parts, '| budget line:', bus, '| funds labels:', flabs, '| stems from tiles:', tsher, tclk)
+        ok(parts == ['trustee', 'assessor', 'sheriff', 'clerks'], 'the county\u2019s elected officers show as the trustee, assessor, sheriff and clerks')
+        ok(['guards the courts, runs the jail', 'officers.sheriff', 'courts'] in catt and ['keep court records', 'officers.clerks', 'courts'] in catt and tsher and tclk, 'the sheriff and the court clerks have lines to the courts they serve, leaving their own tiles')
+        ok(['appoints all 5', 'stateec', 'ecomm'] in catt and ['runs every election', 'ecomm', 'voters'] in catt, 'the election commission is appointed by the State Election Commission and runs every election for the voters')
+        ok(bus == ['comm>courts', 'comm>ecomm', 'comm>officers', 'comm>school'] and flabs == 1, 'one budget line from the commission feeds the schools, the officers, the courts and the election commission, with one label')
+        ok('Who serves whom' in leg, 'the county legend explains the dotted lines')
         ok('11 R' in crt and '4 nonpartisan' in crt and 'Voters elect' not in crt and ['elect, 8-year terms', 'voters', 'courts'] in catt and ['elect countywide', 'voters', 'officers'] in catt, 'local courts show 11 Republicans and 4 nonpartisan Sessions judges, and lines run from the voters to the courts and the elected officers')
-        ok('State picks' in ec and 'Clerk and Master' in cm and 'chancellors appoint' in labels and 'confirms' in labels, 'the county map shows the Election Commission, the clerk and master, and the commission confirming the mayor\u2019s picks')
+        ok('Runs every election' in ec and 'Clerk and Master' in cm and 'chancellors appoint' in labels and 'confirms' in labels, 'the county map shows the Election Commission, the clerk and master, and the commission confirming the mayor\u2019s picks')
         await pg.locator('.gnode[data-n="courts"]').click(); await pg.wait_for_timeout(250)
         await pg.locator('.mpanel [data-act="gnode"]').click(); await pg.wait_for_timeout(300)
         smith = await pg.locator('#sheet .mrow', has_text='Tori Smith').inner_text()

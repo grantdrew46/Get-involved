@@ -261,13 +261,14 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--brand);outline-o
 .chips.wrap{flex-wrap:wrap;overflow:visible}
 .newhere.setup{width:100%;border:0;cursor:pointer;text-align:left;font:inherit}
 .omore{margin-top:12px}
-.gmapsec{--wire:light-dark(#bdb8c9,#5d5679);--chk:light-dark(#e0561f,#ff8a55);--chkt:light-dark(#a8400f,#ffad85)}
-@supports not (color:light-dark(#000,#fff)){.gmapsec{--wire:#bdb8c9;--chk:#e0561f;--chkt:#a8400f}}
+.gmapsec{--wire:light-dark(#bdb8c9,#5d5679);--chk:light-dark(#e0561f,#ff8a55);--chkt:light-dark(#a8400f,#ffad85);--srv:light-dark(#138a8a,#4fd1cf);--srvt:light-dark(#0b6e6e,#7fe0de)}
+@supports not (color:light-dark(#000,#fff)){.gmapsec{--wire:#bdb8c9;--chk:#e0561f;--chkt:#a8400f;--srv:#138a8a;--srvt:#0b6e6e}}
 .gmapsec .mtitle{font-size:21px;margin:2px 0 4px}
 .mlegend{display:flex;align-items:center;gap:8px;row-gap:4px;flex-wrap:wrap;color:var(--mute)}
 .mlegend>span{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .lg{display:inline-block;width:26px;height:0;border-top:2px solid var(--wire);vertical-align:middle}
 .lg.dash{border-top:2px dashed var(--chk)}
+.lg.dot{border-top:3px dotted var(--srv)}
 .mcomp .ml{font-weight:600;color:var(--mute);font-size:12px}
 .vtag{font-size:11px;font-weight:700;letter-spacing:.02em;color:var(--mute);border:1px solid currentColor;border-radius:999px;padding:0 7px;line-height:1.5}
 .gnode-grp{justify-content:flex-start;gap:8px;cursor:default}
@@ -318,6 +319,12 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--brand);outline-o
 .gparts.row .gpart .gname{align-items:center}
 .gparts.row .gpart .mcomps{width:100%;min-width:0}
 .gparts.row .gpart .pbar{max-width:100%}
+.gparts.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gparts.grid2 .gpart{flex-direction:column;justify-content:flex-start;align-items:center;text-align:center;padding:8px 6px}
+.gparts.grid2 .gpart .gname{align-items:center}
+.gparts.grid2 .gpart .mcomps{width:100%;min-width:0}
+.gparts.grid2 .gpart .pbar{max-width:100%}
+.gnode.k-ext{border-style:dashed}
 .gchip .mcomp small{font-size:12px}
 .gchip .pbar{height:7px}
 .gchip:active{background:var(--panel)}
@@ -358,6 +365,12 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--brand);outline-o
 .gwires .c{fill:none;stroke:var(--chk);stroke-width:1.9;stroke-dasharray:7 5}
 .gwires .c.on{stroke-width:2.8;stroke-dasharray:9 4}
 .gwires .ahc,.gwires .ahcon{fill:var(--chk)}
+/* Who serves whom: a dotted teal line (the sheriff guarding the courts, the election commission running elections). */
+.gwires .s{fill:none;stroke:var(--srv);stroke-width:2.6;stroke-dasharray:.1 6;stroke-linecap:round}
+.gwires .s.on{stroke-width:3.4}
+.gwires .ahs,.gwires .ahson{fill:var(--srv)}
+.wl.s,.wl.s.on{color:var(--srvt)}
+.gmap.picked .gwires .s:not(.on){opacity:.35}
 .gmap.picked .gwires .w:not(.on),.gmap.picked .gwires .c:not(.on),.gmap.picked .gwires .halo{opacity:.35}
 .gmapsec.nochk .gwires .c,.gmapsec.nochk .gwires .halo,.gmapsec.nochk .wl.c{display:none}
 .gwires .lane{fill:color-mix(in srgb,var(--chk) 9%,transparent);stroke:color-mix(in srgb,var(--chk) 40%,transparent);stroke-width:1.2}

@@ -1458,7 +1458,7 @@ const MAPS = {
       'county.mayor': {name: 'County Mayor', role: 'Runs county services for everyone in Hamilton County, inside and outside Chattanooga, and proposes the county budget.',
         in: [V('county.comm', 'overrides veto, adopts budget', 'Six of the 11 commissioners override a veto, and the commission adopts the budget.'), V('state.ga', 'sets its powers', 'State law decides what the county may do.')],
         out: [V('county.comm', 'can veto', 'Can veto commission resolutions.')]},
-      'county.comm': {name: 'County Commission', role: 'The county\u2019s lawmakers: adopt the budget, fund the schools, the jail and the courts, and fill a vacant Hamilton County seat in the General Assembly.',
+      'county.comm': {name: 'County Commission', role: 'The county\u2019s lawmakers: adopt the budget that pays for the schools, the sheriff and jail, the courts and the election commission, and fill a vacant Hamilton County seat in the General Assembly.',
         in: [V('county.mayor', 'can veto', 'The mayor can veto its resolutions.'), V('state.ga', 'sets its powers', 'State law decides what the county may do.')],
         out: [V('school.school', 'funds', 'Decides how much local money the schools get, and fills school board vacancies.'), V('county.courts', 'funds', 'Pays for the courts and the jail.'), V('state.ga', 'fills a vacant seat', 'Appoints a stand-in state legislator when a Hamilton County seat opens, until an election.')]},
       'county.courts': {name: 'County courts', role: 'Local judges, the district attorney and the public defender, elected by county voters. They belong to the state court system.',
@@ -1542,16 +1542,28 @@ const MAPS = {
   },
   county: {
     title: 'The mayor runs the county; the commission holds the purse',
-    sub: 'Voters elect the mayor, the commission, the school board, the county officers and the judges. Most county races are partisan.',
-    cols: [70, 236, 170, 236, 110, 236], gap: 100,
-    place: {voters: [1, 1, 6], mayor: [2, 2], comm: [2, 4], school: [2, 6], depts: [3, 2], officers: [3, 4], supt: [3, 6], courts: [4, 4], ecomm: [4, 6], clerk: [5, 4]},
+    sub: 'Voters elect the mayor, the commission, the school board, the county officers and the judges. The commission funds them all, and the state picks who runs elections.',
+    cols: [70, 236, 170, 236, 110, 236, 130], gap: 100,
+    place: {voters: [1, 1, 7], mayor: [2, 2], comm: [2, 4], school: [2, 6], depts: [3, 2], officers: [3, 4], supt: [3, 6], courts: [4, 4], ecomm: [4, 6], clerk: [5, 4], stateec: [5, 6]},
     edges: [['voters', 'mayor', 'elect countywide', {lab: 'r'}], ['voters', 'comm', 'elect by district', {lab: 'r'}], ['voters', 'school', 'elect by district', {lab: 'r'}], ['mayor', 'depts', 'appoints', {f: .3, lab: 'r', ly: .72}], ['comm', 'depts', 'confirms', {f: .15, t: .8, y: .62}], ['comm', 'officers', 'fills vacancies', {f: .6, lab: 'r', w: 80}], ['school', 'supt', 'hires', {lab: 'r'}], ['courts', 'clerk', 'chancellors appoint', {lab: 'r'}],
       /* Voters elect the officers and the judges too: their lines come down the corridor beside the commission and the left margin. */
-      ['voters', 'officers', 'elect countywide', {fp: ['r', 'comm', 26], ts: 'r', via: [], tp: ['y', 'officers', .5], ls: 0, lab: 'r', ly: .12}],
+      ['voters', 'officers', 'elect countywide', {fp: ['r', 'comm', 26], ts: 'r', via: [], tp: ['y', 'officers', .36], ls: 0, lab: 'r', ly: .12}],
       ['voters', 'courts', 'elect, 8-year terms', {fp: ['l', 'mayor', 36], ts: 'l', via: [], tp: ['y', 'courts', .3], ls: 1, lab: 'a', lt: .45}],
-      ['mayor', 'comm', 'can veto, proposes budget', {k: 'c', fs: 'r', ts: 'l', fy: .32, lab: 'a', w: 160, pair: 'veto'}], ['comm', 'mayor', 'overrides veto, adopts budget', {k: 'c', fs: 'l', ts: 'r', fy: .68, lab: 'b', w: 160, pair: 'veto', thr: 'majority: 6 of 11'}], ['comm', 'school', 'funds', {k: 'c', fs: 'r', ts: 'l', fy: .3, lt: .66}], ['comm', 'courts', 'funds', {k: 'c', fs: 'r', ts: 'r', fy: .7, ty: .5, d: 55, ls: 1, lab: 'l', lt: .8}]],
+      /* The State Election Commission, chosen by the General Assembly, appoints the county's; it runs every election for the voters. */
+      ['stateec', 'ecomm', 'appoints all 5', {fs: 't', ts: 'b', lab: 'r'}],
+      ['ecomm', 'voters', 'runs every election', {k: 's', fs: 'r', ts: 'b', via: [], tp: ['r', 'school', 24], ls: 1, lab: 'r', w: 92}],
+      /* The sheriff and the court clerks work for the courts below them. */
+      ['officers.sheriff', 'courts', 'guards the courts, runs the jail', {k: 's', fs: 'b', ts: 't', via: [], tp: ['x', 'officers.sheriff', .5], lab: 'l', w: 132}],
+      ['officers.clerks', 'courts', 'keep court records', {k: 's', fs: 'b', ts: 't', via: [], tp: ['x', 'officers.clerks', .5], lab: 'r', w: 88}],
+      ['mayor', 'comm', 'can veto, proposes budget', {k: 'c', fs: 'r', ts: 'l', fy: .32, lab: 'a', w: 160, pair: 'veto'}], ['comm', 'mayor', 'overrides veto, adopts budget', {k: 'c', fs: 'l', ts: 'r', fy: .68, lab: 'b', w: 160, pair: 'veto', thr: 'majority: 6 of 11'}], 
+      /* One budget: a single line leaves the commission and branches to the schools, the county officers, the courts and the
+         election commission, all of which it funds. */
+      ['comm', 'school', 'funds', {k: 'c', fs: 'r', ts: 'l', fy: .55, ty: .55, lab: 'a', lt: .64, bus: 'funds'}],
+      ['comm', 'officers', 'funds', {k: 'c', fs: 'r', ts: 'r', fy: .55, ty: .84, via: [['r', 'comm', 70]], nolab: 1, bus: 'funds'}],
+      ['comm', 'courts', 'funds', {k: 'c', fs: 'r', ts: 'r', fy: .55, ty: .5, via: [['r', 'comm', 70]], nolab: 1, bus: 'funds'}],
+      ['comm', 'ecomm', 'funds', {k: 'c', fs: 'r', ts: 'l', fy: .55, ty: .5, via: [['r', 'comm', 70]], nolab: 1, bus: 'funds'}]],
     nodes: {
-      voters: {t: 'County voters', s: 'Also elect the sheriff, trustee, register, clerks and assessor (4-year terms)', kind: 'voters',
+      voters: {t: 'County voters', s: 'Everyone in the county, inside the cities or out', kind: 'voters',
         role: 'County voters, inside and outside the cities, elect the county mayor, eleven commissioners, eleven school board members, the county officers, and the judges, district attorney and public defender.',
         powers: [V('mayor', 'elect', 'Elect the county mayor every four years.'), V('comm', 'elect', 'Elect a commissioner in each of eleven districts.'), V('school', 'elect', 'Elect a school board member in each of eleven districts.'), V('officers', 'elect', 'Elect the sheriff and other county officers.'), V('courts', 'elect', 'Elect judges, the district attorney and the public defender to eight-year terms.')]},
       mayor: {t: 'County Mayor', ab: 'Mayor', s: ['Countywide vote, 4 years', 'No term limit'], offices: ['county-mayor'],
@@ -1563,7 +1575,7 @@ const MAPS = {
         role: 'The county\u2019s legislative body: adopts the budget, sets the property tax rate, funds the schools, the jail and the courts, and approves major contracts and appointments.',
         chosen: 'Eleven members elected by district in partisan races for four-year terms. The commission elects its own chair.',
         checks: [V('mayor', 'can veto', 'The mayor can veto its resolutions; 6 of the 11 commissioners override.'), V('voters', 'elect', 'Voters in each district elect their commissioner.')],
-        powers: [V('mayor', 'overrides veto', 'Overrides a veto with 6 of 11 votes, a majority of all members, and adopts the budget the mayor proposes.'), V('depts', 'confirms', 'Confirms the mayor\u2019s department administrators and county attorney, and funds every department.'), V('school', 'funds', 'Decides how much local money the schools get, and fills school board vacancies.'), V('officers', 'fills vacancies', 'Funds their offices and fills a vacancy until the next election.'), V('courts', 'funds', 'Pays for the courts and the jail.'), V('', 'fills state seats', 'Appoints an interim state legislator when a Hamilton County seat opens.')]},
+        powers: [V('mayor', 'overrides veto', 'Overrides a veto with 6 of 11 votes, a majority of all members, and adopts the budget the mayor proposes.'), V('depts', 'confirms', 'Confirms the mayor\u2019s department administrators and county attorney, and funds every department.'), V('school', 'funds', 'Decides how much local money the schools get, and fills school board vacancies.'), V('officers', 'funds', 'Sets the budgets of the sheriff and the other county offices; state law requires it to fund the sheriff\u2019s office.'), V('officers', 'fills vacancies', 'Fills a vacancy in any of these offices until the next election.'), V('courts', 'funds', 'Pays for the courts and the jail.'), V('ecomm', 'funds', 'Pays for the election commission, as state law requires of every county.'), V('', 'fills state seats', 'Appoints an interim state legislator when a Hamilton County seat opens.')]},
       school: {t: 'School Board', ab: 'School board', s: ['11 districts, 4 years', 'Partisan races'], offices: ['school-board'],
         role: 'Sets school policy, approves the school budget and hires the superintendent. The district serves over 44,000 students in 79 schools.',
         chosen: 'Eleven members elected by district to staggered four-year terms in partisan races. City residents vote too.',
@@ -1573,10 +1585,31 @@ const MAPS = {
         role: 'Run county services such as public works, parks, and health and social services. The county attorney gives the county legal advice.',
         chosen: 'The mayor appoints department administrators and the county attorney, and the commission votes to confirm them.',
         checks: [V('mayor', 'appoints', 'The mayor appoints department heads and runs the departments.'), V('comm', 'confirms', 'The commission confirms the appointments and funds the departments.')]},
-      officers: {t: 'Elected officers', s: 'Sheriff, trustee, clerks, register and assessor', offices: ['sheriff', 'trustee', 'register', 'county-clerk', 'assessor', 'circuit-clerk', 'criminal-clerk', 'juvenile-clerk'],
-        role: 'Each runs one office: the sheriff\u2019s office and jail, tax collection, property records, vehicle tags, property values and court records.',
+      officers: {t: 'Elected officers', s: 'Elected countywide for 4 years', parts: ['trustee', 'assessor', 'sheriff', 'clerks'], partsGrid: 2,
+        offices: ['sheriff', 'trustee', 'register', 'county-clerk', 'assessor', 'circuit-clerk', 'criminal-clerk', 'juvenile-clerk'],
+        role: 'The state constitution gives every county a sheriff, trustee, register, county clerk and assessor; Hamilton County also elects its court clerks. Each runs its own office, on a budget the commission sets.',
         chosen: 'Each is elected countywide in a partisan race for four years.',
-        checks: [V('voters', 'elect', 'Voters elect each one countywide.'), V('comm', 'funds', 'The commission funds their offices and fills a vacancy.')]},
+        checks: [V('voters', 'elect', 'Voters elect each one countywide for four years.'), V('comm', 'funds', 'The commission sets their budgets and fills a vacancy until the next election.'), V('', 'can be removed', 'A court can remove any county official for willful misconduct or neglect, in an ouster suit brought by the district attorney, the county attorney or ten citizens.')],
+        powers: [V('courts', 'serve the courts', 'The sheriff guards the courts and serves their orders; the court clerks keep their records.')]},
+      sheriff: {t: 'Sheriff', s: 'Jail and patrols', offices: ['sheriff'],
+        role: 'Runs the sheriff\u2019s office and the county jail, keeps the peace outside city police areas, guards the courts and serves their orders and warrants.',
+        chosen: 'Elected countywide for four years in a partisan race.',
+        checks: [V('voters', 'elect', 'Voters elect the sheriff every four years.'), V('comm', 'funds', 'The commission sets the sheriff\u2019s budget, and state law requires it to fund the office.'), V('', 'can be removed', 'A court can remove the sheriff for willful misconduct or neglect, in an ouster suit.')],
+        powers: [V('courts', 'guards the courts, runs the jail', 'Attends every court in the county, keeps order, serves its process and orders, and holds the people it sends to jail.')]},
+      trustee: {t: 'Trustee', s: 'Collects taxes', offices: ['trustee'],
+        role: 'The county\u2019s banker: collects property taxes, and receives and pays out county money, the schools\u2019 share included.',
+        chosen: 'Elected countywide for four years in a partisan race.',
+        checks: [V('voters', 'elect', 'Voters elect the trustee every four years.'), V('comm', 'funds', 'The commission sets the office\u2019s budget, and sets the tax rate the trustee collects.')],
+        powers: [V('comm', 'collects its taxes', 'Collects the property tax at the rate the commission sets, and pays out the money it budgets.')]},
+      assessor: {t: 'Assessor', s: 'Values property', offices: ['assessor'],
+        role: 'Sets the value of every property in the county. Each tax bill is that value times the tax rate the commission sets.',
+        chosen: 'Elected countywide for four years in a partisan race.',
+        checks: [V('voters', 'elect', 'Voters elect the assessor every four years.'), V('comm', 'funds', 'The commission sets the office\u2019s budget.')]},
+      clerks: {t: 'Clerks and register', ab: 'Clerks', s: 'Records, licenses', offices: ['county-clerk', 'register', 'circuit-clerk', 'criminal-clerk', 'juvenile-clerk'],
+        role: 'The county clerk handles car tags, marriage licenses and business taxes, and keeps the County Commission\u2019s minutes. The register of deeds records deeds. The circuit, criminal and juvenile court clerks keep court records.',
+        chosen: 'Each is elected countywide for four years in a partisan race.',
+        checks: [V('voters', 'elect', 'Voters elect each clerk and the register every four years.'), V('comm', 'funds', 'The commission sets their budgets.')],
+        powers: [V('courts', 'keep court records', 'The court clerks keep the records of the circuit, criminal and juvenile courts and collect their fines and fees.'), V('comm', 'keeps its minutes', 'The county clerk is the commission\u2019s clerk and keeps its minutes and records.')]},
       supt: {t: 'Superintendent', s: 'Runs the schools day to day', offices: ['superintendent'],
         role: 'Runs Hamilton County Schools day to day and carries out the board\u2019s policies.',
         chosen: 'Hired by the school board.',
@@ -1586,10 +1619,15 @@ const MAPS = {
         chosen: 'Voters elect the circuit, chancery, criminal, General Sessions and juvenile judges, the district attorney and the public defender to eight-year terms. General Sessions races carry no party label.',
         checks: [V('voters', 'elect', 'Voters elect them every eight years.'), V('comm', 'funds', 'The county pays for the courts.'), V('', 'can remove', 'The General Assembly can remove a judge or district attorney with two-thirds of each chamber.')],
         powers: [V('clerk', 'appoint', 'The chancellors appoint the clerk and master for six years.')]},
-      ecomm: {t: 'Election Commission', tag: 'State picks', s: ['5 members', 'Runs every election here'], kind: 'staff',
-        role: 'Runs every election in the county, federal, state and city races included: polling places, early voting, counting and results.',
-        chosen: 'Appointed by the State Election Commission, whose seven members the General Assembly elects.',
-        checks: [V('', 'state picks', 'The State Election Commission appoints its five members.')]},
+      ecomm: {t: 'Election Commission', s: ['5 members, 2-year terms', 'Runs every election here'], kind: 'staff',
+        role: 'Runs every election in the county, federal, state and city races included: registration, polling places, early voting and the count. It certifies the results and hires the administrator of elections, who runs the office day to day.',
+        chosen: 'Appointed by the State Election Commission for two-year terms: three from the majority party in the General Assembly and two from the minority party.',
+        checks: [V('stateec', 'appoints', 'The State Election Commission appoints all five, and can remove one for cause.'), V('comm', 'funds', 'State law makes the county pay for its election commission; the County Commission sets its budget.')],
+        powers: [V('voters', 'runs every election', 'Runs registration, polling places, early voting and the count, and certifies the results.')]},
+      stateec: {t: 'State Election Commission', s: ['Chosen by the General Assembly', '7 members, 4-year terms'], kind: 'ext', tag: 'State',
+        role: 'Seven members elected by the General Assembly, four from the majority party and three from the minority. It appoints the five members of every county election commission.',
+        chosen: 'Elected by the General Assembly for four-year terms.',
+        powers: [V('ecomm', 'appoints', 'Appoints all five members of the county election commission every odd-numbered year.')]},
       clerk: {t: 'Clerk and Master', s: ['Chancery Court\u2019s clerk', '6-year term'], kind: 'staff',
         role: 'Keeps the records and runs the clerk\u2019s office for Chancery Court.',
         chosen: 'Appointed by the chancellors, the Chancery Court judges, for six years.',
@@ -1863,7 +1901,7 @@ function mapBlock(lvId) {
   const dimOf = nid => pick ? ![...rel].some(x => x === nid || x.startsWith(nid + '.')) : dimmed(M, sel, nid);
   let h = `<section class="sec gmapsec${fs ? ' fs' : ''}${S.mchk === false ? ' nochk' : ''}" aria-label="How it works"><p class="kick">How it works</p><h3 class="mtitle">${esc(M.title)}</h3><p class="muted">${esc(M.sub)}</p>`;
   const chk = S.mchk !== false;
-  h += `<p class="small mlegend"><span><span class="lg solid"></span> Who chooses whom</span><span><span class="lg dash"></span> Checks and balances</span>${M.edges.some(e => (e[3] || {}).pair) ? `<span><span class="lgpair">${TWOWAY}</span> Veto and override, with the votes it takes</span>` : ''}${id === 'overview' ? `<span>${ICON.search} opens a layer\u2019s own map</span>` : `<span>Tap a box to see <span class="rtag in">checks on it</span> and <span class="rtag out">what it checks</span></span>`}</p>`;
+  h += `<p class="small mlegend"><span><span class="lg solid"></span> Who chooses whom</span><span><span class="lg dash"></span> Checks and balances</span>${M.edges.some(e => (e[3] || {}).k === 's') ? '<span><span class="lg dot"></span> Who serves whom</span>' : ''}${M.edges.some(e => (e[3] || {}).pair) ? `<span><span class="lgpair">${TWOWAY}</span> Veto and override, with the votes it takes</span>` : ''}${id === 'overview' ? `<span>${ICON.search} opens a layer\u2019s own map</span>` : `<span>Tap a box to see <span class="rtag in">checks on it</span> and <span class="rtag out">what it does</span></span>`}</p>`;
   h += `<div class="gbar">${fs ? `<button class="gbtn gclose" data-act="mfs" aria-label="Close full screen">${ICON.x}<span>Close</span></button><b class="gfst">${esc(M.title)}</b>` : ''}<button class="gbtn gchk" data-act="mchk" aria-pressed="${chk}"><span class="lg dash"></span><span>Checks</span></button><span class="gzoom" role="group" aria-label="Zoom the map"><button class="gbtn" data-act="mzoom" data-z="out" aria-label="Zoom out">${ICON.minus}</button><button class="gbtn" data-act="mzoom" data-z="in" aria-label="Zoom in">${ICON.plus}</button><button class="gbtn" data-act="mzoom" data-z="fit" aria-label="Show the whole map">${ICON.fit}<span>Fit</span></button>${fs ? '' : `<button class="gbtn" data-act="mfs" aria-label="Open the map full screen">${ICON.expand}<span>Full screen</span></button>`}</span></div>`;
   h += `<div class="gview" data-map="${esc(id)}"><div class="gmap" data-map="${esc(id)}"><svg class="gwires" aria-hidden="true"></svg><div class="gframes">`;
   /* A branch with parts (the federal map) is a frame drawn around its boxes, with its name at the bottom. */
@@ -1880,7 +1918,7 @@ function mapBlock(lvId) {
     const title = `<b>${esc(n.t)}</b><span class="gs">${lines(n)}</span>`;
     if (n.chips) h += `<div class="${cls} gnode-grp" data-n="${esc(nid)}" style="${pos}"><button class="gtitle" data-act="mnode" data-map="${esc(id)}" data-id="${esc(nid)}" aria-pressed="${sel === nid}">${relTags(M, sel, nid)}${title}</button>${magBtn(nid, n, pick.startsWith(nid + '.'))}<div class="gchips ${(span || 1) > 1 ? 'b3' : 'rows'}">${n.chips.map(ch => chipHtml(n.open, ch, false, {g: nid, sel: pick, rel: rel || new Set(), dim: !!pick && !dn})).join('')}</div></div>`;
     /* A box made of parts (the General Assembly's two chambers): each part is its own button, so a line can start at it. */
-    else if (n.parts) h += `<div class="${cls} gnode-grp gnode-cmp" data-n="${esc(nid)}" style="${pos}"><button class="gtitle" data-act="mnode" data-map="${esc(id)}" data-id="${esc(nid)}" aria-pressed="${sel === nid}">${relTags(M, sel, nid)}${title}</button><div class="gparts${n.partsRow ? ' row' : ''}">${n.parts.map(pid => { const q = M.nodes[pid]; return q ? `<button class="gpart${sel === pid ? ' on' : ''}${dimmed(M, sel, pid) ? ' dim' : ''}" data-act="mnode" data-map="${esc(id)}" data-id="${esc(pid)}" aria-pressed="${sel === pid}">${relTags(M, sel, pid)}<span class="gname"><b>${esc(q.ab || q.t)}</b><span class="gs">${lines(q)}</span></span>${compLine(q)}</button>` : ''; }).join('')}</div></div>`;
+    else if (n.parts) h += `<div class="${cls} gnode-grp gnode-cmp" data-n="${esc(nid)}" style="${pos}"><button class="gtitle" data-act="mnode" data-map="${esc(id)}" data-id="${esc(nid)}" aria-pressed="${sel === nid}">${relTags(M, sel, nid)}${title}</button><div class="gparts${n.partsRow ? ' row' : ''}${n.partsGrid ? ' grid2' : ''}">${n.parts.map(pid => { const q = M.nodes[pid]; return q ? `<button class="gpart${sel === pid ? ' on' : ''}${dimmed(M, sel, pid) ? ' dim' : ''}" data-act="mnode" data-map="${esc(id)}" data-id="${esc(pid)}" aria-pressed="${sel === pid}">${relTags(M, sel, pid)}<span class="gname"><b>${esc(q.ab || q.t)}</b><span class="gs">${lines(q)}</span></span>${compLine(q)}</button>` : ''; }).join('')}</div></div>`;
     else h += `<button class="${cls}" style="${pos}" data-act="mnode" data-map="${esc(id)}" data-id="${esc(nid)}" data-n="${esc(nid)}" aria-pressed="${sel === nid}">${n.tag ? `<span class="vtag">${esc(n.tag)}</span>` : ''}${relTags(M, sel, nid)}${title}${compLine(n)}</button>`;
   }
   h += `</div><svg class="gwires top" aria-hidden="true"></svg></div></div><p class="ghint small muted">Pinch or tap + to zoom in, then drag to move around. Full screen gives the map more room.</p><p class="gfstip small">Turn your phone sideways for a bigger map.</p>`;
@@ -1896,7 +1934,7 @@ function mapPanel(id, nid) {
   const par = parentOf(M, nid);
   let h = `<div class="mpanel" aria-live="polite">${par ? `<p class="kick">${esc(M.nodes[par].t)}</p>` : ''}<div class="hd2"><h4>${esc(n.t)}</h4><button class="tbtn" data-act="mclear" data-map="${esc(id)}" aria-label="Close">${ICON.x}</button></div><p>${esc(n.role)}</p>`;
   if (n.checks && n.checks.length) h += `<h5>Checks on it</h5>` + n.checks.map(v => item(v)).join('');
-  if (n.powers && n.powers.length) h += `<h5>What it checks</h5>` + n.powers.map(v => item(v, true)).join('');
+  if (n.powers && n.powers.length) h += `<h5>What it does</h5>` + n.powers.map(v => item(v, true)).join('');
   if (kidsOf(n)) h += `<h5>What\u2019s in it</h5>` + kidsOf(n).map(k => `<button class="chk" data-act="mnode" data-map="${esc(id)}" data-id="${esc(k)}"><b>${esc(M.nodes[k].t)}</b>${ICON.right}<small>${lines(M.nodes[k]).replace(/<br>/g, ' \u00b7 ')}</small></button>`).join('');
   h += `<div class="btns col">`;
   if (n.offices || n.chosen) h += `<button class="btn pri" data-act="gnode" data-map="${esc(id)}" data-id="${esc(nid)}">${ICON.people}${n.offices ? `Who\u2019s in it${hs.length ? ' (' + hs.length + ')' : ''}, and more` : 'More about it'}</button>`;
@@ -1970,14 +2008,14 @@ function layoutMap(view) {
     const o = o0 || {}, A = rect(a), B = rect(b);
     /* only: a line drawn just while one of these pieces is tapped (the governor filling a Senate seat). */
     if (!A || !B || (o.only && !o.only.includes(sel))) continue;
-    const pts = routeLine(A, B, o, o.yref ? rect(o.yref) : null, rect), kind = o.k === 'c' ? 'c' : 'w';
+    const pts = routeLine(A, B, o, o.yref ? rect(o.yref) : null, rect), kind = o.k === 'c' ? 'c' : o.k === 's' ? 's' : 'w';
     const on = hit(a) || hit(b) || (o.who || []).some(w => lit.has(w)) ? ' on' : '';
     /* Pull the end back a pixel so the arrowhead's tip touches the box. */
     const [q1, q2] = pts.slice(-2), dx = Math.sign(q2[0] - q1[0]), dy = Math.sign(q2[1] - q1[1]);
     pts[pts.length - 1] = [q2[0] - dx, q2[1] - dy];
     const d = pts.map(([x, y], i) => i ? (Math.abs(x - pts[i - 1][0]) < 0.5 ? `V${r1(y)}` : `H${r1(x)}`) : `M${r1(x)} ${r1(y)}`).join('');
     if (kind === 'c' && !o.pair) p += `<path d="${d}" class="halo"/>`;
-    p += `<path d="${d}" class="${kind}${on}" data-a="${esc(a)}" data-b="${esc(b)}" marker-end="url(#${kind}${on ? 'on' : ''}-${id})"/>`;
+    p += `<path d="${d}" class="${kind}${on}" data-a="${esc(a)}" data-b="${esc(b)}"${o.bus ? ` data-bus="${esc(o.bus)}"` : ''} marker-end="url(#${kind}${on ? 'on' : ''}-${id})"/>`;
     /* Boxes cover the lines, so a line that starts or ends at a piece inside a box (the General Assembly's House) is drawn
        again on top, clipped to that box: it then visibly leaves the piece itself, not the box's edge. */
     const hosts = [a, b].filter(e => e.includes('.')).map(e => rect(e.split('.')[0])).filter(Boolean);
@@ -1986,6 +2024,9 @@ function layoutMap(view) {
       top += `<path d="${d}" class="${kind}${on} stub" clip-path="url(#k${ei}-${id})" marker-end="url(#${kind}${on ? 'on' : ''}-${id})"/>`;
     }
     ei++;
+    /* nolab: a branch of a shared line (one budget feeding several offices) carries no label of its own; its slot keeps
+       labels in line order. */
+    if (o.nolab) { labs.push('<span class="wl nolab" hidden><span></span></span>'); continue; }
     /* Label: the segment ls (default: the run of an elbow, or the longer leg), beside it (r/l) or above/below it (a/b). */
     const segs = pts.slice(1).map((q, i) => [pts[i], q]), len = sg => Math.abs(sg[1][0] - sg[0][0]) + Math.abs(sg[1][1] - sg[0][1]);
     let si = o.ls ?? (segs.length === 3 && len(segs[1]) >= 30 ? 1 : segs.indexOf(segs.reduce((m, sg) => len(sg) > len(m) ? sg : m)));
@@ -2015,7 +2056,7 @@ function layoutMap(view) {
   const svg = box.querySelector('.gwires'), W = box.offsetWidth, H = box.offsetHeight;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
   const mk = (n, c) => `<marker id="${n}-${id}" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="${c}"/></marker>`;
-  svg.innerHTML = `<defs>${mk('w', 'ah')}${mk('won', 'ahon')}${mk('c', 'ahc')}${mk('con', 'ahcon')}</defs>` + lanes + p;
+  svg.innerHTML = `<defs>${mk('w', 'ah')}${mk('won', 'ahon')}${mk('c', 'ahc')}${mk('con', 'ahcon')}${mk('s', 'ahs')}${mk('son', 'ahson')}</defs>` + lanes + p;
   const svgTop = box.querySelector('.gwires.top');
   if (svgTop) { svgTop.setAttribute('viewBox', `0 0 ${W} ${H}`); svgTop.setAttribute('width', W); svgTop.setAttribute('height', H); svgTop.innerHTML = `<defs>${clips}</defs>${top}`; }
   box.querySelector('.glabels').innerHTML = labs.join('');
@@ -2247,7 +2288,7 @@ function sGnode(sh) {
   const jump = (v, out) => v[0] && M.nodes[v[0]] ? `<button class="chk" data-act="gnode" data-map="${esc(sh.map)}" data-id="${esc(v[0])}" data-from="${esc(sh.id)}">${out ? `${esc(v[1])} \u2192 <b>${esc(M.nodes[v[0]].t)}</b>` : `<b>${esc(M.nodes[v[0]].t)}</b> ${esc(v[1])}`}${ICON.right}<small>${esc(v[2])}</small></button>` : `<p class="chk plain"><small>${esc(v[2])}</small></p>`;
   if (kidsOf(n)) h += `<h3>What\u2019s in it</h3>${kidsOf(n).map(k => `<button class="chk" data-act="gnode" data-map="${esc(sh.map)}" data-id="${esc(k)}" data-from="${esc(sh.id)}"><b>${esc(M.nodes[k].t)}</b>${ICON.right}<small>${lines(M.nodes[k]).replace(/<br>/g, ' \u00b7 ')}</small></button>`).join('')}`;
   if (n.checks && n.checks.length) h += `<h3>Checks on it</h3>${n.checks.map(v => jump(v)).join('')}`;
-  if (n.powers && n.powers.length) h += `<h3>What it checks</h3>${n.powers.map(v => jump(v, true)).join('')}`;
+  if (n.powers && n.powers.length) h += `<h3>What it does</h3>${n.powers.map(v => jump(v, true)).join('')}`;
   if (n.chips) h += `<h3>Its pieces</h3><div class="gchips big">${n.chips.map(ch => chipHtml(n.open, ch, true)).join('')}</div>`;
   if (n.offices) {
     const hs = holdersOf(n).sort((a, b) => PKEYS.indexOf(pkey(a, n)) - PKEYS.indexOf(pkey(b, n)) || (a.district || '').localeCompare(b.district || '', undefined, {numeric: true}));

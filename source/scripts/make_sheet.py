@@ -44,8 +44,8 @@ STATUSN = {'law': 'set by state law', 'official': 'posted'}
 elections = [[e['id'], e['name'], day(e['date']), e['kind'], STATUSN[e['status']], e['ballot'], e['seats'], day(e['register']), day(e['early']), day(e['earlyEnd']), day(e['absentee']), e['results'], e['src'], e['note'], ''] for e in CIVIC['elections']]
 E_HEAD = ['id', 'name', 'date', 'kind', 'date status', 'on the ballot', 'seats', 'register by', 'early voting starts', 'early voting ends', 'mail ballot request by', 'results link', 'source link', 'notes', 'lock']
 txt = lambda v: v or ''
-officials = [[x['id'], x['name'], CIVIC['offices'][x['office']]['label'], x['district'], PARTYN[x['party']], x['title'], txt(x['since']), txt(x['term']), txt(x['last']), day(x['from']), day(x['until']), x['phone'], x['email'], x['web'], x['address'], x['area'], x['note'], x['src'], '', PARTYN.get(x.get('appt', ''), '')] for x in CIVIC['officials']]
-O_HEAD = ['id', 'name', 'office', 'district', 'party', 'title', 'in office since', 'current term began', 'last elected', 'takes office', 'leaves office', 'phone', 'email', 'website', 'address', 'area', 'notes', 'source link', 'lock', 'appointed by']
+officials = [[x['id'], x['name'], CIVIC['offices'][x['office']]['label'], x['district'], PARTYN[x['party']], x['title'], txt(x['since']), txt(x['term']), txt(x['last']), day(x['from']), day(x['until']), x['phone'], x['email'], x['web'], x['address'], x['area'], x['note'], x['src'], '', PARTYN.get(x.get('appt', ''), ''), x.get('appointer', ''), PARTYN.get(x.get('conf', ''), '')] for x in CIVIC['officials']]
+O_HEAD = ['id', 'name', 'office', 'district', 'party', 'title', 'in office since', 'current term began', 'last elected', 'takes office', 'leaves office', 'phone', 'email', 'website', 'address', 'area', 'notes', 'source link', 'lock', 'appointed by', 'appointer', 'confirmed by']
 L_HEAD = ['date', 'tab', 'row', 'what changed', 'before', 'after', 'source', 'by']
 LE_HEAD = ['group', 'name', 'role', 'order', 'source link', 'checked', 'lock']
 leaders = [[gname[l['group']], l['name'], l['role'], l['order'], l['src'], dt.date.fromisoformat(l['checked']) if l.get('checked') else '', ''] for l in HUB.get('leaders', [])]
@@ -66,7 +66,7 @@ GUIDE = [
     ('Leaders tab', 'One row per person who runs a group: the group, their name, their role (like "Chair") and an order number (1 shows first). Use only names and roles the group posts publicly, never personal phone numbers or emails. Put the page that lists them in "source link" and the day you checked it in "checked". Government bodies take their officers from the Officials tab, so they need no rows here. A short note on how a group is run goes in "leadership note" on the Groups tab.'),
     ('Cancel or move one date', 'Changes tab. Pick the meeting, the date it was supposed to happen, then "cancelled" or "moved". For a move, fill in the new date or time. The note shows up in the app.'),
     ('Elections tab', 'One row per election. "date status" is "posted" once an election office lists the date, or "set by state law" before then. Add deadlines as they are posted; people can add them to their calendar with alerts. "seats" lists what is on the ballot, separated by semicolons, like: county-commission; school-board 3,5,6,8,9; state-senate odd; us-senate class 1. The app uses it to match elections to each voter and to show every official\'s next election.'),
-    ('Officials tab', 'Office must match one of the dropdown choices (listed in column D of this tab). When someone wins, add a row with "takes office", and put the date in the old officeholder\'s "leaves office". The app switches them over on that day. For judges, "appointed by" is the party of the president or governor who appointed them (judges have no party); the Learn maps count it.'),
+    ('Officials tab', 'Office must match one of the dropdown choices (listed in column D of this tab). When someone wins, add a row with "takes office", and put the date in the old officeholder\'s "leaves office". The app switches them over on that day. For judges, "appointed by" is the party of the president or governor who appointed them (judges have no party); the Learn maps count it. For anyone who got their seat by appointment, "appointer" names who appointed them, written like President George W. Bush, Gov. Bill Lee or County Commission, and "appointed by" is that person\u2019s party (for a body, the party that held its majority). "confirmed by" is the party that led the body that confirmed them (the U.S. Senate for Supreme Court justices, the legislature for Tennessee justices); leave it blank when no one had to confirm them.'),
     ('Automatic updates', 'Scheduled Claude tasks check official sources every six months (mid-June and mid-December), at the start of each year (Jan. 20: new meeting calendars, broken links, the legislature\u2019s picks), about seven weeks before each November and May election (deadlines and candidates) and the day after each election through March 2033. They update these tabs and write every change on the Change log tab. Put "yes" in a row\'s "lock" column to keep it from being changed automatically.'),
     ('Groups with no set schedule', 'Groups tab, "schedule note". Say how the group announces meetings, like "Posts meetups on Facebook." The app shows it where the dates would be. "agenda link" is a page with that group\u2019s meeting dates or agendas.'),
     ('Agenda and watch links', 'Meetings tab, "agenda link" and "watch link". The app shows Agenda and Watch live buttons on each meeting.'),
@@ -183,10 +183,11 @@ e = sheet(wb, 'Elections', E_HEAD, elections, [10, 36, 14, 10, 15, 60, 44, 13, 1
 choices(e, 'D', '"general,primary,city,runoff,special"')
 choices(e, 'E', '"posted,set by state law"')
 choices(e, 'O', '"yes,no"')
-o = sheet(wb, 'Officials', O_HEAD, officials, [14, 24, 22, 9, 13, 16, 13, 13, 13, 13, 13, 16, 30, 34, 40, 30, 44, 34, 8, 14], dates='JK', wrap='OPQ')
+o = sheet(wb, 'Officials', O_HEAD, officials, [14, 24, 22, 9, 13, 16, 13, 13, 13, 13, 13, 16, 30, 34, 40, 30, 44, 34, 8, 14, 26, 14], dates='JK', wrap='OPQ')
 choices(o, 'C', OFFICE_RANGE)
 choices(o, 'E', '"Republican,Democrat,Independent,Nonpartisan"')
 choices(o, 'S', '"yes,no"')
+choices(o, 'V', '"Republican,Democrat,Independent"')
 ca = sheet(wb, 'Candidates', CA_HEAD, candidates, [12, 24, 10, 28, 14, 10, 34, 34, 8])
 choices(ca, 'B', OFFICE_RANGE)
 choices(ca, 'E', '"Republican,Democrat,Independent,Nonpartisan"')

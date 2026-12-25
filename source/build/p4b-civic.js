@@ -51,7 +51,8 @@ function normCivic(r) {
     id: okId(x.id) ? String(x.id) : 'o' + i, name: s(x.name), office: s(x.office), district: s(x.district).replace(/^(district|dist\.?)\s*/i, ''),
     party: ['R', 'D', 'I', 'N'].includes(x.party) ? x.party : '', title: s(x.title), since: s(x.since), term: s(x.term), last: s(x.last),
     from: d8(x.from), until: d8(x.until), phone: s(x.phone), email: okEmail(x.email), web: okUrl(x.web), address: s(x.address), area: s(x.area),
-    note: s(x.note), src: okUrl(x.src), appt: ['R', 'D', 'I'].includes(x.appt) ? x.appt : '', row: +x.row || 0
+    note: s(x.note), src: okUrl(x.src), appt: ['R', 'D', 'I'].includes(x.appt) ? x.appt : '', appointer: s(x.appointer).slice(0, 80),
+    conf: ['R', 'D', 'I'].includes(x.conf) ? x.conf : '', row: +x.row || 0
   }));
   const elections = (Array.isArray(r.elections) ? r.elections : []).filter(e => e && e.name && isYmd(e.date)).map((e, i) => ({
     id: okId(e.id) ? String(e.id) : 'e' + i, name: s(e.name), date: e.date, kind: s(e.kind), status: e.status === 'law' ? 'law' : 'official',
@@ -103,6 +104,22 @@ function startYm(x) {
   if (m) return [+m[1], -1];
   return isYmd(x.from) ? [+x.from.slice(0, 4), +x.from.slice(5, 7) - 1] : null;
 }
+/* How someone got their seat when it wasn't by election. A justice is "named by" a president or governor, and a body may
+   have to confirm the pick: conf is the party that led it then. An elected seat someone was first appointed to says
+   "first appointed by". A person shows their party, a body (the County Commission) the party that held its majority. */
+const PWORD = {R: 'Republican', D: 'Democratic', I: 'independent'};
+function apptInfo(x) {
+  const who = String((x && x.appointer) || '').trim();
+  if (!who) return null;
+  const of = offOf(x), named = !!of.apptBy, person = /^(President|Gov\.|Governor)\s/.test(who), p = PWORD[x.appt];
+  const name = person ? who : 'the ' + who, bare = person && named ? who.replace(/^(President|Gov\.|Governor)\s+/, '') : name;
+  const tag = p ? (person ? `\u00a0(${x.appt})` : ` (${p} majority)`) : '';
+  const c = PWORD[x.conf] && of.confBy ? (x.conf === 'I' ? 'an ' : 'a ') + PWORD[x.conf] + '-led ' + of.confBy : '';
+  return {named, label: named ? 'Named by' : 'First appointed by', raw: who, name, who: name + tag, short: bare + tag, conf: c};
+}
+/* The lines under a name in a member list: "Named by George W. Bush (R)" and "Confirmed by an R-led Senate", short enough
+   to fit a phone's width. */
+const apptLines = x => { const a = apptInfo(x), of = offOf(x); return a ? [a.label + ' ' + a.short, PWORD[x.conf] && of.confBy ? 'Confirmed by ' + (x.conf === 'D' ? 'a ' : 'an ') + x.conf + '-led ' + of.confBy : ''] : []; };
 /* How long someone has held their seat, counted to today: [short ("7 yrs", "4 mo", "New"), in words ("7 years")].
    Whole years; under a year, months. An earlier stint in the same seat isn't counted. */
 function tenure(x) {

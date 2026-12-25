@@ -253,7 +253,7 @@ OFFICES = {
     'tn-supreme-court': {'label': 'Tennessee Supreme Court', 'level': 'state', 'seat': 'none', 'term': 8, 'noParty': True, 'seats': 5,
                          'role': 'The state\u2019s highest court. It hears appeals and has the final word on Tennessee law.',
                          'chosen': 'Appointed by the governor and confirmed by the legislature; voters then decide in a yes-or-no vote whether to keep each justice',
-                         'nextText': 'Yes-or-no retention votes in August of even years', 'apptBy': 'governor'},
+                         'nextText': 'Yes-or-no retention votes in August of even years', 'apptBy': 'governor', 'confBy': 'legislature'},
     'president': {'label': 'President', 'level': 'federal', 'seat': 'nation', 'term': 4, 'limit': 'two terms at most',
                   'role': 'Heads the federal government and the military, and signs or vetoes bills passed by Congress.',
                   'who': 'Voters nationwide, through the Electoral College', 'how': 'National vote through the Electoral College'},
@@ -261,7 +261,7 @@ OFFICES = {
                        'role': 'Presides over the U.S. Senate and casts the deciding vote in a tie, and is first in line to become president.',
                        'who': 'Voters nationwide, through the Electoral College, on the same ticket as the president', 'how': 'Elected with the president'},
     'us-supreme-court': {'label': 'U.S. Supreme Court', 'level': 'federal', 'seat': 'none', 'term': 0, 'noParty': True, 'seats': 9,
-                         'termText': 'For life', 'apptBy': 'president',
+                         'termText': 'For life', 'apptBy': 'president', 'confBy': 'Senate',
                          'role': 'The nation\u2019s highest court. It has the final word on what the U.S. Constitution and federal law mean.',
                          'chosen': 'Nominated by the president and confirmed by the U.S. Senate; justices serve for life'},
     'city-judge': {'label': 'City Court Judge', 'level': 'courts', 'seat': 'city', 'term': 8, 'noParty': True,
@@ -301,10 +301,10 @@ TNCOURTS = 'https://www.tncourts.gov/'
 OS_EXEC = 'https://github.com/openstates/people/tree/main/data/tn/executive'
 
 
-def o(oid, name, office, district='', party='', title='', since='', term='', last='', phone='', email='', web='', address='', area='', note='', src='', frm='', until='', appt=''):
+def o(oid, name, office, district='', party='', title='', since='', term='', last='', phone='', email='', web='', address='', area='', note='', src='', frm='', until='', appt='', appointer='', conf=''):
     return {'id': oid, 'name': name, 'office': office, 'district': district, 'party': party, 'title': title, 'since': since,
             'term': term, 'last': last, 'from': frm, 'until': until, 'phone': phone, 'email': email, 'web': web,
-            'address': address, 'area': area, 'note': note, 'src': src, 'appt': appt}
+            'address': address, 'area': area, 'note': note, 'src': src, 'appt': appt, 'appointer': appointer, 'conf': conf}
 
 
 CLERK_NOTE = 'No personal city email is listed, so email goes to the Clerk to Council\u2019s office.'
@@ -442,20 +442,20 @@ OFFICIALS = (
           src='https://tncourts.gov/node/10929075'),
         o('campbell', 'Sarah Campbell', 'tn-supreme-court', appt='R', web=TNCOURTS, src='https://ballotpedia.org/Tennessee_Supreme_Court'),
         o('tarwater', 'Dwight Tarwater', 'tn-supreme-court', appt='R', web=TNCOURTS, src='https://ballotpedia.org/Tennessee_Supreme_Court'),
-        o('wagner', 'Mary Wagner', 'tn-supreme-court', appt='R', since='2024', web=TNCOURTS, src='https://ballotpedia.org/Tennessee_Supreme_Court'),
+        o('wagner', 'Mary Wagner', 'tn-supreme-court', appt='R', since='Sept 2024', web=TNCOURTS, src='https://ballotpedia.org/Tennessee_Supreme_Court'),
         o('hixson', 'Kyle Hixson', 'tn-supreme-court', appt='R', since='July 2026', web=TNCOURTS,
           note='Appointed by Gov. Lee in January 2026 to replace the retiring Holly Kirby, and confirmed by the legislature in March.',
           src='https://tncourts.gov/node/11665741'),
         # U.S. Supreme Court: appt is the party of the nominating president, from the Court's biographies
-        o('scotus-roberts', 'John G. Roberts, Jr.', 'us-supreme-court', '', 'N', title='Chief Justice', since='Sept 2005', note='Nominated by President George W. Bush.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='R'),
-        o('scotus-thomas', 'Clarence Thomas', 'us-supreme-court', '', 'N', title='', since='Oct 1991', note='Nominated by President George H. W. Bush.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='R'),
-        o('scotus-alito', 'Samuel A. Alito, Jr.', 'us-supreme-court', '', 'N', title='', since='Jan 2006', note='Nominated by President George W. Bush.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='R'),
-        o('scotus-sotomayor', 'Sonia Sotomayor', 'us-supreme-court', '', 'N', title='', since='Aug 2009', note='Nominated by President Barack Obama.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='D'),
-        o('scotus-kagan', 'Elena Kagan', 'us-supreme-court', '', 'N', title='', since='Aug 2010', note='Nominated by President Barack Obama.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='D'),
-        o('scotus-gorsuch', 'Neil M. Gorsuch', 'us-supreme-court', '', 'N', title='', since='Apr 2017', note='Nominated by President Donald J. Trump.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='R'),
-        o('scotus-kavanaugh', 'Brett M. Kavanaugh', 'us-supreme-court', '', 'N', title='', since='Oct 2018', note='Nominated by President Donald J. Trump.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='R'),
-        o('scotus-barrett', 'Amy Coney Barrett', 'us-supreme-court', '', 'N', title='', since='Oct 2020', note='Nominated by President Donald J. Trump.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='R'),
-        o('scotus-jackson', 'Ketanji Brown Jackson', 'us-supreme-court', '', 'N', title='', since='June 2022', note='Nominated by President Joseph Biden.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='D'),
+        o('scotus-roberts', 'John G. Roberts, Jr.', 'us-supreme-court', '', 'N', title='Chief Justice', since='Sept 2005', note='Confirmed by the Senate, 78\u201322, on Sept. 29, 2005.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='R'),
+        o('scotus-thomas', 'Clarence Thomas', 'us-supreme-court', '', 'N', title='', since='Oct 1991', note='Confirmed by the Senate, 52\u201348, on Oct. 15, 1991.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='R'),
+        o('scotus-alito', 'Samuel A. Alito, Jr.', 'us-supreme-court', '', 'N', title='', since='Jan 2006', note='Confirmed by the Senate, 58\u201342, on Jan. 31, 2006.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='R'),
+        o('scotus-sotomayor', 'Sonia Sotomayor', 'us-supreme-court', '', 'N', title='', since='Aug 2009', note='Confirmed by the Senate, 68\u201331, on Aug. 6, 2009.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='D'),
+        o('scotus-kagan', 'Elena Kagan', 'us-supreme-court', '', 'N', title='', since='Aug 2010', note='Confirmed by the Senate, 63\u201337, on Aug. 5, 2010.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='D'),
+        o('scotus-gorsuch', 'Neil M. Gorsuch', 'us-supreme-court', '', 'N', title='', since='Apr 2017', note='Confirmed by the Senate, 54\u201345, on April 7, 2017.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='R'),
+        o('scotus-kavanaugh', 'Brett M. Kavanaugh', 'us-supreme-court', '', 'N', title='', since='Oct 2018', note='Confirmed by the Senate, 50\u201348, on Oct. 6, 2018.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='R'),
+        o('scotus-barrett', 'Amy Coney Barrett', 'us-supreme-court', '', 'N', title='', since='Oct 2020', note='Confirmed by the Senate, 52\u201348, on Oct. 26, 2020.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='R'),
+        o('scotus-jackson', 'Ketanji Brown Jackson', 'us-supreme-court', '', 'N', title='', since='June 2022', note='Confirmed by the Senate, 53\u201347, on April 7, 2022. The Senate was split 50\u201350, and Vice President Kamala Harris\u2019s tie-breaking vote gave Democrats control.', src='https://www.supremecourt.gov/about/biographies.aspx', appt='D'),
         # Local trial judges: party as printed on the county's official results (2022, 2024, 2026)
         o('judge-chancery-1', 'Pamela A. Fleenor', 'chancellor', 'Part I', 'R', last='Aug 4, 2022', src='https://www.hamiltontn.gov/Directory.aspx'),
         o('judge-chancery-2', 'Jeffrey M. Atherton', 'chancellor', 'Part II', 'R', last='Aug 4, 2022', src='https://www.hamiltontn.gov/Directory.aspx'),
@@ -495,6 +495,28 @@ SINCE = {
 for _x in OFFICIALS:
     if not _x['since'] and _x['id'] in SINCE:
         _x['since'] = SINCE[_x['id']]
+
+# Who first put someone in their seat when it wasn't an election: (who appointed them, that person's party or the body's
+# majority, the party that led the body that confirmed them). Justices are named by a president or governor and confirmed
+# by the Senate or the legislature; the others were appointed first and elected later. Checked in Dec 2026 against
+# senate.gov (nominations and party division), tncourts.gov, tn.gov and local reports. A blank party means it wasn't confirmed.
+APPOINTED = {
+    'scotus-roberts': ('President George W. Bush', 'R', 'R'), 'scotus-thomas': ('President George H. W. Bush', 'R', 'D'),
+    'scotus-alito': ('President George W. Bush', 'R', 'R'), 'scotus-sotomayor': ('President Barack Obama', 'D', 'D'),
+    'scotus-kagan': ('President Barack Obama', 'D', 'D'), 'scotus-gorsuch': ('President Donald J. Trump', 'R', 'R'),
+    'scotus-kavanaugh': ('President Donald J. Trump', 'R', 'R'), 'scotus-barrett': ('President Donald J. Trump', 'R', 'R'),
+    'scotus-jackson': ('President Joe Biden', 'D', 'D'),
+    'bivins': ('Gov. Bill Haslam', 'R', ''), 'campbell': ('Gov. Bill Lee', 'R', 'R'), 'tarwater': ('Gov. Bill Lee', 'R', 'R'),
+    'wagner': ('Gov. Bill Lee', 'R', 'R'), 'hixson': ('Gov. Bill Lee', 'R', 'R'),
+    'judge-circuit-4': ('Gov. Bill Haslam', 'R', ''), 'judge-sessions-4': ('Gov. Bill Haslam', 'R', ''),
+    'judge-criminal-2': ('Gov. Bill Lee', 'R', ''), 'judge-circuit-2': ('Gov. Bill Lee', 'R', ''),
+    'judge-sessions-2': ('County Commission', 'R', ''), 'judge-juvenile': ('County Commission', 'R', ''),
+    'hc4': ('County Commission', '', ''), 'hc9': ('County Commission', 'R', ''), 'hc3': ('County Commission', 'R', ''),
+}
+for _x in OFFICIALS:
+    if _x['id'] in APPOINTED:
+        _x['appointer'], _p, _x['conf'] = APPOINTED[_x['id']]
+        _x['appt'] = _x['appt'] or _p
 
 # ---------- elections ----------
 # Dates either posted by an election office ('official') or fixed by state law ('law': the first Thursday in August,

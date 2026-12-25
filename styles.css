@@ -461,6 +461,14 @@ html.mapfs,html.mapfs body{overflow:hidden}
 .mrow .ten b{display:block;font-size:16px;font-weight:800;white-space:nowrap;color:var(--ink)}
 .mrow .ten small{font-size:12px;white-space:nowrap}
 .whoh small{font-weight:600;color:var(--mute)}
+/* In a map panel: who named the people serving now, one line per president, governor or body. */
+.aplh{margin:12px 0 6px;font-weight:700}
+.appl{list-style:none;margin:0 0 4px;padding:0;display:grid;gap:10px}
+.appl li{display:flex;gap:10px;align-items:flex-start;line-height:1.35}
+.appl li>span:last-child{flex:1;min-width:0}
+.appl small{display:block;color:var(--mute);font-size:14px}
+.appl .pty.sm{width:30px;height:30px;border-radius:9px;font-size:13px}
+.appl .pty.blank{visibility:hidden}
 .mrow small{display:block;color:var(--mute);font-size:14px}
 .mrow svg{flex:none;color:var(--mute)}
 @media(max-width:719px){.card::before{content:'';display:block;width:44px;height:5px;border-radius:3px;background:var(--line);margin:-4px auto 12px}}

@@ -649,7 +649,8 @@ function normCivic(r) {
     id: okId(x.id) ? String(x.id) : 'o' + i, name: s(x.name), office: s(x.office), district: s(x.district).replace(/^(district|dist\.?)\s*/i, ''),
     party: ['R', 'D', 'I', 'N'].includes(x.party) ? x.party : '', title: s(x.title), since: s(x.since), term: s(x.term), last: s(x.last),
     from: d8(x.from), until: d8(x.until), phone: s(x.phone), email: okEmail(x.email), web: okUrl(x.web), address: s(x.address), area: s(x.area),
-    note: s(x.note), src: okUrl(x.src), appt: ['R', 'D', 'I'].includes(x.appt) ? x.appt : '', row: +x.row || 0
+    note: s(x.note), src: okUrl(x.src), appt: ['R', 'D', 'I'].includes(x.appt) ? x.appt : '', appointer: s(x.appointer).slice(0, 80),
+    conf: ['R', 'D', 'I'].includes(x.conf) ? x.conf : '', row: +x.row || 0
   }));
   const elections = (Array.isArray(r.elections) ? r.elections : []).filter(e => e && e.name && isYmd(e.date)).map((e, i) => ({
     id: okId(e.id) ? String(e.id) : 'e' + i, name: s(e.name), date: e.date, kind: s(e.kind), status: e.status === 'law' ? 'law' : 'official',
@@ -701,6 +702,22 @@ function startYm(x) {
   if (m) return [+m[1], -1];
   return isYmd(x.from) ? [+x.from.slice(0, 4), +x.from.slice(5, 7) - 1] : null;
 }
+/* How someone got their seat when it wasn't by election. A justice is "named by" a president or governor, and a body may
+   have to confirm the pick: conf is the party that led it then. An elected seat someone was first appointed to says
+   "first appointed by". A person shows their party, a body (the County Commission) the party that held its majority. */
+const PWORD = {R: 'Republican', D: 'Democratic', I: 'independent'};
+function apptInfo(x) {
+  const who = String((x && x.appointer) || '').trim();
+  if (!who) return null;
+  const of = offOf(x), named = !!of.apptBy, person = /^(President|Gov\.|Governor)\s/.test(who), p = PWORD[x.appt];
+  const name = person ? who : 'the ' + who, bare = person && named ? who.replace(/^(President|Gov\.|Governor)\s+/, '') : name;
+  const tag = p ? (person ? `\u00a0(${x.appt})` : ` (${p} majority)`) : '';
+  const c = PWORD[x.conf] && of.confBy ? (x.conf === 'I' ? 'an ' : 'a ') + PWORD[x.conf] + '-led ' + of.confBy : '';
+  return {named, label: named ? 'Named by' : 'First appointed by', raw: who, name, who: name + tag, short: bare + tag, conf: c};
+}
+/* The lines under a name in a member list: "Named by George W. Bush (R)" and "Confirmed by an R-led Senate", short enough
+   to fit a phone's width. */
+const apptLines = x => { const a = apptInfo(x), of = offOf(x); return a ? [a.label + ' ' + a.short, PWORD[x.conf] && of.confBy ? 'Confirmed by ' + (x.conf === 'D' ? 'a ' : 'an ') + x.conf + '-led ' + of.confBy : ''] : []; };
 /* How long someone has held their seat, counted to today: [short ("7 yrs", "4 mo", "New"), in words ("7 years")].
    Whole years; under a year, months. An earlier stint in the same seat isn't counted. */
 function tenure(x) {
@@ -1956,13 +1973,37 @@ function mapBlock(lvId) {
   else h += `<p class="note">${id === 'overview' ? 'Tap a piece to see how it connects to the other layers, or a layer\u2019s name to see what it does.' : 'Tap any box to see what it does, who checks it, and who holds it now.'}</p>`;
   return h + '</section>';
 }
+/* For a box whose members were appointed: who named the people serving now, oldest appointment first, with the party
+   that led the body that confirmed them ("Gov. Bill Lee: Campbell, Tarwater, Wagner, Hixson"). For an elected box, the
+   members who first got their seat by appointment. */
+const lastName = nm => String(nm).replace(/,?\s+(Jr|Sr|II|III|IV)\.?$/i, '').trim().split(/\s+/).pop();
+function apptSummary(hs) {
+  const ap = hs.map(x => [x, apptInfo(x)]).filter(v => v[1]);
+  if (!ap.length) return '';
+  const ym = x => { const v = startYm(x); return v ? v[0] * 12 + Math.max(v[1], 0) : 1e9; };
+  const ln = x => lastName(x.name), dup = new Set(hs.map(ln).filter((v, i, all) => all.indexOf(v) !== i));
+  const nm = x => dup.has(ln(x)) ? x.name.trim()[0] + '. ' + ln(x) : ln(x);
+  const groups = new Map();
+  for (const [x, a] of ap.sort((u, v) => ym(u[0]) - ym(v[0]))) { if (!groups.has(a.raw)) groups.set(a.raw, []); groups.get(a.raw).push([x, a]); }
+  const named = ap.every(v => v[1].named);
+  const rows = [...groups.entries()].map(([who, g]) => {
+    const ps = [...new Set(g.map(v => v[0].appt))], cs = [...new Set(g.map(v => v[1].conf))];
+    const badge = ps.length === 1 && PWORD[ps[0]] ? `<span class="pty sm by p${ps[0]}" aria-hidden="true">${ps[0]}</span>` : '<span class="pty sm by blank" aria-hidden="true"></span>';
+    const party = ps.length === 1 && PWORD[ps[0]] ? (/^(President|Gov\.|Governor)\s/.test(who) ? ` (${ps[0]})` : ` (${PWORD[ps[0]]} majority)`) : '';
+    const names = cs.length === 1 ? g.map(v => nm(v[0])).join(', ') : g.map(v => nm(v[0]) + (v[1].conf ? ` (confirmed by ${v[1].conf})` : '')).join(', ');
+    const conf = cs.length === 1 && cs[0] ? `<small>Confirmed by ${esc(cs[0])}</small>` : '';
+    return `<li>${badge}<span><b>${esc(who)}<span class="sr-only">${esc(party)}</span></b>: ${esc(names)}${conf}</span></li>`;
+  });
+  return `<p class="aplh">${named ? 'Who named the people serving now' : 'First got the seat by appointment'}</p><ul class="appl">${rows.join('')}</ul>`;
+}
 const related = (M, a, b) => [...(M.nodes[a].checks || []), ...(M.nodes[a].powers || [])].some(v => v[0] === b);
 function mapPanel(id, nid) {
   const M = MAPS[id], n = M.nodes[nid], hs = holdersOf(n).filter(x => !x.vacant);
   const item = (v, out) => v[0] && M.nodes[v[0]] ? `<button class="chk" data-act="mnode" data-map="${esc(id)}" data-id="${esc(v[0])}">${out ? `${esc(v[1])} \u2192 <b>${esc(M.nodes[v[0]].t)}</b>` : `<b>${esc(M.nodes[v[0]].t)}</b> ${esc(v[1])}`}${ICON.right}<small>${esc(v[2])}</small></button>` : `<p class="chk plain"><small>${esc(v[2])}</small></p>`;
   const par = parentOf(M, nid);
   let h = `<div class="mpanel" aria-live="polite">${par ? `<p class="kick">${esc(M.nodes[par].t)}</p>` : ''}<div class="hd2"><h4>${esc(n.t)}</h4><button class="tbtn" data-act="mclear" data-map="${esc(id)}" aria-label="Close">${ICON.x}</button></div><p>${esc(n.role)}</p>`;
-  if (n.chosen) h += `<h5>How it\u2019s chosen</h5><p>${esc(n.chosen)}</p>`;
+  const ap = apptSummary(hs);
+  if (n.chosen || ap) h += `<h5>How it\u2019s chosen</h5>${n.chosen ? `<p>${esc(n.chosen)}</p>` : ''}${ap}`;
   if (n.checks && n.checks.length) h += `<h5>Checks on it</h5>` + n.checks.map(v => item(v)).join('');
   if (n.powers && n.powers.length) h += `<h5>What it does</h5>` + n.powers.map(v => item(v, true)).join('');
   if (kidsOf(n)) h += `<h5>What\u2019s in it</h5>` + kidsOf(n).map(k => `<button class="chk" data-act="mnode" data-map="${esc(id)}" data-id="${esc(k)}"><b>${esc(M.nodes[k].t)}</b>${ICON.right}<small>${lines(M.nodes[k]).replace(/<br>/g, ' \u00b7 ')}</small></button>`).join('');
@@ -2311,7 +2352,7 @@ const pbadge = (n, k) => `<span class="pty sm p${k}${n.by && ADJ[k] ? ' by' : ''
 function memberRow(sh, n, k, x) {
   const nl = x.vacant ? null : nextLine(x), tn = tenure(x);
   const who = n.by && ADJ[k] ? 'named by ' + (k === 'I' ? 'an ' : 'a ') + ADJ[k] + ' ' + n.by : PNAME[k];
-  const sub = x.vacant ? [x.note] : [x.since ? 'Since ' + x.since : '', nl ? nl[0] + ': ' + nl[1] : ''];
+  const sub = x.vacant ? [x.note] : [x.since ? 'Since ' + x.since : '', ...apptLines(x), nl ? nl[0] + ': ' + nl[1] : ''];
   /* In a box with one kind of seat the sheet's title already names it, so a row only says which seat. */
   const seat = (n.offices || []).length === 1 ? [x.district ? dLabel(x) : '', x.title].filter(Boolean).join(' \u00b7 ') : offOf(x).label + (x.district ? ', ' + dLabel(x) : '') + (x.title ? ' \u00b7 ' + x.title : '');
   return `<button class="mrow prow" data-act="off" data-id="${esc(x.id)}" data-from="${esc(sh.map + '|' + sh.id)}">${pbadge(n, k)}<span class="pm"><b>${esc(x.name)}</b><span class="sr-only">, ${esc(who)}</span>${seat ? `<small>${esc(seat)}</small>` : ''}${sub.filter(Boolean).map(t => `<small>${esc(t)}</small>`).join('')}</span>${tn ? `<span class="ten"><b aria-hidden="true">${esc(tn[0])}</b><small aria-hidden="true">in office</small><span class="sr-only">, ${esc(tn[1])} in office</span></span>` : ''}${ICON.right}</button>`;
@@ -2400,7 +2441,18 @@ function sOff(sh) {
   h += '<div class="badges">' + (x.title ? `<span class="pill">${esc(x.title)}</span>` : '') + (mine ? '<span class="pill going">Represents you</span>' : '') + (of.noParty ? '' : `<span class="pill">${esc(x.party ? PARTY[x.party] : 'Party not listed')}</span>`) + '</div>';
   if (of.role) h += `<p class="lede">${esc(of.role)}</p>`;
   h += `<p><button class="lnk" data-act="learn" data-id="${esc(LEARN_OF[of.level] || 'overview')}">${ICON.book}How this office fits in</button></p>`;
-  h += '<dl class="myd">' + fact('Represents', area) + (of.chosen ? fact('Chosen by', of.chosen) : fact('Elected by', who)) + fact('Term', of.term ? of.term + ' years' + (x.term ? ', current term began ' + x.term : '') : of.termText || '') + fact('Appointed by', x.appt && of.apptBy ? 'A ' + {R: 'Republican', D: 'Democratic', I: 'independent'}[x.appt] + ' ' + of.apptBy : '') + fact('In office since', x.since) + fact('Time in office', (tenure(x) || [])[1]) + fact('Takes office', isIncoming(x) ? fDateLong(x.from) + ', ' + x.from.slice(0, 4) : '') + fact('Leaves office', x.until && !isIncoming(x) ? fDateLong(x.until) + ', ' + x.until.slice(0, 4) : '') + fact('Last elected', x.last) + (of.chosen ? fact('Next selection', x.until && !isIncoming(x) ? '' : nextSel(x)) : fact('Next election', nextText(x, false))) + '</dl>';
+  /* One line for how long they've served: the start month and the time since. The last election date is left out, since
+     the start date and the term already say it. A term that began when they took office isn't repeated. */
+  const tn = tenure(x), ap = apptInfo(x);
+  const sinceTxt = x.since || (isYmd(x.from) && !isIncoming(x) ? fx('UTC', {month: 'short', year: 'numeric'}).format(pd(x.from)) : '');
+  const st0 = startYm(x), st1 = x.term ? startYm({since: x.term}) : null, sameTerm = !!(st0 && st1 && st0[0] === st1[0] && st0[1] === st1[1]);
+  h += '<dl class="myd">' + fact('Represents', area) + (of.chosen ? fact('Chosen by', of.chosen) : fact('Elected by', who))
+    + fact('Term', of.term ? of.term + ' years' + (x.term && !sameTerm ? ', current term began ' + x.term : '') : of.termText || '')
+    + (ap ? fact(ap.label, ap.who) + fact('Confirmed by', ap.conf ? ap.conf.charAt(0).toUpperCase() + ap.conf.slice(1) : '') : '')
+    + fact('In office since', sinceTxt ? sinceTxt + (tn ? ' \u00b7 ' + tn[1] : '') : '')
+    + fact('Takes office', isIncoming(x) ? fDateLong(x.from) + ', ' + x.from.slice(0, 4) : '')
+    + fact('Leaves office', x.until && !isIncoming(x) ? fDateLong(x.until) + ', ' + x.until.slice(0, 4) : '')
+    + (of.chosen ? fact('Next selection', x.until && !isIncoming(x) ? '' : nextSel(x)) : fact('Next election', nextText(x, false))) + '</dl>';
   if (x.note) h += `<p>${esc(x.note)}</p>`;
   if (tel || x.email || x.web) h += `<h3>Contact</h3><div class="btns">${tel ? `<a class="btn pri" href="tel:${esc(tel)}">${ICON.phone}${esc(x.phone)}</a>` : ''}${x.email ? `<a class="btn" href="mailto:${esc(x.email)}">${ICON.mail}Email</a>` : ''}${x.web ? `<a class="btn ghost" href="${esc(x.web)}" target="_blank" rel="noopener">${ICON.link}Website</a>` : ''}</div>`;
   if (x.email) h += `<p class="muted small">${esc(x.email)}</p>`;
@@ -3000,7 +3052,8 @@ function civicFromSheets(raw, note) {
       if (!office) { note('Officials', r.row, `\u201c${r.name}\u201d has an office this app doesn\u2019t know (\u201c${r.office}\u201d)`); return null; }
       return {id: keyOf(r.id).slice(0, 40) || 'of' + i, name: r.name, office, district: tv(r.district).replace(/^(district|dist\.?)\s*/i, ''), party: PARTIES[keyOf(r.party)] || '', title: r.title || '',
         since: r.inofficesince || '', term: r.currenttermbegan || '', last: r.lastelected || '', from: sheetDate(r.takesoffice), until: sheetDate(r.leavesoffice),
-        phone: r.phone || '', email: okEmail(r.email), web: okUrl(r.website), address: r.address || '', area: r.area || '', note: r.notes || '', src: okUrl(pick(r, 'sourcelink', 'source')), appt: PARTIES[keyOf(r.appointedby)] || '', row: r.row};
+        phone: r.phone || '', email: okEmail(r.email), web: okUrl(r.website), address: r.address || '', area: r.area || '', note: r.notes || '', src: okUrl(pick(r, 'sourcelink', 'source')), appt: PARTIES[keyOf(r.appointedby)] || '',
+        appointer: r.appointer || '', conf: PARTIES[keyOf(r.confirmedby)] || '', row: r.row};
     }).filter(Boolean);
   }
   return out;

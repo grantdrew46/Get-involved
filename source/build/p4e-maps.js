@@ -524,13 +524,37 @@ function mapBlock(lvId) {
   else h += `<p class="note">${id === 'overview' ? 'Tap a piece to see how it connects to the other layers, or a layer\u2019s name to see what it does.' : 'Tap any box to see what it does, who checks it, and who holds it now.'}</p>`;
   return h + '</section>';
 }
+/* For a box whose members were appointed: who named the people serving now, oldest appointment first, with the party
+   that led the body that confirmed them ("Gov. Bill Lee: Campbell, Tarwater, Wagner, Hixson"). For an elected box, the
+   members who first got their seat by appointment. */
+const lastName = nm => String(nm).replace(/,?\s+(Jr|Sr|II|III|IV)\.?$/i, '').trim().split(/\s+/).pop();
+function apptSummary(hs) {
+  const ap = hs.map(x => [x, apptInfo(x)]).filter(v => v[1]);
+  if (!ap.length) return '';
+  const ym = x => { const v = startYm(x); return v ? v[0] * 12 + Math.max(v[1], 0) : 1e9; };
+  const ln = x => lastName(x.name), dup = new Set(hs.map(ln).filter((v, i, all) => all.indexOf(v) !== i));
+  const nm = x => dup.has(ln(x)) ? x.name.trim()[0] + '. ' + ln(x) : ln(x);
+  const groups = new Map();
+  for (const [x, a] of ap.sort((u, v) => ym(u[0]) - ym(v[0]))) { if (!groups.has(a.raw)) groups.set(a.raw, []); groups.get(a.raw).push([x, a]); }
+  const named = ap.every(v => v[1].named);
+  const rows = [...groups.entries()].map(([who, g]) => {
+    const ps = [...new Set(g.map(v => v[0].appt))], cs = [...new Set(g.map(v => v[1].conf))];
+    const badge = ps.length === 1 && PWORD[ps[0]] ? `<span class="pty sm by p${ps[0]}" aria-hidden="true">${ps[0]}</span>` : '<span class="pty sm by blank" aria-hidden="true"></span>';
+    const party = ps.length === 1 && PWORD[ps[0]] ? (/^(President|Gov\.|Governor)\s/.test(who) ? ` (${ps[0]})` : ` (${PWORD[ps[0]]} majority)`) : '';
+    const names = cs.length === 1 ? g.map(v => nm(v[0])).join(', ') : g.map(v => nm(v[0]) + (v[1].conf ? ` (confirmed by ${v[1].conf})` : '')).join(', ');
+    const conf = cs.length === 1 && cs[0] ? `<small>Confirmed by ${esc(cs[0])}</small>` : '';
+    return `<li>${badge}<span><b>${esc(who)}<span class="sr-only">${esc(party)}</span></b>: ${esc(names)}${conf}</span></li>`;
+  });
+  return `<p class="aplh">${named ? 'Who named the people serving now' : 'First got the seat by appointment'}</p><ul class="appl">${rows.join('')}</ul>`;
+}
 const related = (M, a, b) => [...(M.nodes[a].checks || []), ...(M.nodes[a].powers || [])].some(v => v[0] === b);
 function mapPanel(id, nid) {
   const M = MAPS[id], n = M.nodes[nid], hs = holdersOf(n).filter(x => !x.vacant);
   const item = (v, out) => v[0] && M.nodes[v[0]] ? `<button class="chk" data-act="mnode" data-map="${esc(id)}" data-id="${esc(v[0])}">${out ? `${esc(v[1])} \u2192 <b>${esc(M.nodes[v[0]].t)}</b>` : `<b>${esc(M.nodes[v[0]].t)}</b> ${esc(v[1])}`}${ICON.right}<small>${esc(v[2])}</small></button>` : `<p class="chk plain"><small>${esc(v[2])}</small></p>`;
   const par = parentOf(M, nid);
   let h = `<div class="mpanel" aria-live="polite">${par ? `<p class="kick">${esc(M.nodes[par].t)}</p>` : ''}<div class="hd2"><h4>${esc(n.t)}</h4><button class="tbtn" data-act="mclear" data-map="${esc(id)}" aria-label="Close">${ICON.x}</button></div><p>${esc(n.role)}</p>`;
-  if (n.chosen) h += `<h5>How it\u2019s chosen</h5><p>${esc(n.chosen)}</p>`;
+  const ap = apptSummary(hs);
+  if (n.chosen || ap) h += `<h5>How it\u2019s chosen</h5>${n.chosen ? `<p>${esc(n.chosen)}</p>` : ''}${ap}`;
   if (n.checks && n.checks.length) h += `<h5>Checks on it</h5>` + n.checks.map(v => item(v)).join('');
   if (n.powers && n.powers.length) h += `<h5>What it does</h5>` + n.powers.map(v => item(v, true)).join('');
   if (kidsOf(n)) h += `<h5>What\u2019s in it</h5>` + kidsOf(n).map(k => `<button class="chk" data-act="mnode" data-map="${esc(id)}" data-id="${esc(k)}"><b>${esc(M.nodes[k].t)}</b>${ICON.right}<small>${lines(M.nodes[k]).replace(/<br>/g, ' \u00b7 ')}</small></button>`).join('');
@@ -879,7 +903,7 @@ const pbadge = (n, k) => `<span class="pty sm p${k}${n.by && ADJ[k] ? ' by' : ''
 function memberRow(sh, n, k, x) {
   const nl = x.vacant ? null : nextLine(x), tn = tenure(x);
   const who = n.by && ADJ[k] ? 'named by ' + (k === 'I' ? 'an ' : 'a ') + ADJ[k] + ' ' + n.by : PNAME[k];
-  const sub = x.vacant ? [x.note] : [x.since ? 'Since ' + x.since : '', nl ? nl[0] + ': ' + nl[1] : ''];
+  const sub = x.vacant ? [x.note] : [x.since ? 'Since ' + x.since : '', ...apptLines(x), nl ? nl[0] + ': ' + nl[1] : ''];
   /* In a box with one kind of seat the sheet's title already names it, so a row only says which seat. */
   const seat = (n.offices || []).length === 1 ? [x.district ? dLabel(x) : '', x.title].filter(Boolean).join(' \u00b7 ') : offOf(x).label + (x.district ? ', ' + dLabel(x) : '') + (x.title ? ' \u00b7 ' + x.title : '');
   return `<button class="mrow prow" data-act="off" data-id="${esc(x.id)}" data-from="${esc(sh.map + '|' + sh.id)}">${pbadge(n, k)}<span class="pm"><b>${esc(x.name)}</b><span class="sr-only">, ${esc(who)}</span>${seat ? `<small>${esc(seat)}</small>` : ''}${sub.filter(Boolean).map(t => `<small>${esc(t)}</small>`).join('')}</span>${tn ? `<span class="ten"><b aria-hidden="true">${esc(tn[0])}</b><small aria-hidden="true">in office</small><span class="sr-only">, ${esc(tn[1])} in office</span></span>` : ''}${ICON.right}</button>`;

@@ -56,7 +56,18 @@ function sOff(sh) {
   h += '<div class="badges">' + (x.title ? `<span class="pill">${esc(x.title)}</span>` : '') + (mine ? '<span class="pill going">Represents you</span>' : '') + (of.noParty ? '' : `<span class="pill">${esc(x.party ? PARTY[x.party] : 'Party not listed')}</span>`) + '</div>';
   if (of.role) h += `<p class="lede">${esc(of.role)}</p>`;
   h += `<p><button class="lnk" data-act="learn" data-id="${esc(LEARN_OF[of.level] || 'overview')}">${ICON.book}How this office fits in</button></p>`;
-  h += '<dl class="myd">' + fact('Represents', area) + (of.chosen ? fact('Chosen by', of.chosen) : fact('Elected by', who)) + fact('Term', of.term ? of.term + ' years' + (x.term ? ', current term began ' + x.term : '') : of.termText || '') + fact('Appointed by', x.appt && of.apptBy ? 'A ' + {R: 'Republican', D: 'Democratic', I: 'independent'}[x.appt] + ' ' + of.apptBy : '') + fact('In office since', x.since) + fact('Time in office', (tenure(x) || [])[1]) + fact('Takes office', isIncoming(x) ? fDateLong(x.from) + ', ' + x.from.slice(0, 4) : '') + fact('Leaves office', x.until && !isIncoming(x) ? fDateLong(x.until) + ', ' + x.until.slice(0, 4) : '') + fact('Last elected', x.last) + (of.chosen ? fact('Next selection', x.until && !isIncoming(x) ? '' : nextSel(x)) : fact('Next election', nextText(x, false))) + '</dl>';
+  /* One line for how long they've served: the start month and the time since. The last election date is left out, since
+     the start date and the term already say it. A term that began when they took office isn't repeated. */
+  const tn = tenure(x), ap = apptInfo(x);
+  const sinceTxt = x.since || (isYmd(x.from) && !isIncoming(x) ? fx('UTC', {month: 'short', year: 'numeric'}).format(pd(x.from)) : '');
+  const st0 = startYm(x), st1 = x.term ? startYm({since: x.term}) : null, sameTerm = !!(st0 && st1 && st0[0] === st1[0] && st0[1] === st1[1]);
+  h += '<dl class="myd">' + fact('Represents', area) + (of.chosen ? fact('Chosen by', of.chosen) : fact('Elected by', who))
+    + fact('Term', of.term ? of.term + ' years' + (x.term && !sameTerm ? ', current term began ' + x.term : '') : of.termText || '')
+    + (ap ? fact(ap.label, ap.who) + fact('Confirmed by', ap.conf ? ap.conf.charAt(0).toUpperCase() + ap.conf.slice(1) : '') : '')
+    + fact('In office since', sinceTxt ? sinceTxt + (tn ? ' \u00b7 ' + tn[1] : '') : '')
+    + fact('Takes office', isIncoming(x) ? fDateLong(x.from) + ', ' + x.from.slice(0, 4) : '')
+    + fact('Leaves office', x.until && !isIncoming(x) ? fDateLong(x.until) + ', ' + x.until.slice(0, 4) : '')
+    + (of.chosen ? fact('Next selection', x.until && !isIncoming(x) ? '' : nextSel(x)) : fact('Next election', nextText(x, false))) + '</dl>';
   if (x.note) h += `<p>${esc(x.note)}</p>`;
   if (tel || x.email || x.web) h += `<h3>Contact</h3><div class="btns">${tel ? `<a class="btn pri" href="tel:${esc(tel)}">${ICON.phone}${esc(x.phone)}</a>` : ''}${x.email ? `<a class="btn" href="mailto:${esc(x.email)}">${ICON.mail}Email</a>` : ''}${x.web ? `<a class="btn ghost" href="${esc(x.web)}" target="_blank" rel="noopener">${ICON.link}Website</a>` : ''}</div>`;
   if (x.email) h += `<p class="muted small">${esc(x.email)}</p>`;

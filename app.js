@@ -1414,7 +1414,7 @@ const MAPS = {
   overview: {
     title: 'How the layers fit together',
     sub: 'Each layer splits power between a leader who runs it, a body that writes its laws, and courts. Tap a piece to see how it fits into the whole.',
-    cols: [290, 96, 260, 96, 290], gap: 96, padB: 30,
+    cols: [290, 110, 260, 110, 290], gap: 96, padB: 30,
     place: {federal: [1, 1, 5], state: [2, 1, 5], county: [3, 1], school: [3, 3], city: [3, 5]},
     /* Federal law outranks state law as a whole. The rest start at the branch that holds the power: state lawmakers set
        what counties, schools and cities may do, and the County Commission sets the school board's local money.
@@ -1423,10 +1423,10 @@ const MAPS = {
       ['state.ga', 'county', 'state law sets its powers', {f: .1, t: .5, y: .38, ls: 2, lab: 'r', w: 96, who: ['county.mayor', 'county.comm']}],
       ['state.ga', 'school', 'sets school law', {f: .5, lab: 'r', who: ['school.school', 'school.supt']}],
       ['state.ga', 'city', 'charter under state law', {f: .9, t: .5, y: .38, ls: 2, lab: 'r', w: 105, who: ['city.mayor', 'city.council', 'city.court']}],
-      ['county.comm', 'school.school', 'funds', {k: 'c', fs: 'r', ts: 'l', x: .7, ls: 2, lab: 'a', lt: 0}], ['federal.scotus', 'state.courts', 'can review state rulings on federal law', {k: 'c', lab: 'r', w: 150, lt: .3}],
+      ['county.comm', 'school.school', 'funds', {k: 'c', fs: 'r', ts: 'l', x: .6, ls: 2, lab: 'a', lt: 0}], ['federal.scotus', 'state.courts', 'can review state rulings on federal law', {k: 'c', lab: 'r', w: 136, lt: .3}],
       ['state.gov', 'federal.senate', 'fills a vacancy', {only: ['state.gov', 'federal.senate'], fs: 't', ts: 'b', f: .78, t: .3, via: [['mid', ['b', 'federal'], ['t', 'state'], .4]], ls: 1, lab: 'a'}],
       ['state.ga', 'federal.house', 'draws the districts', {only: ['state.ga', 'federal.house'], fs: 't', ts: 'b', via: [], fp: ['x', 'state.ga', .9], tp: ['x', 'state.ga', .9], lab: 'r', w: 110}],
-      ['county.comm', 'state.ga', 'fills a vacant seat', {only: ['county.comm', 'state.ga'], fs: 'r', ts: 'b', fy: .22, t: .42, via: [['r', 'county', 22], ['mid', ['b', 'state'], ['t', 'county'], .74]], ls: 2, lab: 'a'}],
+      ['county.comm', 'state.ga', 'fills a vacant seat', {only: ['county.comm', 'state.ga'], fs: 'r', ts: 'b', fy: .22, t: .42, via: [['r', 'county', 16], ['mid', ['b', 'state'], ['t', 'county'], .74]], ls: 2, lab: 'a'}],
       /* State appeals courts hear appeals from the county's trial courts: under the schools box, clear of the funds line. */
       ['state.courts', 'county.courts', 'hear appeals', {only: ['state.courts', 'county.courts'], k: 'c', fs: 'b', ts: 'b', f: .2, t: .5, via: [['mid', ['b', 'state'], ['t', 'city'], .7], ['mid', ['r', 'school'], ['l', 'city'], .5], ['b', 'county', 22]], ls: 1, lab: 'b'}]],
     /* Each piece's place in the big picture, shown when it's tapped: in = what others do to it, out = what it does to them. */
@@ -1506,12 +1506,12 @@ const MAPS = {
   city: {
     title: 'A strong mayor runs the city; the council writes its laws',
     sub: 'City races are nonpartisan, and it takes a majority to win. The council confirms the mayor\u2019s department heads and board members.',
-    cols: [236, 96, 118, 118, 170, 118, 118], gap: 100,
-    place: {voters: [1, 1, 7], court: [2, 1], mayor: [2, 3, 2], council: [2, 6, 2], team: [3, 4, 3], atty: [4, 4, 3]},
+    cols: [60, 118, 118, 170, 118, 118, 130, 236], gap: 100,
+    place: {voters: [1, 1, 8], mayor: [2, 2, 2], council: [2, 5, 2], court: [2, 8], team: [3, 3, 3], atty: [4, 3, 3]},
     edges: [['voters', 'court', 'elect, 8-year term', {lab: 'r'}], ['voters', 'mayor', 'elect citywide', {lab: 'r'}], ['voters', 'council', 'elect by district', {lab: 'r'}],
-      ['mayor', 'team', 'appoints', {f: .8, lab: 'l'}], ['council', 'team', 'confirms', {f: .2, lab: 'r'}], ['mayor', 'atty', 'picks with the council', {f: .15, ts: 'l', lab: 'l', w: 110}], ['council', 'atty', 'picks with the mayor', {f: .95, ts: 'r', lab: 'l', w: 78}],
+      ['mayor', 'team', 'appoints', {f: .8, lab: 'l'}], ['council', 'team', 'confirms', {f: .2, lab: 'r'}], ['mayor', 'atty', 'picks with the council', {f: .3, ts: 'l', lab: 'l', w: 110}], ['council', 'atty', 'picks with the mayor', {f: .95, ts: 'r', lab: 'l', w: 78}],
       ['mayor', 'council', 'can veto, proposes budget', {k: 'c', fs: 'r', ts: 'l', fy: .32, lab: 'a', w: 160, pair: 'veto'}], ['council', 'mayor', 'overrides veto, passes budget', {k: 'c', fs: 'l', ts: 'r', fy: .68, lab: 'b', w: 160, pair: 'veto', thr: 'majority: 5 of 9'}],
-      ['council', 'court', 'funds', {k: 'c', fs: 't', ts: 't', f: .12, t: .86, d: 34, ls: 1, lab: 'b', lt: .84}]],
+      ['council', 'court', 'funds', {k: 'c', fs: 'r', ts: 'l', lab: 'a'}]],
     nodes: {
       voters: {t: 'City voters', s: ['Only residents inside city limits vote', 'Runoff if no one wins a majority'], kind: 'voters',
         role: 'City voters elect the mayor, the nine council members and the City Court judge. Charter amendments also go to city voters, as in March 2025.',
@@ -1545,11 +1545,11 @@ const MAPS = {
     sub: 'Voters elect the mayor, the commission, the school board, the county officers and the judges. Most county races are partisan.',
     cols: [70, 236, 170, 236, 110, 236], gap: 100,
     place: {voters: [1, 1, 6], mayor: [2, 2], comm: [2, 4], school: [2, 6], depts: [3, 2], officers: [3, 4], supt: [3, 6], courts: [4, 4], ecomm: [4, 6], clerk: [5, 4]},
-    edges: [['voters', 'mayor', 'elect countywide', {lab: 'r'}], ['voters', 'comm', 'elect by district', {lab: 'r'}], ['voters', 'school', 'elect by district', {lab: 'r'}], ['mayor', 'depts', 'appoints', {f: .3, lab: 'r', ly: .72}], ['comm', 'depts', 'confirms', {f: .15, t: .8, y: .62}], ['comm', 'officers', 'fills vacancies', {f: .6, lab: 'r'}], ['school', 'supt', 'hires', {lab: 'r'}], ['courts', 'clerk', 'chancellors appoint', {lab: 'r'}],
+    edges: [['voters', 'mayor', 'elect countywide', {lab: 'r'}], ['voters', 'comm', 'elect by district', {lab: 'r'}], ['voters', 'school', 'elect by district', {lab: 'r'}], ['mayor', 'depts', 'appoints', {f: .3, lab: 'r', ly: .72}], ['comm', 'depts', 'confirms', {f: .15, t: .8, y: .62}], ['comm', 'officers', 'fills vacancies', {f: .6, lab: 'r', w: 80}], ['school', 'supt', 'hires', {lab: 'r'}], ['courts', 'clerk', 'chancellors appoint', {lab: 'r'}],
       /* Voters elect the officers and the judges too: their lines come down the corridor beside the commission and the left margin. */
       ['voters', 'officers', 'elect countywide', {fp: ['r', 'comm', 26], ts: 'r', via: [], tp: ['y', 'officers', .5], ls: 0, lab: 'r', ly: .12}],
       ['voters', 'courts', 'elect, 8-year terms', {fp: ['l', 'mayor', 36], ts: 'l', via: [], tp: ['y', 'courts', .3], ls: 1, lab: 'a', lt: .45}],
-      ['mayor', 'comm', 'can veto, proposes budget', {k: 'c', fs: 'r', ts: 'l', fy: .32, lab: 'a', w: 160, pair: 'veto'}], ['comm', 'mayor', 'overrides veto, adopts budget', {k: 'c', fs: 'l', ts: 'r', fy: .68, lab: 'b', w: 160, pair: 'veto', thr: 'majority: 6 of 11'}], ['comm', 'school', 'funds', {k: 'c', fs: 'r', ts: 'l', fy: .3}], ['comm', 'courts', 'funds', {k: 'c', fs: 'r', ts: 'r', fy: .7, ty: .5, d: 55, ls: 1}]],
+      ['mayor', 'comm', 'can veto, proposes budget', {k: 'c', fs: 'r', ts: 'l', fy: .32, lab: 'a', w: 160, pair: 'veto'}], ['comm', 'mayor', 'overrides veto, adopts budget', {k: 'c', fs: 'l', ts: 'r', fy: .68, lab: 'b', w: 160, pair: 'veto', thr: 'majority: 6 of 11'}], ['comm', 'school', 'funds', {k: 'c', fs: 'r', ts: 'l', fy: .3, lt: .66}], ['comm', 'courts', 'funds', {k: 'c', fs: 'r', ts: 'r', fy: .7, ty: .5, d: 55, ls: 1, lab: 'l', lt: .8}]],
     nodes: {
       voters: {t: 'County voters', s: 'Also elect the sheriff, trustee, register, clerks and assessor (4-year terms)', kind: 'voters',
         role: 'County voters, inside and outside the cities, elect the county mayor, eleven commissioners, eleven school board members, the county officers, and the judges, district attorney and public defender.',
@@ -1598,13 +1598,13 @@ const MAPS = {
   },
   state: {
     title: 'Voters elect few officials; other branches pick the rest', sub: 'Voters choose the governor, legislators and trial judges directly. The governor, the legislature and the Supreme Court pick nearly everyone else.',
-    cols: [236, 110, 236, 110, 236], gap: 110,
+    cols: [236, 110, 236, 170, 236], gap: 110,
     place: {voters: [1, 1, 5], gov: [2, 1], ga: [2, 5], cabinet: [3, 1], courts: [3, 3], officers: [3, 5], ag: [4, 3]},
     edges: [['voters', 'gov', 'elect', {lab: 'r'}], ['voters', 'courts', 'keep or remove (retention vote)', {lab: 'r', ly: .12}], ['voters', 'ga', 'elect by district', {lab: 'r'}], ['gov', 'cabinet', 'appoints', {f: .36, lab: 'l'}], ['gov', 'courts', 'appoints', {f: .86, t: .27, y: .35}], ['ga', 'courts', 'confirms', {f: .14, t: .73, y: .35}], ['ga', 'officers', 'elects', {f: .64, lab: 'r'}], ['courts.tnsc', 'ag', 'Supreme Court appoints', {lab: 'r'}],
       /* Veto and override run between the governor and the whole General Assembly; impeachment starts in the House and the trial in the Senate. */
       ['gov', 'ga', 'can veto, calls special sessions', {k: 'c', fs: 'r', ts: 'l', via: [], fp: ['t', 'ga.senate', 66], tp: ['t', 'ga.senate', 66], lab: 'a', lt: .2, w: 120, pair: 'veto'}],
-      ['ga', 'gov', 'overrides veto by majority', {k: 'c', fs: 'l', ts: 'r', via: [], fp: ['t', 'ga.senate', 30], tp: ['t', 'ga.senate', 30], lab: 'b', lt: .25, pair: 'veto', thr: '17 of 33 \u00b7 50 of 99', pt: .75}],
-      ['ga.senate', 'gov', 'tries impeachments', {k: 'c', fs: 'l', ts: 'r', yref: 'ga.senate', fy: .5, lab: 'a', lt: .7}],
+      ['ga', 'gov', 'overrides veto: a majority of both chambers', {k: 'c', fs: 'l', ts: 'r', via: [], fp: ['t', 'ga.senate', 30], tp: ['t', 'ga.senate', 30], lab: 'b', lt: .26, w: 190, pair: 'veto', thr: 'Senate 17 of 33 and House 50 of 99', pt: .721}],
+      ['ga.senate', 'gov', 'tries impeachments', {k: 'c', fs: 'l', ts: 'r', yref: 'ga.senate', fy: .66, lab: 'a', lt: .75}],
       ['ga.house', 'gov', 'can impeach', {k: 'c', fs: 'l', ts: 'r', yref: 'ga.house', fy: .5, lab: 'a', lt: .7}], ['courts', 'ga', 'can strike down laws', {k: 'c', fs: 't', ts: 'b', f: .92, t: .38, y: .8}], ['courts', 'gov', 'can rule against', {k: 'c', fs: 't', ts: 'b', f: .08, t: .62, y: .8}], ['ga', 'voters', 'proposes amendments', {k: 'c', fs: 't', ts: 'b', f: .2, lab: 'l', w: 100}]],
     nodes: {
       voters: {t: 'Voters', s: 'Also elect trial judges, district attorneys and public defenders (8-year terms)', kind: 'voters',
@@ -1613,22 +1613,22 @@ const MAPS = {
       gov: {t: 'Governor', s: ['Statewide vote, 4 years', 'Two terms in a row max'], offices: ['governor'],
         role: 'Runs the executive branch, proposes the state budget, signs or vetoes bills, and appoints department heads and appellate judges.',
         chosen: 'Statewide vote for four years, no more than two terms in a row.',
-        checks: [V('ga', 'overrides veto', 'The same simple majority that passes a bill overrides a veto: 50 of 99 House votes and 17 of 33 Senate votes. Tennessee\u2019s governor has one of the weakest vetoes in the country.'), V('house', 'can impeach', 'The House alone can impeach the governor; the Senate then holds the trial.'), V('senate', 'tries impeachments', 'The Senate tries every impeachment; two-thirds of the senators must vote to convict.'), V('courts', 'can rule against', 'Courts can strike down the governor\u2019s actions, and state laws, that break the law or the constitution.'), V('voters', 'elect', 'Voters elect the governor every four years.')],
+        checks: [V('ga', 'overrides veto', 'Both chambers have to vote to override, each with the same majority that passes a bill: 17 of 33 senators and 50 of 99 representatives. Tennessee\u2019s governor has one of the weakest vetoes in the country.'), V('house', 'can impeach', 'The House alone can impeach the governor; the Senate then holds the trial.'), V('senate', 'tries impeachments', 'The Senate tries every impeachment; two-thirds of the senators must vote to convict.'), V('courts', 'can rule against', 'Courts can strike down the governor\u2019s actions, and state laws, that break the law or the constitution.'), V('voters', 'elect', 'Voters elect the governor every four years.')],
         powers: [V('ga', 'can veto', 'Can veto a bill, or cut spending lines in a budget bill, within 10 days, Sundays excepted. A bill left unsigned becomes law.'), V('cabinet', 'appoints', 'Appoints department heads and can remove them.'), V('courts', 'appoints', 'Appoints Supreme Court and appeals court judges.'), V('ga', 'special session', 'Can call a special session and limit what it may pass.')]},
       ga: {t: 'General Assembly', ab: 'Legislature', s: ['33 senators, 99 reps', 'Senate picks Lt. Gov.'], parts: ['senate', 'house'], offices: ['state-senate', 'state-house', 'lt-governor', 'house-speaker'], split: [['Senate', 'senateSplit', 33], ['House', 'houseSplit', 99]],
         role: 'Writes state laws and the budget. A bill needs a majority of all members, 50 House votes and 17 Senate votes, after three readings in each chamber.',
         chosen: 'Voters elect senators to four-year terms and representatives to two-year terms, with no term limits; terms start on Election Day. The Senate elects the lieutenant governor, who is also Speaker of the Senate.',
-        checks: [V('gov', 'can veto', 'The governor can veto bills; the General Assembly overrides with a majority of all members.'), V('courts', 'can strike down', 'Courts can strike down a state law. Constitutional challenges go to a three-judge panel (2021 law).'), V('voters', 'elect', 'Voters elect every member.')],
-        powers: [V('gov', 'overrides veto', 'Overrides a veto with a majority of all members of each chamber, the same majority that passes a bill.'), V('courts', 'confirms', 'Has 60 days to reject a governor\u2019s judicial appointee; if it doesn\u2019t, the judge is confirmed. It can remove a judge or district attorney with two-thirds of each chamber.'), V('officers', 'elects', 'Elects the Secretary of State, Treasurer and Comptroller, both chambers voting together.'), V('voters', 'proposes amendments', 'Proposes constitutional amendments: a majority in one General Assembly, two-thirds in the next, then voters decide.')]},
+        checks: [V('gov', 'can veto', 'The governor can veto bills; to override, both chambers vote again, each with a majority of all its members.'), V('courts', 'can strike down', 'Courts can strike down a state law. Constitutional challenges go to a three-judge panel (2021 law).'), V('voters', 'elect', 'Voters elect every member.')],
+        powers: [V('gov', 'overrides veto', 'Overrides a veto when both chambers pass the bill again, each with a majority of all its members: 17 of 33 senators and 50 of 99 representatives.'), V('courts', 'confirms', 'Has 60 days to reject a governor\u2019s judicial appointee; if it doesn\u2019t, the judge is confirmed. It can remove a judge or district attorney with two-thirds of each chamber.'), V('officers', 'elects', 'Elects the Secretary of State, Treasurer and Comptroller, both chambers voting together.'), V('voters', 'proposes amendments', 'Proposes constitutional amendments: a majority in one General Assembly, two-thirds in the next, then voters decide.')]},
       senate: {t: 'State Senate', ab: 'Senate', s: '33 members, 4-year terms', offices: ['state-senate', 'lt-governor'], split: [['', 'senateSplit', 33]],
         role: 'Passes bills with the House, and holds the trial when the House impeaches an official; two-thirds of the senators must vote to convict. Senators elect the lieutenant governor, who is also Speaker of the Senate.',
         chosen: 'Voters in each of 33 districts elect a senator to a four-year term; about half the seats are up every two years. There are no term limits.',
-        checks: [V('gov', 'can veto', 'The governor can veto bills; a majority of all members of each chamber overrides.'), V('house', 'must agree', 'A bill becomes law only if both chambers pass it.'), V('courts', 'can strike down', 'Courts can strike down a state law that breaks the constitution.'), V('voters', 'elect', 'Voters in each district elect their senator.')],
+        checks: [V('gov', 'can veto', 'The governor can veto bills; both chambers have to vote to override, each with a majority of all its members.'), V('house', 'must agree', 'A bill becomes law only if both chambers pass it.'), V('courts', 'can strike down', 'Courts can strike down a state law that breaks the constitution.'), V('voters', 'elect', 'Voters in each district elect their senator.')],
         powers: [V('gov', 'tries impeachments', 'Holds the trial when the House impeaches the governor or another state official; two-thirds of the senators must vote to convict.')]},
       house: {t: 'State House', ab: 'House', s: '99 members, 2-year terms', offices: ['state-house', 'house-speaker'], split: [['', 'houseSplit', 99]],
         role: 'Passes bills with the Senate, and alone can impeach the governor, judges and other state officials. Representatives elect the Speaker of the House.',
         chosen: 'Voters in each of 99 districts elect a representative every two years. There are no term limits.',
-        checks: [V('gov', 'can veto', 'The governor can veto bills; a majority of all members of each chamber overrides.'), V('senate', 'must agree', 'A bill becomes law only if both chambers pass it.'), V('courts', 'can strike down', 'Courts can strike down a state law that breaks the constitution.'), V('voters', 'elect', 'Voters in each district elect their representative.')],
+        checks: [V('gov', 'can veto', 'The governor can veto bills; both chambers have to vote to override, each with a majority of all its members.'), V('senate', 'must agree', 'A bill becomes law only if both chambers pass it.'), V('courts', 'can strike down', 'Courts can strike down a state law that breaks the constitution.'), V('voters', 'elect', 'Voters in each district elect their representative.')],
         powers: [V('gov', 'can impeach', 'Can impeach the governor or another state official; the Senate then holds the trial.')]},
       cabinet: {t: 'Cabinet', s: ['Department heads', 'Governor can remove them'], kind: 'staff',
         role: 'Run state departments such as health, education, transportation and safety. There are about two dozen commissioners.',
@@ -1671,12 +1671,12 @@ const MAPS = {
     edges: [['voters', 'pres', 'elect (Electoral College)', {lab: 'r', ly: .3}], ['voters', 'senate', 'elect, 2 per state', {lab: 'l', ly: .3}], ['voters', 'house', 'elect by district', {lab: 'l', ly: .3, w: 62}],
       ['pres', 'cabinet', 'appoints', {f: .1, ts: 'r', ty: .45, lab: 'l'}],
       ['pres', 'jud', 'nominates judges', {f: .5, ts: 'l', via: [], tp: ['y', 'scotus', .52], ls: 1, lab: 'a', lt: .62, who: FED_COURTS}],
-      ['senate', 'jud', 'confirms judges', {fs: 'l', fy: .9, ts: 'r', via: [['mid', ['r', 'jud'], ['l', 'leg'], .3]], tp: ['y', 'scotus', .14], ls: 0, lab: 'a', w: 70, who: FED_COURTS}],
-      ['house', 'speaker', 'elects', {f: .82, lab: 'l'}], ['scotus', 'appeals', 'can overturn', {lab: 'r'}], ['appeals', 'district', 'can overturn', {lab: 'r'}],
+      ['senate', 'jud', 'confirms judges', {fs: 'l', fy: .9, ts: 'r', via: [['mid', ['r', 'jud'], ['l', 'leg'], .3]], tp: ['y', 'scotus', .14], ls: 0, lab: 'b', w: 70, who: FED_COURTS}],
+      ['house', 'speaker', 'elects', {f: .9, lab: 'l'}], ['scotus', 'appeals', 'can overturn', {lab: 'r'}], ['appeals', 'district', 'can overturn', {lab: 'r'}],
       ['pres', 'leg', 'can veto bills', {k: 'c', fs: 'r', ts: 'l', yref: 'pres', fy: .1, lab: 'a', lt: .25, who: FED_CHAMBERS, pair: 'veto'}],
-      ['leg', 'pres', 'can override a veto', {k: 'c', fs: 'l', ts: 'r', yref: 'pres', fy: .27, lab: 'b', lt: .25, who: FED_CHAMBERS, pair: 'veto', thr: 'two-thirds of each chamber', pt: .6}],
-      ['senate', 'pres', 'tries impeachments, approves treaties', {k: 'c', fs: 'l', ts: 'r', yref: 'pres', fy: .56, lab: 'a', lt: .5, w: 300}],
-      ['leg', 'exec', 'controls funding', {k: 'c', fs: 'l', ts: 'r', yref: 'pres', fy: .71, lab: 'a', lt: .25, who: [...FED_CHAMBERS, 'pres', 'cabinet']}],
+      ['leg', 'pres', 'can override a veto', {k: 'c', fs: 'l', ts: 'r', yref: 'pres', fy: .27, lab: 'b', lt: .25, who: FED_CHAMBERS, pair: 'veto', thr: 'two-thirds of both chambers', pt: .6}],
+      ['senate', 'pres', 'tries impeachments, approves treaties', {k: 'c', fs: 'l', ts: 'r', yref: 'pres', fy: .56, lab: 'a', lt: .72, w: 300}],
+      ['leg', 'exec', 'controls funding', {k: 'c', fs: 'l', ts: 'r', yref: 'pres', fy: .76, lab: 'a', lt: .25, who: [...FED_CHAMBERS, 'pres', 'cabinet']}],
       ['house', 'pres', 'can impeach', {k: 'c', fs: 'b', ts: 'b', f: .12, t: .88, d: 44, ls: 1, lab: 'a', lt: .55}],
       ['house', 'jud', 'can impeach judges', {k: 'c', fs: 'b', f: .32, ts: 'r', via: [['b', 'house', 86], ['mid', ['r', 'jud'], ['l', 'leg'], .7]], tp: ['y', 'scotus', .46], ls: 1, lab: 'b', who: FED_COURTS}],
       ['vp', 'senate', 'presides, breaks ties', {k: 'c', fs: 't', ts: 't', f: .6, t: .18, d: 34, ls: 1, lab: 'a'}],
@@ -2019,6 +2019,15 @@ function layoutMap(view) {
   const svgTop = box.querySelector('.gwires.top');
   if (svgTop) { svgTop.setAttribute('viewBox', `0 0 ${W} ${H}`); svgTop.setAttribute('width', W); svgTop.setAttribute('height', H); svgTop.innerHTML = `<defs>${clips}</defs>${top}`; }
   box.querySelector('.glabels').innerHTML = labs.join('');
+  /* A wrapped label's tag hugs its longest line; a box that wraps otherwise keeps its full width, leaving a gap. */
+  const ks = box.getBoundingClientRect().width / (box.offsetWidth || 1) || 1;
+  for (const sp of box.querySelectorAll('.glabels .wl > span')) {
+    const rg = document.createRange(); rg.selectNodeContents(sp);
+    const rs = [...rg.getClientRects()].filter(q => q.width > 0);
+    if (rs.length < 2) continue;
+    const w = (Math.max(...rs.map(q => q.right)) - Math.min(...rs.map(q => q.left))) / ks;
+    sp.style.width = Math.ceil(w + 17) + 'px';
+  }
   box.classList.toggle('picked', !!sel);
   /* The view: starts with the whole map in the frame; zoom and position stay put while you tap around. */
   const st = MVIEW[id] || (MVIEW[id] = {}), fs = !!view.closest('.gmapsec.fs');

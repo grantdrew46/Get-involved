@@ -162,10 +162,10 @@ STATE = {
             'It passes three readings in the House and three in the Senate.',
             'It needs a majority of all members: 50 votes in the House and 17 in the Senate.',
             'The governor has 10 days, not counting Sundays, to sign or veto it. A bill left unsigned becomes law.',
-            'Lawmakers override a veto with that same majority, 50 and 17. That makes Tennessee\u2019s veto one of the weakest in the country.']},
+            'Lawmakers override a veto with that same majority in both chambers: 50 in the House and 17 in the Senate. That makes Tennessee\u2019s veto one of the weakest in the country.']},
         {'type': 'table', 'title': 'Checks and balances', 'head': ['Power', 'Who has it', 'What it takes'], 'rows': [
             ['Veto a bill, or cut lines from a budget bill', 'Governor', '10 days to act, Sundays excepted'],
-            ['Override a veto', 'General Assembly', '50 House votes and 17 Senate votes'],
+            ['Override a veto', 'General Assembly', '50 House votes and 17 Senate votes, both needed'],
             ['Appoint top judges', 'Governor', 'The legislature has 60 days to reject the pick'],
             ['Keep or remove appeals judges', 'Voters', 'A yes-or-no vote at an August election, then every 8 years'],
             ['Remove a judge or district attorney', 'General Assembly', 'Two-thirds of each chamber'],

@@ -168,7 +168,7 @@ const MAPS = {
         chosen: 'Countywide partisan election for four years, with no term limit. In February 2025 the commission voted 7\u20134 to shelve the mayor\u2019s request for a two-term cap.',
         checks: [V('comm', 'overrides veto', 'A majority of all 11 commissioners, 6 votes, overrides the mayor\u2019s veto. It overrode Wamp unanimously in November 2022 in a fight over the county attorney.'), V('comm', 'adopts the budget', 'The commission adopts the budget, sets the property tax rate and approves major contracts and appointments.'), V('voters', 'elect', 'Voters elect the mayor every four years.')],
         powers: [V('comm', 'can veto', 'Can veto commission resolutions.'), V('depts', 'appoints', 'Appoints department administrators and the county attorney; the commission confirms them.')]},
-      comm: {t: 'County Commission', ab: 'Commission', s: ['11 districts, 4 years', 'Picks its own chair'], offices: ['county-commission'],
+      comm: {t: 'County Commission', ab: 'Commission', s: ['11 districts, 4 years', 'Picks its own chair'], offices: ['county-commission'], noun: 'commissioners',
         role: 'The county\u2019s legislative body: adopts the budget, sets the property tax rate, funds the schools, the jail and the courts, and approves major contracts and appointments.',
         chosen: 'Eleven members elected by district in partisan races for four-year terms. The commission elects its own chair.',
         checks: [V('mayor', 'can veto', 'The mayor can veto its resolutions; 6 of the 11 commissioners override.'), V('voters', 'elect', 'Voters in each district elect their commissioner.')],
@@ -212,6 +212,8 @@ const MAPS = {
         chosen: 'Hired by the school board.',
         checks: [V('school', 'hires', 'The school board hires the superintendent and sets policy.')]},
       courts: {t: 'Courts', ab: 'Chancellors', s: ['Judges, DA and public defender', '8-year terms'], offices: ['circuit-judge', 'criminal-judge', 'chancellor', 'sessions-judge', 'juvenile-judge', 'district-attorney'], kind: 'court',
+        allSeats: {'circuit-judge': 4, 'criminal-judge': 3, 'chancellor': 2, 'sessions-judge': 5, 'juvenile-judge': 1, 'district-attorney': 1},
+        listNote: 'The letter by each name is the party label the person ran under. General Sessions races carry no party label, so those judges show NP.',
         role: 'Judges hear cases; the district attorney prosecutes crimes and the public defender represents people who can\u2019t afford a lawyer. Hamilton County is Tennessee\u2019s 11th Judicial District.',
         chosen: 'Voters elect the circuit, chancery, criminal, General Sessions and juvenile judges, the district attorney and the public defender to eight-year terms. General Sessions races carry no party label.',
         checks: [V('voters', 'elect', 'Voters elect them every eight years.'), V('comm', 'funds', 'The county pays for the courts.'), V('', 'can remove', 'The General Assembly can remove a judge or district attorney with two-thirds of each chamber.')],
@@ -269,21 +271,22 @@ const MAPS = {
         role: 'Run state departments such as health, education, transportation and safety. There are about two dozen commissioners.',
         chosen: 'Appointed by the governor, who can remove them.',
         checks: [V('gov', 'appoints', 'The governor appoints and can remove them.'), V('ga', 'funds', 'The General Assembly funds their departments and writes the laws they carry out.')]},
-      courts: {t: 'Appellate courts', ab: 'Supreme Court', s: '8-year terms', parts: ['tnsc', 'tnapp'], partsRow: 1, offices: ['tn-supreme-court'], kind: 'court', by: 'governor', clab: 'Named by',
-        listNote: 'The app lists the five Supreme Court justices; the 24 appeals court judges are listed on tncourts.gov. Judges serve without a party label, so the letter by each name is the party of the governor who appointed them.',
+      courts: {t: 'Appellate courts', ab: 'Supreme Court', s: '8-year terms', parts: ['tnsc', 'tnapp'], partsRow: 1, offices: ['tn-supreme-court', 'tn-court-of-appeals', 'tn-court-of-criminal-appeals'], kind: 'court', by: 'governor', clab: 'Named by', noun: 'judges',
+        listNote: 'Judges serve without a party label, so the letter by each name is the party of the governor who appointed them.',
         role: 'The Supreme Court and the two appeals courts hear appeals and decide what the state constitution and laws mean.',
-        chosen: 'The governor appoints; the legislature has 60 days to reject; then voters keep or remove each judge in a yes/no retention vote at the next August election and every eight years. No more than two of the five justices may come from the same grand division of the state.',
+        chosen: 'The governor appoints; the legislature has 60 days to reject; then voters keep or remove each judge in a yes/no retention vote at the next August election and every eight years. No more than two of the five justices may come from the same grand division of the state. The legislature began voting on appointees after a 2014 change to the state constitution; judges named before then took office without a vote.',
         checks: [V('gov', 'appoints', 'The governor appoints its judges.'), V('ga', 'confirms', 'The legislature confirms appointees and can remove a judge with two-thirds of each chamber.'), V('voters', 'retention vote', 'Voters keep or remove each judge in retention votes.')],
         powers: [V('gov', 'can rule against', 'Can strike down actions of the governor and state agencies that break the law or the constitution.'), V('ga', 'can strike down', 'Can strike down state laws that break the constitution.'), V('ag', 'appoints', 'The Supreme Court appoints the Attorney General for eight years.')]},
-      tnsc: {t: 'Tennessee Supreme Court', ab: 'Supreme Court', s: '5 justices', offices: ['tn-supreme-court'], kind: 'court', by: 'governor', clab: 'Named by',
+      tnsc: {t: 'Tennessee Supreme Court', ab: 'Supreme Court', s: '5 justices', offices: ['tn-supreme-court'], kind: 'court', by: 'governor', clab: 'Named by', noun: 'justices',
         listNote: 'Justices serve without a party label, so the letter by each name is the party of the governor who appointed them.',
         role: 'The state\u2019s highest court has the final word on what the state constitution and laws mean, and it alone appoints the Attorney General.',
-        chosen: 'The governor appoints; the legislature has 60 days to reject; then voters keep or remove each justice in a yes/no retention vote at the next August election and every eight years. No more than two of the five may come from the same grand division of the state.',
+        chosen: 'The governor appoints; the legislature has 60 days to reject; then voters keep or remove each justice in a yes/no retention vote at the next August election and every eight years. No more than two of the five may come from the same grand division of the state. The legislature began voting on appointees after a 2014 change to the state constitution; a justice named before then took office without a vote.',
         checks: [V('gov', 'appoints', 'The governor appoints the justices.'), V('ga', 'confirms', 'The legislature can reject an appointee within 60 days, and can remove a justice with two-thirds of each chamber.'), V('voters', 'retention vote', 'Voters keep or remove each justice in retention votes.')],
         powers: [V('ag', 'appoints', 'Appoints the Attorney General for eight years.'), V('tnapp', 'can overturn', 'Can review and overturn decisions of the two appeals courts.')]},
-      tnapp: {t: 'Court of Appeals and Court of Criminal Appeals', ab: 'Appeals courts', s: '24 judges', kind: 'court',
-        role: 'The Court of Appeals hears civil appeals and the Court of Criminal Appeals hears criminal appeals. Most cases end here.',
-        chosen: 'Chosen the same way as the justices: the governor appoints, the legislature can reject, and voters keep or remove each judge in retention votes.',
+      tnapp: {t: 'Court of Appeals and Court of Criminal Appeals', ab: 'Appeals courts', s: '24 judges', offices: ['tn-court-of-appeals', 'tn-court-of-criminal-appeals'], kind: 'court', by: 'governor', clab: 'Named by', noun: 'judges',
+        listNote: 'Judges serve without a party label, so the letter by each name is the party of the governor who appointed them.',
+        role: 'The Court of Appeals hears civil appeals and the Court of Criminal Appeals hears criminal appeals. Each has 12 judges, four from each of the state\u2019s three grand divisions: East, Middle and West. Most cases end here.',
+        chosen: 'Chosen the same way as the justices: the governor appoints, the legislature can reject, and voters keep or remove each judge in retention votes. The legislature began voting on appointees after a 2014 change to the state constitution; judges named before then took office without a vote.',
         checks: [V('gov', 'appoints', 'The governor appoints the judges.'), V('ga', 'confirms', 'The legislature can reject an appointee within 60 days.'), V('voters', 'retention vote', 'Voters keep or remove each judge in retention votes.'), V('tnsc', 'can overturn', 'The Supreme Court can review and overturn their decisions.')]},
       officers: {t: 'Three officers', s: ['Secretary of State: 4 yrs', 'Treasurer: 2 yrs', 'Comptroller: 2 yrs'], offices: ['secretary-of-state', 'treasurer', 'comptroller'],
         role: 'The Secretary of State oversees elections and business filings, the Treasurer manages the state\u2019s money, and the Comptroller audits state and local governments.',
@@ -332,7 +335,7 @@ const MAPS = {
         chosen: 'The president and vice president are elected together every four years through the Electoral College. Department heads are appointed.',
         checks: [V('leg', 'controls funding', 'Congress decides how much money every department can spend.'), V('house', 'can impeach', 'The House can impeach the president, the vice president and other officials; the Senate holds the trial.'), V('jud', 'can rule against', 'Federal courts can rule the president\u2019s actions unconstitutional or illegal.'), V('voters', 'elect', 'Voters elect the president and vice president every four years.')],
         powers: [V('leg', 'can veto', 'The president can veto bills Congress passes.'), V('jud', 'nominates, pardons', 'The president nominates every federal judge and can pardon people for federal crimes.')]},
-      jud: {t: 'Judicial branch', ab: 'Courts', s: ['Decides what laws mean', 'Appointed for life, not elected'], sub: ['scotus', 'appeals', 'district'], kind: 'branch', offices: ['us-supreme-court'], by: 'president', pad: {l: 22, r: 22},
+      jud: {t: 'Judicial branch', ab: 'Courts', s: ['Decides what laws mean', 'Appointed for life, not elected'], sub: ['scotus', 'appeals', 'district'], kind: 'branch', offices: ['us-supreme-court'], by: 'president', noun: 'justices', pad: {l: 22, r: 22},
         role: 'Federal courts decide cases under the Constitution and federal law. Any federal court can rule a law or a president\u2019s action unconstitutional; the Supreme Court has the last word.',
         chosen: 'The president nominates federal judges and the Senate confirms them. They serve for life during good behavior.',
         checks: [V('pres', 'nominates, pardons', 'The president nominates every federal judge and can pardon people for federal crimes.'), V('senate', 'confirms', 'The Senate confirms or rejects every judge.'), V('house', 'can impeach', 'The House can impeach a judge; the Senate holds the trial.'), V('leg', 'sets up the courts', 'Congress decides how many judges and lower courts there are.')],
@@ -365,7 +368,7 @@ const MAPS = {
         role: 'Run the executive departments, from Defense to Agriculture, and carry out federal law.',
         chosen: 'Nominated by the president and confirmed by the Senate; they serve at the president\u2019s pleasure.',
         checks: [V('pres', 'appoints', 'The president appoints and can remove them.'), V('senate', 'confirms', 'The Senate must confirm them.'), V('leg', 'controls funding', 'Congress funds their departments; the House can impeach department heads and the Senate tries them.')]},
-      scotus: {t: 'Supreme Court', s: ['9 justices, serve for life', 'Final word on the Constitution'], offices: ['us-supreme-court'], kind: 'court', by: 'president', clab: 'Named by',
+      scotus: {t: 'Supreme Court', s: ['9 justices, serve for life', 'Final word on the Constitution'], offices: ['us-supreme-court'], kind: 'court', by: 'president', clab: 'Named by', noun: 'justices',
         listNote: 'Justices serve without a party label, so the letter by each name is the party of the president who nominated them.',
         role: 'The nation\u2019s highest court. It takes appeals from the lower federal courts and from state supreme courts on federal questions. Its rulings on federal law bind every other court.',
         chosen: 'The president nominates and the Senate confirms. Justices serve for life during good behavior; Congress can remove one only by impeachment.',
@@ -524,28 +527,46 @@ function mapBlock(lvId) {
   else h += `<p class="note">${id === 'overview' ? 'Tap a piece to see how it connects to the other layers, or a layer\u2019s name to see what it does.' : 'Tap any box to see what it does, who checks it, and who holds it now.'}</p>`;
   return h + '</section>';
 }
-/* For a box whose members were appointed: who named the people serving now, oldest appointment first, with the party
-   that led the body that confirmed them ("Gov. Bill Lee: Campbell, Tarwater, Wagner, Hixson"). For an elected box, the
-   members who first got their seat by appointment. */
+/* How everyone serving now got the seat, so the panel accounts for every member and the count adds up. On a court whose
+   members are named: who named them, oldest first, with the party that led the body that confirmed them ("Campbell,
+   Tarwater, Wagner, Hixson / Named by Gov. Bill Lee (R) / Confirmed by a Republican-led legislature"). On an elected box:
+   who first won the seat at the polls and who was appointed to it first. Only boxes whose people carry that information
+   get the list; a seat the box should have but no one is listed for is named underneath. */
 const lastName = nm => String(nm).replace(/,?\s+(Jr|Sr|II|III|IV)\.?$/i, '').trim().split(/\s+/).pop();
-function apptSummary(hs) {
-  const ap = hs.map(x => [x, apptInfo(x)]).filter(v => v[1]);
-  if (!ap.length) return '';
+function seatGaps(n, hs) {
+  const miss = Object.entries(n.allSeats || {}).map(([k, want]) => [k, want - hs.filter(x => x.office === k).length]).filter(v => v[1] > 0);
+  return miss.length ? 'Not listed yet: ' + miss.map(([k, m]) => (m === 1 ? 'one ' : m + ' ') + (C.offices[k] || {label: k}).label + (m === 1 ? ' seat' : ' seats')).join(', ') + '.' : '';
+}
+function whoSummary(n, hs) {
+  const info = hs.map(x => [x, apptInfo(x)]);
+  if (!info.some(([x, a]) => a || x.won)) return '';
   const ym = x => { const v = startYm(x); return v ? v[0] * 12 + Math.max(v[1], 0) : 1e9; };
   const ln = x => lastName(x.name), dup = new Set(hs.map(ln).filter((v, i, all) => all.indexOf(v) !== i));
   const nm = x => dup.has(ln(x)) ? x.name.trim()[0] + '. ' + ln(x) : ln(x);
+  /* One row per way in: the same appointer, the same party for them (or the body's majority) and the same confirmation. */
   const groups = new Map();
-  for (const [x, a] of ap.sort((u, v) => ym(u[0]) - ym(v[0]))) { if (!groups.has(a.raw)) groups.set(a.raw, []); groups.get(a.raw).push([x, a]); }
-  const named = ap.every(v => v[1].named);
-  const rows = [...groups.entries()].map(([who, g]) => {
-    const ps = [...new Set(g.map(v => v[0].appt))], cs = [...new Set(g.map(v => v[1].conf))];
-    const badge = ps.length === 1 && PWORD[ps[0]] ? `<span class="pty sm by p${ps[0]}" aria-hidden="true">${ps[0]}</span>` : '<span class="pty sm by blank" aria-hidden="true"></span>';
-    const party = ps.length === 1 && PWORD[ps[0]] ? (/^(President|Gov\.|Governor)\s/.test(who) ? ` (${ps[0]})` : ` (${PWORD[ps[0]]} majority)`) : '';
-    const names = cs.length === 1 ? g.map(v => nm(v[0])).join(', ') : g.map(v => nm(v[0]) + (v[1].conf ? ` (confirmed by ${v[1].conf})` : '')).join(', ');
-    const conf = cs.length === 1 && cs[0] ? `<small>Confirmed by ${esc(cs[0])}</small>` : '';
-    return `<li>${badge}<span><b>${esc(who)}<span class="sr-only">${esc(party)}</span></b>: ${esc(names)}${conf}</span></li>`;
+  for (const [x, a] of info.sort((u, v) => ym(u[0]) - ym(v[0]))) {
+    const conf = a ? x.conf || (preConf(x) ? 'pre' : '') : '', kind = a ? 'appt' : x.won ? 'voters' : 'unknown';
+    const key = kind === 'appt' ? [a.raw, x.appt, conf].join('|') : kind;
+    if (!groups.has(key)) groups.set(key, {a, conf, kind, xs: []});
+    groups.get(key).xs.push(x);
+  }
+  const named = info.every(v => v[1] && v[1].named), rank = {voters: 0, appt: 1, unknown: 2};
+  const rows = [...groups.values()].sort((g, h) => rank[g.kind] - rank[h.kind]).map(g => {
+    const p = g.kind === 'appt' && PWORD[g.xs[0].appt] ? g.xs[0].appt : '';
+    const badge = g.kind === 'voters' ? `<span class="pty sm vote" aria-hidden="true">${ICON.ballot}</span>` : p ? `<span class="pty sm by p${p}" aria-hidden="true">${p}</span>` : '<span class="pty sm by blank" aria-hidden="true"></span>';
+    let how = 'Elected by voters', conf = '';
+    if (g.kind === 'unknown') how = 'How they got the seat isn\u2019t listed yet';
+    if (g.kind === 'appt') {
+      const person = /^(President|Gov\.|Governor)\s/.test(g.a.raw);
+      how = (named ? 'Named by ' : 'Appointed by ') + g.a.name + (p ? (person ? `\u00a0(${p})` : ` (${PWORD[p]} majority)`) : '');
+      conf = g.conf === 'pre' ? offOf(g.xs[0]).preConf || '' : g.a.conf ? 'Confirmed by ' + g.a.conf : '';
+    }
+    return `<li>${badge}<span><b>${esc(g.xs.map(nm).join(', '))}</b><small>${esc(how)}</small>${conf ? `<small>${esc(conf)}</small>` : ''}</span></li>`;
   });
-  return `<p class="aplh">${named ? 'Who named the people serving now' : 'First got the seat by appointment'}</p><ul class="appl">${rows.join('')}</ul>`;
+  const N = hs.length, noun = n.noun || 'people', gap = seatGaps(n, hs);
+  const head = named ? `Who named the ${N} ${noun} serving now` : `How the ${N} ${noun} serving now first got their seats`;
+  return `<p class="aplh">${esc(head)}</p><ul class="appl">${rows.join('')}</ul>${gap ? `<p class="muted small">${esc(gap)}</p>` : ''}`;
 }
 const related = (M, a, b) => [...(M.nodes[a].checks || []), ...(M.nodes[a].powers || [])].some(v => v[0] === b);
 function mapPanel(id, nid) {
@@ -553,7 +574,7 @@ function mapPanel(id, nid) {
   const item = (v, out) => v[0] && M.nodes[v[0]] ? `<button class="chk" data-act="mnode" data-map="${esc(id)}" data-id="${esc(v[0])}">${out ? `${esc(v[1])} \u2192 <b>${esc(M.nodes[v[0]].t)}</b>` : `<b>${esc(M.nodes[v[0]].t)}</b> ${esc(v[1])}`}${ICON.right}<small>${esc(v[2])}</small></button>` : `<p class="chk plain"><small>${esc(v[2])}</small></p>`;
   const par = parentOf(M, nid);
   let h = `<div class="mpanel" aria-live="polite">${par ? `<p class="kick">${esc(M.nodes[par].t)}</p>` : ''}<div class="hd2"><h4>${esc(n.t)}</h4><button class="tbtn" data-act="mclear" data-map="${esc(id)}" aria-label="Close">${ICON.x}</button></div><p>${esc(n.role)}</p>`;
-  const ap = apptSummary(hs);
+  const ap = whoSummary(n, hs);
   if (n.chosen || ap) h += `<h5>How it\u2019s chosen</h5>${n.chosen ? `<p>${esc(n.chosen)}</p>` : ''}${ap}`;
   if (n.checks && n.checks.length) h += `<h5>Checks on it</h5>` + n.checks.map(v => item(v)).join('');
   if (n.powers && n.powers.length) h += `<h5>What it does</h5>` + n.powers.map(v => item(v, true)).join('');
@@ -901,11 +922,15 @@ window.addEventListener('resize', () => { clearTimeout(mapTimer); mapTimer = set
 const PLETTER = {R: 'R', D: 'D', I: 'I', N: 'NP', U: '?', V: '\u2013'};
 const pbadge = (n, k) => `<span class="pty sm p${k}${n.by && ADJ[k] ? ' by' : ''}" aria-hidden="true">${PLETTER[k]}</span>`;
 function memberRow(sh, n, k, x) {
-  const nl = x.vacant ? null : nextLine(x), tn = tenure(x);
+  const of = offOf(x), nl0 = x.vacant ? null : nextLine(x), tn = tenure(x);
+  /* A line every member would share word for word ("retention votes in August of even years") stays on the details page. */
+  const nl = nl0 && !(of.nextText && nl0[1] === of.nextText) ? nl0 : null;
   const who = n.by && ADJ[k] ? 'named by ' + (k === 'I' ? 'an ' : 'a ') + ADJ[k] + ' ' + n.by : PNAME[k];
   const sub = x.vacant ? [x.note] : [x.since ? 'Since ' + x.since : '', ...apptLines(x), nl ? nl[0] + ': ' + nl[1] : ''];
   /* In a box with one kind of seat the sheet's title already names it, so a row only says which seat. */
-  const seat = (n.offices || []).length === 1 ? [x.district ? dLabel(x) : '', x.title].filter(Boolean).join(' \u00b7 ') : offOf(x).label + (x.district ? ', ' + dLabel(x) : '') + (x.title ? ' \u00b7 ' + x.title : '');
+  const sec = d => d.replace(/^(East|West)ern Section$/, '$1').replace(/^Middle Section$/, 'Middle');
+  const seat = (n.offices || []).length === 1 ? [x.district ? dLabel(x) : '', x.title].filter(Boolean).join(' \u00b7 ')
+    : of.short ? [of.short, x.district ? sec(x.district) : '', x.title].filter(Boolean).join(' \u00b7 ') : of.label + (x.district ? ', ' + dLabel(x) : '') + (x.title ? ' \u00b7 ' + x.title : '');
   return `<button class="mrow prow" data-act="off" data-id="${esc(x.id)}" data-from="${esc(sh.map + '|' + sh.id)}">${pbadge(n, k)}<span class="pm"><b>${esc(x.name)}</b><span class="sr-only">, ${esc(who)}</span>${seat ? `<small>${esc(seat)}</small>` : ''}${sub.filter(Boolean).map(t => `<small>${esc(t)}</small>`).join('')}</span>${tn ? `<span class="ten"><b aria-hidden="true">${esc(tn[0])}</b><small aria-hidden="true">in office</small><span class="sr-only">, ${esc(tn[1])} in office</span></span>` : ''}${ICON.right}</button>`;
 }
 function sGnode(sh) {
@@ -918,11 +943,14 @@ function sGnode(sh) {
     /* Nobody to list (an old link): say what the box is instead of showing an empty sheet. */
     h += `<p>${esc(n.role)}</p>${n.chosen ? `<p class="muted">${esc(n.chosen)}</p>` : ''}`;
   } else {
-    const hs = holdersOf(n).sort((a, b) => PKEYS.indexOf(pkey(a, n)) - PKEYS.indexOf(pkey(b, n)) || (a.district || '').localeCompare(b.district || '', undefined, {numeric: true}));
+    const oi = x => (n.offices || []).indexOf(x.office);
+    const hs = holdersOf(n).sort((a, b) => PKEYS.indexOf(pkey(a, n)) - PKEYS.indexOf(pkey(b, n)) || oi(a) - oi(b) || (a.district || '').localeCompare(b.district || '', undefined, {numeric: true}));
     const ppl = hs.filter(x => !x.vacant).length;
     h += `<h3 class="whoh">Who\u2019s in it now${ppl ? ` <small>(${ppl})</small>` : ''}</h3>`;
     if (n.split) h += `<p class="muted small">The app lists the members who represent Hamilton County.</p>`;
     if (n.listNote) h += `<p class="muted small">${esc(n.listNote)}</p>`;
+    const gap = seatGaps(n, hs.filter(x => !x.vacant));
+    if (gap) h += `<p class="muted small">${esc(gap)}</p>`;
     if (n.by && !n.listNote && hs.some(x => ADJ[pkey(x, n)])) h += `<p class="muted small">Judges serve without a party label, so the letter by each name is the party of the ${esc(n.by)} who named them.</p>`;
     if (!hs.length) h += '<p class="muted">No one is listed yet.</p>';
     for (const k of PKEYS) {

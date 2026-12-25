@@ -52,7 +52,8 @@ function sOff(sh) {
   const area = x.district ? dLabel(x) + (x.area ? ': ' + x.area : '') : of.seat === 'city' ? 'All of ' + LOC.city : of.seat === 'county' ? 'All of ' + LOC.countyName : of.seat === 'state' ? 'All of ' + LOC.stateName : x.area || '';
   const who = String(of.who || '').replace(/\{d\}/g, x.district);
   const fact = (k, v) => v ? `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>` : '';
-  let h = `<div class="shead"><span class="pty lg p${esc(x.party || 'X')}" aria-hidden="true">${esc(x.party === 'N' ? 'NP' : x.party || '\u2013')}</span><div><p class="kick">${esc(of.label)}${x.district ? ', ' + esc(dLabel(x)) : ''}</p><h2 id="sh-t">${esc(x.name)}</h2></div><button class="x" data-act="close" aria-label="Close">${ICON.x}</button></div>`;
+  const byP = of.apptBy && PWORD[x.appt] ? x.appt : '';
+  let h = `<div class="shead">${byP ? `<span class="pty lg by p${byP}" aria-hidden="true">${byP}</span>` : `<span class="pty lg p${esc(x.party || 'X')}" aria-hidden="true">${esc(x.party === 'N' ? 'NP' : x.party || '\u2013')}</span>`}<div><p class="kick">${esc(of.label)}${x.district ? ', ' + esc(dLabel(x)) : ''}</p><h2 id="sh-t">${esc(x.name)}</h2></div><button class="x" data-act="close" aria-label="Close">${ICON.x}</button></div>`;
   h += '<div class="badges">' + (x.title ? `<span class="pill">${esc(x.title)}</span>` : '') + (mine ? '<span class="pill going">Represents you</span>' : '') + (of.noParty ? '' : `<span class="pill">${esc(x.party ? PARTY[x.party] : 'Party not listed')}</span>`) + '</div>';
   if (of.role) h += `<p class="lede">${esc(of.role)}</p>`;
   h += `<p><button class="lnk" data-act="learn" data-id="${esc(LEARN_OF[of.level] || 'overview')}">${ICON.book}How this office fits in</button></p>`;
@@ -61,9 +62,9 @@ function sOff(sh) {
   const tn = tenure(x), ap = apptInfo(x);
   const sinceTxt = x.since || (isYmd(x.from) && !isIncoming(x) ? fx('UTC', {month: 'short', year: 'numeric'}).format(pd(x.from)) : '');
   const st0 = startYm(x), st1 = x.term ? startYm({since: x.term}) : null, sameTerm = !!(st0 && st1 && st0[0] === st1[0] && st0[1] === st1[1]);
-  h += '<dl class="myd">' + fact('Represents', area) + (of.chosen ? fact('Chosen by', of.chosen) : fact('Elected by', who))
+  h += '<dl class="myd">' + fact(of.apptBy ? 'Seat' : 'Represents', area) + (of.chosen ? fact('Chosen by', of.chosen) : fact('Elected by', who))
     + fact('Term', of.term ? of.term + ' years' + (x.term && !sameTerm ? ', current term began ' + x.term : '') : of.termText || '')
-    + (ap ? fact(ap.label, ap.who) + fact('Confirmed by', ap.conf ? ap.conf.charAt(0).toUpperCase() + ap.conf.slice(1) : '') : '')
+    + (ap ? fact(ap.label, ap.who) + fact('Confirmed by', ap.conf ? ap.conf.charAt(0).toUpperCase() + ap.conf.slice(1) : preConf(x) ? of.preConfLong || '' : '') : fact('First elected', x.won))
     + fact('In office since', sinceTxt ? sinceTxt + (tn ? ' \u00b7 ' + tn[1] : '') : '')
     + fact('Takes office', isIncoming(x) ? fDateLong(x.from) + ', ' + x.from.slice(0, 4) : '')
     + fact('Leaves office', x.until && !isIncoming(x) ? fDateLong(x.until) + ', ' + x.until.slice(0, 4) : '')

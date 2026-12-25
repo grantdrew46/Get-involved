@@ -30,7 +30,7 @@ OVERVIEW = {
          'groups': [
              ['city', 'City of Chattanooga', ['city-mayor', 'city-council']],
              ['county', 'Hamilton County', ['county-mayor', 'county-commission', 'school-board', 'sheriff', 'trustee', 'county-clerk', 'register', 'assessor', 'circuit-clerk', 'criminal-clerk', 'juvenile-clerk', 'district-attorney']],
-             ['state', 'State of Tennessee', ['governor', 'lt-governor', 'house-speaker', 'secretary-of-state', 'treasurer', 'comptroller', 'attorney-general', 'state-senate', 'state-house', 'tn-supreme-court']],
+             ['state', 'State of Tennessee', ['governor', 'lt-governor', 'house-speaker', 'secretary-of-state', 'treasurer', 'comptroller', 'attorney-general', 'state-senate', 'state-house', 'tn-supreme-court', 'tn-court-of-appeals', 'tn-court-of-criminal-appeals']],
              ['federal', 'Federal', ['president', 'us-senate', 'us-house']]]},
         {'type': 'who', 'title': 'Who handles what', 'rows': [
             ['Schools', 'County', 'The school board runs Hamilton County Schools. The County Commission decides how much local money they get.'],

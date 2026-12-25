@@ -52,7 +52,7 @@ function normCivic(r) {
     party: ['R', 'D', 'I', 'N'].includes(x.party) ? x.party : '', title: s(x.title), since: s(x.since), term: s(x.term), last: s(x.last),
     from: d8(x.from), until: d8(x.until), phone: s(x.phone), email: okEmail(x.email), web: okUrl(x.web), address: s(x.address), area: s(x.area),
     note: s(x.note), src: okUrl(x.src), appt: ['R', 'D', 'I'].includes(x.appt) ? x.appt : '', appointer: s(x.appointer).slice(0, 80),
-    conf: ['R', 'D', 'I'].includes(x.conf) ? x.conf : '', row: +x.row || 0
+    conf: ['R', 'D', 'I'].includes(x.conf) ? x.conf : '', won: s(x.won).slice(0, 20), row: +x.row || 0
   }));
   const elections = (Array.isArray(r.elections) ? r.elections : []).filter(e => e && e.name && isYmd(e.date)).map((e, i) => ({
     id: okId(e.id) ? String(e.id) : 'e' + i, name: s(e.name), date: e.date, kind: s(e.kind), status: e.status === 'law' ? 'law' : 'official',
@@ -112,14 +112,25 @@ function apptInfo(x) {
   const who = String((x && x.appointer) || '').trim();
   if (!who) return null;
   const of = offOf(x), named = !!of.apptBy, person = /^(President|Gov\.|Governor)\s/.test(who), p = PWORD[x.appt];
-  const name = person ? who : 'the ' + who, bare = person && named ? who.replace(/^(President|Gov\.|Governor)\s+/, '') : name;
+  const name = person ? who : 'the ' + who, bare = person && named ? who.replace(/^President\s+/, '') : name;
   const tag = p ? (person ? `\u00a0(${x.appt})` : ` (${p} majority)`) : '';
   const c = PWORD[x.conf] && of.confBy ? (x.conf === 'I' ? 'an ' : 'a ') + PWORD[x.conf] + '-led ' + of.confBy : '';
   return {named, label: named ? 'Named by' : 'First appointed by', raw: who, name, who: name + tag, short: bare + tag, conf: c};
 }
-/* The lines under a name in a member list: "Named by George W. Bush (R)" and "Confirmed by an R-led Senate", short enough
-   to fit a phone's width. */
-const apptLines = x => { const a = apptInfo(x), of = offOf(x); return a ? [a.label + ' ' + a.short, PWORD[x.conf] && of.confBy ? 'Confirmed by ' + (x.conf === 'D' ? 'a ' : 'an ') + x.conf + '-led ' + of.confBy : ''] : []; };
+/* Tennessee's appellate judges named before November 2014 took office without a legislative vote (the office's confFrom,
+   YYYY-MM, is when the vote began): true for one of them, who shows that instead of the party that led the legislature. */
+function preConf(x) {
+  const of = offOf(x), m = String(of.confFrom || '').match(/^(\d{4})-(\d{2})$/), st = x.appointer && !x.conf ? startYm(x) : null;
+  return !!(m && st && (st[0] < +m[1] || st[0] === +m[1] && st[1] < +m[2] - 1));
+}
+/* The lines under a name in a member list, short enough to fit a phone's width: "Named by George W. Bush (R)" and
+   "Confirmed by an R-led Senate"; "First appointed by Gov. Bill Haslam (R)"; or, for someone whose first way into an
+   elected seat was an election, "First elected by voters". */
+const apptLines = x => {
+  const a = apptInfo(x), of = offOf(x);
+  if (!a) return x.won ? ['First elected by voters'] : [];
+  return [a.label + ' ' + a.short, PWORD[x.conf] && of.confBy ? 'Confirmed by ' + (x.conf === 'D' ? 'a ' : 'an ') + x.conf + '-led ' + of.confBy : preConf(x) ? of.preConf || '' : ''];
+};
 /* How long someone has held their seat, counted to today: [short ("7 yrs", "4 mo", "New"), in words ("7 years")].
    Whole years; under a year, months. An earlier stint in the same seat isn't counted. */
 function tenure(x) {
@@ -183,7 +194,7 @@ let MY = cleanMy(get(LS, 'hub.my', null));
 const saveMy = m => { MY = cleanMy(m); put(LS, 'hub.my', MY); };
 const inCity = () => !!MY && MY.place === LOC.city;
 const inCounty = () => !!MY && MY.county === LOC.county;
-const dLabel = x => !x.district ? '' : /^(class|division|part|seat|ward)\b/i.test(x.district) ? x.district : 'District ' + x.district;
+const dLabel = x => !x.district ? '' : /^(class|division|part|seat|ward|eastern|middle|western)\b/i.test(x.district) ? x.district : 'District ' + x.district;
 const offOf = x => C.offices[x.office] || {label: x.office, level: 'other', seat: '', term: 0, role: '', who: ''};
 function mineOff(x) {
   if (!MY || !isCurrent(x) && !isIncoming(x)) return false;

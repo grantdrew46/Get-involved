@@ -20,6 +20,9 @@ srv = http.server.ThreadingHTTPServer(('127.0.0.1', 8799), functools.partial(Qui
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 BASE = 'http://localhost:8799/'
 FAILS, ERRORS = [], []
+# A panel's "how they got the seat" list: each row's names, how and confirmation, joined with ' | '.
+ROWS = r"""[...document.querySelectorAll('.mpanel .appl li')].map(li => [...li.querySelector('span:last-child').children].map(e => e.textContent.trim()).join(' | ').replace(/\u00a0/g, ' '))"""
+FACTS = "Object.fromEntries([...document.querySelectorAll('#sheet dl.myd > div')].map(d => [d.querySelector('dt').textContent, d.querySelector('dd').textContent.replace(/\\u00a0/g, ' ')]))"
 # Geometry of the map on screen. Everything scales together, so on-screen overlaps are the drawing's overlaps.
 GEOM = r"""() => {
   const view = document.querySelector('.gview'), box = view.querySelector('.gmap'), R = e => e.getBoundingClientRect();
@@ -219,7 +222,7 @@ async def main():
         print('C state boxes:', gov.replace('\n', ' | '), '/', offi.replace('\n', ' | '), '/', crts.replace('\n', ' | '))
         ok('Two terms in a row max' in gov and 'Senate picks Lt. Gov.' in ga and 'Comptroller: 2 yrs' in offi and '8-year terms' in crts, 'the state boxes carry the same lines as the guide\u2019s chart')
         ok('27 R \u00b7 6 D' in ga and '69 R \u00b7 30 D' in ga and red == 'rgb(200, 16, 46)', 'the General Assembly box shows both chambers\u2019 party splits in color')
-        ok('3 R' in offi and '1 R' in agt and 'Named by' in crts and '5 R' in crts, 'state officers and the Attorney General show their party; justices are counted by the governor who named them')
+        ok('3 R' in offi and '1 R' in agt and 'Named by' in crts and '5 R' in crts and '19 R \u00b7 5 D' in crts, 'state officers and the Attorney General show their party; justices are counted by the governor who named them')
         st_edges = await pg.evaluate("[...document.querySelectorAll('.glabels .wl:not(.c)')].map(e => e.textContent)")
         st_checks = await pg.evaluate("[...document.querySelectorAll('.glabels .wl.c')].map(e => e.textContent)")
         ok(st_edges == ['elect', 'keep or remove (retention vote)', 'elect by district', 'appoints', 'appoints', 'confirms', 'elects', 'Supreme Court appoints'], 'the state map has the guide\u2019s eight arrows, labeled the same way')
@@ -273,6 +276,30 @@ async def main():
         ok((await pg.locator('#sh-t').inner_text()) == 'General Assembly' and await pg.locator('#sheet .mrow').count() == rows, 'Back returns to the General Assembly members')
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
 
+        await pg.locator('.gnode[data-n="courts"] > .gtitle').click(); await pg.wait_for_timeout(300)
+        sth = await pg.locator('.mpanel .aplh').inner_text(); stp = await pg.evaluate(ROWS)
+        sbtn = await pg.locator('.mpanel [data-act="gnode"]').inner_text()
+        print('C3 appellate courts:', sth, stp, sbtn)
+        snames = [x.strip() for r in stp for x in r.split(' | ')[0].split(',')]
+        ok(sth == 'Who named the 29 judges serving now' and len(snames) == 29 and len(set(snames)) == 29 and sbtn.endswith('(29)'), 'the appellate courts panel names all 29 judges, and its button counts them')
+        ok(stp[0] == 'Wedemeyer | Named by Gov. Don Sundquist (R) | No legislative vote back then' and 'Dyer | Named by Gov. Bill Haslam (R) | Confirmed by a Republican-led legislature' in stp
+           and stp[-1].endswith('Named by Gov. Bill Lee (R) | Confirmed by a Republican-led legislature') and len(stp[-1].split(' | ')[0].split(',')) == 16
+           and any(r.startswith('Frierson, McBrayer, Bivins') and r.endswith('Named by Gov. Bill Haslam (R) | No legislative vote back then') for r in stp), 'the appellate panel groups judges by governor, oldest first, and says which ones the legislature confirmed')
+        await pg.locator('.mpanel [data-act="gnode"]').click(); await pg.wait_for_timeout(300)
+        srows = await pg.evaluate("[...document.querySelectorAll('#sheet .mrow')].map(r => r.innerText.replace(/\\u00a0/g, ' '))")
+        mcc = next(t for t in srows if 'McClarty' in t); usm = next(t for t in srows if 'Usman' in t)
+        print('C3 appellate rows:', len(srows), '|', mcc.replace('\n', ' / '), '|', usm.replace('\n', ' / '))
+        ok(len(srows) == 29 and 'Court of Appeals \u00b7 East' in mcc and 'Next selection' not in mcc and 'Named by Gov. Phil Bredesen (D)' in mcc and 'No legislative vote back then' in mcc and 'Confirmed by an R-led legislature' in usm, 'each appeals judge shows the court and section, who named them and whether the legislature confirmed them')
+        await pg.locator('#sheet .mrow', has_text='McClarty').click(); await pg.wait_for_timeout(300)
+        mcf = await pg.evaluate(FACTS)
+        print('C3 judge facts:', mcf)
+        ok(mcf.get('Named by') == 'Gov. Phil Bredesen (D)' and mcf.get('Confirmed by', '').startswith('No vote: judges named before November 2014'), 'a judge named before November 2014 says there was no legislative vote')
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
+        await pg.locator('.gpart[data-id="tnapp"]').click(); await pg.wait_for_timeout(300)
+        tah = await pg.locator('.mpanel .aplh').inner_text(); tab = await pg.locator('.mpanel [data-act="gnode"]').inner_text()
+        ok(tah == 'Who named the 24 judges serving now' and tab.endswith('(24)'), 'the appeals courts part counts its 24 judges')
+        await pg.locator('.mpanel [data-act="mclear"]').click(); await pg.wait_for_timeout(250)
+
         await pg.locator('.lvchips [data-id="county"]').click(); await pg.wait_for_timeout(300)
         def total(t): return sum(int(x) for x in re.findall(r'(\d+) [RD]\b', t))
         comm = await pg.locator('.gnode[data-n="comm"]').inner_text(); sch = await pg.locator('.gnode[data-n="school"]').inner_text()
@@ -297,22 +324,34 @@ async def main():
         ok('11 R' in crt and '4 nonpartisan' in crt and 'Voters elect' not in crt and ['elect, 8-year terms', 'voters', 'courts'] in catt and ['elect countywide', 'voters', 'officers'] in catt, 'local courts show 11 Republicans and 4 nonpartisan Sessions judges, and lines run from the voters to the courts and the elected officers')
         ok('Runs every election' in ec and 'Clerk and Master' in cm and 'chancellors appoint' in labels and 'confirms' in labels, 'the county map shows the Election Commission, the clerk and master, and the commission confirming the mayor\u2019s picks')
         await pg.locator('.gnode[data-n="courts"]').click(); await pg.wait_for_timeout(250)
-        cap = await pg.evaluate("[...document.querySelectorAll('.mpanel .appl li')].map(li => li.querySelector('span:last-child').textContent.replace(/\\s+/g, ' ').trim())")
-        caph = await pg.locator('.mpanel .aplh').inner_text()
-        print('E courts appointed:', caph, cap)
-        ok(caph == 'First got the seat by appointment' and cap == ['Gov. Bill Haslam (R): Statom, Hedrick', 'County Commission (Republican majority): Philyaw, Smith', 'Gov. Bill Lee (R): Dunn, Peck'], 'the courts panel lists who first appointed today\u2019s judges, oldest appointment first')
+        cap = await pg.evaluate(ROWS)
+        caph = await pg.locator('.mpanel .aplh').inner_text(); cpt = await pg.locator('.mpanel').inner_text()
+        print('E courts, how each got the seat:', caph, cap)
+        cnames = [x.strip() for r in cap for x in r.split(' | ')[0].split(',')]
+        ok(caph == 'How the 15 people serving now first got their seats' and len(cnames) == 15 and cap[0].endswith(' | Elected by voters') and 'Steelman' in cap[0] and 'Wamp' in cap[0]
+           and cap[1:] == ['Statom, Hedrick | Appointed by Gov. Bill Haslam (R)', 'Philyaw, Smith | Appointed by the County Commission (Republican majority)', 'Dunn, Peck | Appointed by Gov. Bill Lee (R)'], 'the courts panel accounts for all 15: who won the seat at the polls and who was appointed first, oldest appointment first')
+        ok('Not listed yet: one General Sessions Judge seat.' in cpt, 'the courts panel says which seat isn\u2019t listed yet, so the count isn\u2019t mistaken for the whole court')
         await pg.locator('.mpanel [data-act="gnode"]').click(); await pg.wait_for_timeout(300)
         smith = await pg.locator('#sheet .mrow', has_text='Tori Smith').inner_text()
         hed = (await pg.locator('#sheet .mrow', has_text='Kyle E. Hedrick').inner_text()).replace('\xa0', ' ')
         ok('First appointed by the County Commission (Republican majority)' in smith and 'First appointed by Gov. Bill Haslam (R)' in hed, 'a judge\u2019s row says who first appointed them')
+        crows = await pg.evaluate("[...document.querySelectorAll('#sheet .mrow')].map(r => r.innerText)")
+        ctext = await pg.locator('#sheet').inner_text()
+        ok(len(crows) == 15 and all(('First elected by voters' in t) != ('First appointed by' in t) for t in crows) and 'First elected by voters' in next(t for t in crows if 'Steelman' in t), 'every judge\u2019s row says how they first got the seat: elected by voters or appointed')
+        ok('General Sessions races carry no party label, so those judges show NP' in ctext and 'Not listed yet: one General Sessions Judge seat.' in ctext, 'the courts list explains the NP letters and names the seat it doesn\u2019t list yet')
         steel = await pg.locator('#sheet .mrow', has_text='Barry Steelman').inner_text()
         ok('(general)' in smith and '(primary)' not in smith and '(primary)' in steel, 'a nonpartisan Sessions judge\u2019s next election is its general; a partisan judge starts with a primary')
         await pg.locator('#sheet .mrow', has_text='Barry Steelman').click(); await pg.wait_for_timeout(300)
-        jt = await pg.locator('#sheet').inner_text()
+        jt = await pg.locator('#sheet').inner_text(); jf = await pg.evaluate(FACTS)
         ok('Write to them' not in jt and 'discuss cases' in jt, 'a judge\u2019s details offer no message drafts')
+        ok(jf.get('First elected') == '2006' and 'First appointed by' not in jf, 'a judge who first won the seat at the polls says the year')
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
         # The member list: a party letter and time in office for every commissioner, counted from each start date
         await pg.locator('.gnode[data-n="comm"]').click(); await pg.wait_for_timeout(250)
+        cmh = await pg.locator('.mpanel .aplh').inner_text(); cmp = await pg.evaluate(ROWS)
+        print('E commission, how each got the seat:', cmh, cmp)
+        ok(cmh == 'How the 11 commissioners serving now first got their seats' and len(cmp) == 3 and cmp[0].endswith(' | Elected by voters') and len(cmp[0].split(' | ')[0].split(',')) == 8
+           and cmp[1:] == ['Mackey | Appointed by the County Commission', 'Highlander, Smith | Appointed by the County Commission (Republican majority)'], 'the commission panel accounts for all 11 commissioners')
         await pg.locator('.mpanel [data-act="gnode"]').click(); await pg.wait_for_timeout(300)
         cm_rows = await pg.evaluate("[...document.querySelectorAll('#sheet .mrow')].map(r => [r.querySelector('.pm b').textContent, r.querySelector('.pty').textContent, (r.querySelector('.ten b') || {}).textContent || '', r.textContent])")
         now = datetime.datetime.now(zoneinfo.ZoneInfo('America/New_York'))
@@ -373,9 +412,9 @@ async def main():
         ok('Nov 7, 2028 (general)' in vrow, 'the vice president shows the 2028 general as the next election')
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
         await pg.locator('.gnode[data-n="scotus"]').click(); await pg.wait_for_timeout(250)
-        sap = await pg.evaluate("[...document.querySelectorAll('.mpanel .appl li')].map(li => li.querySelector('span:last-child').textContent.replace(/\\s+/g, ' ').trim())")
+        sap = await pg.evaluate(ROWS)
         print('F justices named by:', sap)
-        ok(await pg.locator('.mpanel .aplh').inner_text() == 'Who named the people serving now' and sap == ['President George H. W. Bush (R): ThomasConfirmed by a Democratic-led Senate', 'President George W. Bush (R): Roberts, AlitoConfirmed by a Republican-led Senate', 'President Barack Obama (D): Sotomayor, KaganConfirmed by a Democratic-led Senate', 'President Donald J. Trump (R): Gorsuch, Kavanaugh, BarrettConfirmed by a Republican-led Senate', 'President Joe Biden (D): JacksonConfirmed by a Democratic-led Senate'], 'the Supreme Court panel names the president behind each justice and the party that led the Senate that confirmed them')
+        ok(await pg.locator('.mpanel .aplh').inner_text() == 'Who named the 9 justices serving now' and sap == ['Thomas | Named by President George H. W. Bush (R) | Confirmed by a Democratic-led Senate', 'Roberts, Alito | Named by President George W. Bush (R) | Confirmed by a Republican-led Senate', 'Sotomayor, Kagan | Named by President Barack Obama (D) | Confirmed by a Democratic-led Senate', 'Gorsuch, Kavanaugh, Barrett | Named by President Donald J. Trump (R) | Confirmed by a Republican-led Senate', 'Jackson | Named by President Joe Biden (D) | Confirmed by a Democratic-led Senate'], 'the Supreme Court panel names all nine justices, with the president behind each and the party that led the Senate that confirmed them')
         await pg.locator('.mpanel [data-act="gnode"]').click(); await pg.wait_for_timeout(300)
         rob = (await pg.locator('#sheet .mrow', has_text='Roberts').inner_text()).replace('\xa0', ' '); tho = (await pg.locator('#sheet .mrow', has_text='Clarence Thomas').inner_text()).replace('\xa0', ' ')
         ok('Named by George W. Bush (R)\nConfirmed by an R-led Senate' in rob and 'Named by George H. W. Bush (R)\nConfirmed by a D-led Senate' in tho, 'each justice\u2019s row names the president and the party that led the Senate, on two short lines')

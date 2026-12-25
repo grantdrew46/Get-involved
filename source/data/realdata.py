@@ -254,6 +254,14 @@ OFFICES = {
                          'role': 'The state\u2019s highest court. It hears appeals and has the final word on Tennessee law.',
                          'chosen': 'Appointed by the governor and confirmed by the legislature; voters then decide in a yes-or-no vote whether to keep each justice',
                          'nextText': 'Yes-or-no retention votes in August of even years', 'apptBy': 'governor', 'confBy': 'legislature'},
+    'tn-court-of-appeals': {'label': 'Tennessee Court of Appeals', 'level': 'state', 'seat': 'none', 'term': 8, 'noParty': True, 'seats': 12,
+                            'role': 'Hears appeals in civil cases, such as lawsuits, divorces and disputes with state agencies, from trial courts across the state. Its 12 judges sit in panels of three in Jackson, Knoxville and Nashville.',
+                            'chosen': 'Appointed by the governor and confirmed by the legislature; voters then decide in a yes-or-no vote whether to keep each judge',
+                            'nextText': 'Yes-or-no retention votes in August of even years', 'apptBy': 'governor', 'confBy': 'legislature'},
+    'tn-court-of-criminal-appeals': {'label': 'Tennessee Court of Criminal Appeals', 'level': 'state', 'seat': 'none', 'term': 8, 'noParty': True, 'seats': 12,
+                                     'role': 'Hears appeals in criminal cases, from misdemeanors to murder, from trial courts across the state. Its 12 judges sit in panels of three in Jackson, Knoxville and Nashville. Death-penalty cases go on to the Supreme Court automatically.',
+                                     'chosen': 'Appointed by the governor and confirmed by the legislature; voters then decide in a yes-or-no vote whether to keep each judge',
+                                     'nextText': 'Yes-or-no retention votes in August of even years', 'apptBy': 'governor', 'confBy': 'legislature'},
     'president': {'label': 'President', 'level': 'federal', 'seat': 'nation', 'term': 4, 'limit': 'two terms at most',
                   'role': 'Heads the federal government and the military, and signs or vetoes bills passed by Congress.',
                   'who': 'Voters nationwide, through the Electoral College', 'how': 'National vote through the Electoral College'},
@@ -273,8 +281,14 @@ for k, hon in {'city-mayor': 'Mayor', 'city-council': 'Councilmember', 'county-m
                'school-board': 'Board Member', 'sheriff': 'Sheriff', 'governor': 'Governor', 'lt-governor': 'Lt. Governor', 'house-speaker': 'Speaker',
                'state-senate': 'Senator', 'state-house': 'Representative', 'us-senate': 'Senator', 'us-house': 'Representative',
                'secretary-of-state': 'Secretary', 'treasurer': 'Treasurer', 'comptroller': 'Comptroller', 'attorney-general': 'General',
-               'district-attorney': 'General', 'tn-supreme-court': 'Justice', 'superintendent': 'Dr.'}.items():
+               'district-attorney': 'General', 'tn-supreme-court': 'Justice', 'superintendent': 'Dr.',
+               'tn-court-of-appeals': 'Judge', 'tn-court-of-criminal-appeals': 'Judge'}.items():
     OFFICES[k]['hon'] = hon
+# Tennessee's appellate judges have needed the legislature's confirmation only since voters amended the state constitution
+# in November 2014. A judge who took the seat before then shows this instead of the party that led the legislature.
+for k, short in (('tn-supreme-court', 'Supreme Court'), ('tn-court-of-appeals', 'Court of Appeals'), ('tn-court-of-criminal-appeals', 'Criminal Appeals')):
+    OFFICES[k].update({'short': short, 'confFrom': '2014-11', 'preConf': 'No legislative vote back then',
+                       'preConfLong': 'No vote: judges named before November 2014 took office without one'})
 # Seats, term limits and how each elected office is chosen, for the at-a-glance list.
 for k, extra in {
     'city-mayor': {'limit': 'two in a row at most', 'how': 'Citywide vote; a majority wins'},
@@ -301,10 +315,10 @@ TNCOURTS = 'https://www.tncourts.gov/'
 OS_EXEC = 'https://github.com/openstates/people/tree/main/data/tn/executive'
 
 
-def o(oid, name, office, district='', party='', title='', since='', term='', last='', phone='', email='', web='', address='', area='', note='', src='', frm='', until='', appt='', appointer='', conf=''):
+def o(oid, name, office, district='', party='', title='', since='', term='', last='', phone='', email='', web='', address='', area='', note='', src='', frm='', until='', appt='', appointer='', conf='', won=''):
     return {'id': oid, 'name': name, 'office': office, 'district': district, 'party': party, 'title': title, 'since': since,
             'term': term, 'last': last, 'from': frm, 'until': until, 'phone': phone, 'email': email, 'web': web,
-            'address': address, 'area': area, 'note': note, 'src': src, 'appt': appt, 'appointer': appointer, 'conf': conf}
+            'address': address, 'area': area, 'note': note, 'src': src, 'appt': appt, 'appointer': appointer, 'conf': conf, 'won': won}
 
 
 CLERK_NOTE = 'No personal city email is listed, so email goes to the Clerk to Council\u2019s office.'
@@ -355,6 +369,37 @@ LEGISLATORS = [
     ('hakeem', 'Yusuf Hakeem', 'state-house', '28', 'Nov 2018', 'Nov 2026', 'Nov 3, 2026', '615-741-2702', 'rep.yusuf.hakeem@capitol.tn.gov', 'Room 524', 'https://www.capitol.tn.gov/house/members/h28.html'),
     ('vital', 'Greg Vital', 'state-house', '29', 'Sept 2021', 'Nov 2026', 'Nov 3, 2026', '615-741-3025', 'rep.greg.vital@capitol.tn.gov', 'Room 550', 'https://www.capitol.tn.gov/house/members/h29.html'),
     ('helton-haynes', 'Esther Helton-Haynes', 'state-house', '30', 'Nov 2018', 'Nov 2026', 'Nov 3, 2026', '615-741-1934', 'rep.esther.helton@capitol.tn.gov', 'Room 502', 'https://www.capitol.tn.gov/house/members/h30.html'),
+]
+
+# The 24 judges of Tennessee's two appeals courts, by section, as each court lists them on tncourts.gov (Dec 2026). When each
+# took the seat is from tn.gov and tncourts.gov appointment and confirmation notices, Ballotpedia and Wikipedia.
+COA, CCA = 'https://www.tncourts.gov/courts/court-appeals', 'https://www.tncourts.gov/courts/court-criminal-appeals'
+APPEALS = [
+    ('coa-mcclarty', 'John W. McClarty', 'tn-court-of-appeals', 'Eastern Section', 'Jan 2009', ''),
+    ('coa-frierson', 'Thomas R. Frierson II', 'tn-court-of-appeals', 'Eastern Section', 'Feb 2013', ''),
+    ('coa-davis', 'Kristi M. Davis', 'tn-court-of-appeals', 'Eastern Section', 'Aug 2020', ''),
+    ('coa-phillips', 'William E. Phillips II', 'tn-court-of-appeals', 'Eastern Section', 'March 2026', ''),
+    ('coa-clement', 'Frank G. Clement Jr.', 'tn-court-of-appeals', 'Middle Section', '2003', ''),
+    ('coa-bennett', 'Andy D. Bennett', 'tn-court-of-appeals', 'Middle Section', 'Sept 2007', ''),
+    ('coa-mcbrayer', 'W. Neal McBrayer', 'tn-court-of-appeals', 'Middle Section', 'May 2014', ''),
+    ('coa-usman', 'Jeffrey Usman', 'tn-court-of-appeals', 'Middle Section', 'Sept 2022', ''),
+    ('coa-stafford', 'J. Steven Stafford', 'tn-court-of-appeals', 'Western Section', 'June 2008', ''),
+    ('coa-mcgee', 'Carma Dennis McGee', 'tn-court-of-appeals', 'Western Section', '2019', ''),
+    ('coa-smith', 'Valerie L. Smith', 'tn-court-of-appeals', 'Western Section', 'March 2025', ''),
+    ('coa-maroney', 'Steven W. Maroney', 'tn-court-of-appeals', 'Western Section', 'March 2026', ''),
+    ('cca-montgomery', 'Robert H. Montgomery Jr.', 'tn-court-of-criminal-appeals', 'Eastern Section', 'Sept 2014', ''),
+    ('cca-greenholtz', 'Tom Greenholtz', 'tn-court-of-criminal-appeals', 'Eastern Section', 'Sept 2022',
+     'He was a Hamilton County Criminal Court judge from 2015 until he joined this court.'),
+    ('cca-sword', 'Steven W. Sword', 'tn-court-of-criminal-appeals', 'Eastern Section', 'March 2025', ''),
+    ('cca-street', 'Stacy L. Street', 'tn-court-of-criminal-appeals', 'Eastern Section', 'July 2026', ''),
+    ('cca-wedemeyer', 'Robert W. Wedemeyer', 'tn-court-of-criminal-appeals', 'Middle Section', '2000', ''),
+    ('cca-holloway', 'Robert L. Holloway Jr.', 'tn-court-of-criminal-appeals', 'Middle Section', 'Aug 2014', ''),
+    ('cca-easter', 'Timothy L. Easter', 'tn-court-of-criminal-appeals', 'Middle Section', 'Sept 2014', ''),
+    ('cca-ayers', 'Jill Bartee Ayers', 'tn-court-of-criminal-appeals', 'Middle Section', 'Aug 2021', ''),
+    ('cca-mcmullen', 'Camille R. McMullen', 'tn-court-of-criminal-appeals', 'Western Section', 'June 2008', ''),
+    ('cca-dyer', 'J. Ross Dyer', 'tn-court-of-criminal-appeals', 'Western Section', 'April 2016', ''),
+    ('cca-campbell', 'John W. Campbell', 'tn-court-of-criminal-appeals', 'Western Section', 'Feb 2022', ''),
+    ('cca-wilson', 'Matthew Wilson', 'tn-court-of-criminal-appeals', 'Western Section', 'March 2023', ''),
 ]
 
 OFFICIALS = (
@@ -476,6 +521,7 @@ OFFICIALS = (
           note='Re-elected to an eight-year term on May 3, 2022, in the county\u2019s only nonpartisan judicial race. The council suspended City Court\u2019s second division in 2022, so she hears all its cases.',
           src='https://chattanooga.gov/city-court/city-judges'),
     ]
+    + [o(i, n, off, sec, 'N', since=s, note=nt, web=TNCOURTS, src=COA if off == 'tn-court-of-appeals' else CCA) for i, n, off, sec, s, nt in APPEALS]
 )
 
 # When each person took their current seat, for the "time in office" shown beside their name. Checked in Dec 2026 against
@@ -512,11 +558,32 @@ APPOINTED = {
     'judge-criminal-2': ('Gov. Bill Lee', 'R', ''), 'judge-circuit-2': ('Gov. Bill Lee', 'R', ''),
     'judge-sessions-2': ('County Commission', 'R', ''), 'judge-juvenile': ('County Commission', 'R', ''),
     'hc4': ('County Commission', '', ''), 'hc9': ('County Commission', 'R', ''), 'hc3': ('County Commission', 'R', ''),
+    # Appeals courts. The legislature has had to confirm each pick only since November 2014.
+    'coa-mcclarty': ('Gov. Phil Bredesen', 'D', ''), 'coa-frierson': ('Gov. Bill Haslam', 'R', ''), 'coa-davis': ('Gov. Bill Lee', 'R', 'R'),
+    'coa-phillips': ('Gov. Bill Lee', 'R', 'R'), 'coa-clement': ('Gov. Phil Bredesen', 'D', ''), 'coa-bennett': ('Gov. Phil Bredesen', 'D', ''),
+    'coa-mcbrayer': ('Gov. Bill Haslam', 'R', ''), 'coa-usman': ('Gov. Bill Lee', 'R', 'R'), 'coa-stafford': ('Gov. Phil Bredesen', 'D', ''),
+    'coa-mcgee': ('Gov. Bill Lee', 'R', 'R'), 'coa-smith': ('Gov. Bill Lee', 'R', 'R'), 'coa-maroney': ('Gov. Bill Lee', 'R', 'R'),
+    'cca-montgomery': ('Gov. Bill Haslam', 'R', ''), 'cca-greenholtz': ('Gov. Bill Lee', 'R', 'R'), 'cca-sword': ('Gov. Bill Lee', 'R', 'R'),
+    'cca-street': ('Gov. Bill Lee', 'R', 'R'), 'cca-wedemeyer': ('Gov. Don Sundquist', 'R', ''), 'cca-holloway': ('Gov. Bill Haslam', 'R', ''),
+    'cca-easter': ('Gov. Bill Haslam', 'R', ''), 'cca-ayers': ('Gov. Bill Lee', 'R', 'R'), 'cca-mcmullen': ('Gov. Phil Bredesen', 'D', ''),
+    'cca-dyer': ('Gov. Bill Haslam', 'R', 'R'), 'cca-campbell': ('Gov. Bill Lee', 'R', 'R'), 'cca-wilson': ('Gov. Bill Lee', 'R', 'R'),
 }
 for _x in OFFICIALS:
     if _x['id'] in APPOINTED:
         _x['appointer'], _p, _x['conf'] = APPOINTED[_x['id']]
         _x['appt'] = _x['appt'] or _p
+
+# The year someone first won their seat in an election, for the local judges, the district attorney and the commissioners who
+# weren't appointed first. Checked in Dec 2026 against Election Commission results, Ballotpedia, the courts' own pages and
+# Times Free Press election reports.
+WON = {
+    'judge-chancery-1': '2014', 'judge-chancery-2': '2010', 'judge-circuit-1': '2014', 'judge-circuit-3': '2024',
+    'judge-criminal-1': '2006', 'judge-criminal-3': '2022', 'judge-sessions-1': '2006', 'judge-sessions-3': '2022', 'coty-wamp': '2022',
+    'hc1': '2022', 'hc2': '2018', 'hc5': '2018', 'hc6': '2018', 'hc7': '2022', 'hc8': '2026', 'hc10': '2022', 'hc11': '2026',
+}
+for _x in OFFICIALS:
+    if _x['id'] in WON and not _x['appointer']:
+        _x['won'] = WON[_x['id']]
 
 # ---------- elections ----------
 # Dates either posted by an election office ('official') or fixed by state law ('law': the first Thursday in August,

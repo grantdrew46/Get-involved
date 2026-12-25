@@ -476,7 +476,7 @@ function civicFromSheets(raw, note) {
       return {id: keyOf(r.id).slice(0, 40) || 'of' + i, name: r.name, office, district: tv(r.district).replace(/^(district|dist\.?)\s*/i, ''), party: PARTIES[keyOf(r.party)] || '', title: r.title || '',
         since: r.inofficesince || '', term: r.currenttermbegan || '', last: r.lastelected || '', from: sheetDate(r.takesoffice), until: sheetDate(r.leavesoffice),
         phone: r.phone || '', email: okEmail(r.email), web: okUrl(r.website), address: r.address || '', area: r.area || '', note: r.notes || '', src: okUrl(pick(r, 'sourcelink', 'source')), appt: PARTIES[keyOf(r.appointedby)] || '',
-        appointer: r.appointer || '', conf: PARTIES[keyOf(r.confirmedby)] || '', row: r.row};
+        appointer: r.appointer || '', conf: PARTIES[keyOf(r.confirmedby)] || '', won: tv(r.firstelected).slice(0, 20), row: r.row};
     }).filter(Boolean);
   }
   return out;

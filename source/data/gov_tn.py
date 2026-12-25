@@ -84,7 +84,7 @@ CITY = {
             {'by': 'The City Council', 'picks': [['', 'Its chair and vice chair', 'each year']]},
             {'by': 'The mayor', 'picks': [['', 'Department heads and many board members', '']]}]},
         {'type': 'list', 'title': 'Checks and balances', 'items': [
-            ['Veto', 'The mayor can veto an ordinance, and a simple majority of the council can override it.'],
+            ['Veto', 'The mayor can veto an ordinance. Five of the nine council members, a majority of the whole council, can override it: the same five votes it takes to pass an ordinance.'],
             ['Money', 'The mayor proposes the budget. The council passes it and sets the tax rate.'],
             ['The charter', 'Changes to the city charter, the city\u2019s basic rules, go to city voters, as one did in March 2025.']]},
         {'type': 'facts', 'title': 'City elections', 'rows': [
@@ -109,7 +109,7 @@ COUNTY = {
             {'name': 'County mayor', 'kind': 'Runs the county', 'office': 'county-mayor', 'extra': '{who:county-mayor}',
              'text': 'Proposes the budget, runs county departments and can veto commission resolutions. Four-year terms with no term limit.'},
             {'name': 'County Commission', 'kind': 'Controls the money', 'office': 'county-commission', 'extra': '{party:county-commission}. {titles:county-commission}',
-             'text': 'Eleven members, one per district. Adopts the budget, sets the property tax rate, approves major contracts and appointments, fills vacancies, and can override the mayor\u2019s veto.'},
+             'text': 'Eleven members, one per district. Adopts the budget, sets the property tax rate, approves major contracts and appointments, fills vacancies, and can override the mayor\u2019s veto with 6 of 11 votes.'},
             {'name': 'Courts', 'kind': '11th Judicial District', 'office': 'district-attorney', 'extra': 'District attorney: {who:district-attorney}',
              'text': 'Voters elect circuit, chancery and criminal court judges, the district attorney and the public defender to eight-year terms. General Sessions and juvenile judges are elected countywide for eight years too.'}]},
         {'type': 'roster', 'title': 'Officers you elect countywide', 'offices': ['sheriff', 'trustee', 'county-clerk', 'register', 'assessor', 'circuit-clerk', 'criminal-clerk', 'juvenile-clerk', 'district-attorney']},
@@ -126,7 +126,7 @@ COUNTY = {
             {'by': 'The chancellors (judges)', 'picks': [['', 'The clerk and master', '6 years']]},
             {'by': 'The State Election Commission', 'picks': [['', 'The five members of the county Election Commission', '']]}]},
         {'type': 'list', 'title': 'Checks and balances', 'items': [
-            ['Veto', 'The mayor can veto commission resolutions, and the commission can override. It did so unanimously in November 2022 in a fight over the county attorney.'],
+            ['Veto', 'The mayor can veto commission resolutions. A majority of all 11 commissioners, 6 votes, can override, as the commission did unanimously in November 2022 in a fight over the county attorney.'],
             ['Term limits', 'The county mayor has none. In February 2025 the commission voted 7\u20134 to shelve the mayor\u2019s request for a two-term cap.'],
             ['The state\u2019s say', 'Many changes to how the county works need special legislation from state lawmakers.']]},
         {'type': 'facts', 'title': 'County elections', 'rows': [

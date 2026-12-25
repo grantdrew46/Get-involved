@@ -26,7 +26,8 @@ GEOM = r"""() => {
   const C = R(box), V = R(view), s = C.width / box.offsetWidth;
   const ov = (a, b, m) => a.left < b.right - m && b.left < a.right - m && a.top < b.bottom - m && b.top < a.bottom - m;
   const boxes = [...box.querySelectorAll('.ggrid > .gnode')].map(e => ({id: e.dataset.n, r: R(e)}));
-  const labs = [...box.querySelectorAll('.glabels .wl > span')].map(R);
+  /* The override-vote tags between a veto's arrows count as labels for overlaps, not in the label count. */
+  const labs = [...box.querySelectorAll('.glabels .wl > span, .glabels .wpill')].map(R);
   const paths = [...box.querySelectorAll('.gwires path.w:not(.stub), .gwires path.c:not(.stub)')];
   const edges = paths.map(p => {
     const pts = []; let x = 0, y = 0;
@@ -57,7 +58,7 @@ GEOM = r"""() => {
       const member = (fr.dataset.parts || '').split(' ').includes(b.id);
       if (member ? !inF : olap) frameBad++; } }
   const fits = C.width <= V.width + 1 && C.height <= V.height + 1;
-  return {boxes: boxes.length, arrows: edges.length, checks: edges.filter(e => e.kind === 'c').length, labels: labs.length, labLab, labBox, labLine, lineBox, labOut, cross, frameBad, fits, s: +s.toFixed(3)};
+  return {boxes: boxes.length, arrows: edges.length, checks: edges.filter(e => e.kind === 'c').length, labels: box.querySelectorAll('.glabels .wl').length, pills: box.querySelectorAll('.glabels .wpill').length, lanes: box.querySelectorAll('.gwires .lane').length, labLab, labBox, labLine, lineBox, labOut, cross, frameBad, fits, s: +s.toFixed(3)};
 }"""
 TAGS = """() => { const t = [...document.querySelectorAll('.gmap .rtag')], r = t.map(e => e.getBoundingClientRect()); let hit = 0, out = 0;
   for (let i = 0; i < r.length; i++) for (let j = 0; j < i; j++) { const a = r[i], b = r[j]; if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) hit++; }
@@ -85,6 +86,14 @@ TOUCH = r"""([label, sel]) => { const box = document.querySelector('.gview .gmap
   const x = C.left + +m[1] * s, y = C.top + +m[2] * s, near = (a, b) => Math.abs(a - b) < 2.5;
   return (near(x, r.left) || near(x, r.right)) && y > r.top && y < r.bottom || (near(y, r.top) || near(y, r.bottom)) && x > r.left && x < r.right; }"""
 # The veto line: from the President's right edge to the Congress frame, and how far its arrow stops from the Senate box.
+PAIR = r"""() => { const box = document.querySelector('.gview .gmap'), R = e => e.getBoundingClientRect(), C = R(box), s = C.width / box.offsetWidth;
+  const lane = box.querySelector('.gwires .lane'), pill = box.querySelector('.glabels .wpill'); if (!lane || !pill) return null;
+  const L = R(lane), P = R(pill), ps = [...box.querySelectorAll('.gwires:not(.top) path.c')].filter(p => { const m = p.getAttribute('d').match(/^M(-?[\d.]+) (-?[\d.]+)H(-?[\d.]+)$/); if (!m) return false; const y = C.top + m[2] * s, x1 = C.left + Math.min(m[1], m[3]) * s, x2 = C.left + Math.max(m[1], m[3]) * s; return y > L.top && y < L.bottom && x1 < L.right - 2 && x2 > L.left + 2; });
+  const ys = ps.map(p => C.top + p.getAttribute('d').match(/^M(-?[\d.]+) (-?[\d.]+)/)[2] * s).sort((a, b) => a - b);
+  const dirs = ps.map(p => { const m = p.getAttribute('d').match(/^M(-?[\d.]+) (-?[\d.]+)H(-?[\d.]+)$/); return Math.sign(m[3] - m[1]); });
+  const ls = [...box.querySelectorAll('.glabels .wl')], idx = [...box.querySelectorAll('.gwires:not(.top) path.w, .gwires:not(.top) path.c')].map((p, i) => ps.includes(p) ? i : -1).filter(i => i >= 0);
+  const lr = idx.map(i => R(ls[i].firstElementChild)), out = lr.length === 2 && lr.every(r => r.bottom <= L.top + 1 || r.top >= L.bottom - 1);
+  return {pill: pill.textContent.trim(), lines: ps.length, inLane: ps.length === 2 && P.left >= L.left && P.right <= L.right, between: ys.length === 2 && P.top > ys[0] + 1 && P.bottom < ys[1] - 1, opposite: dirs.length === 2 && dirs[0] === -dirs[1], labelsOut: out}; }"""
 VETO = r"""() => { const box = document.querySelector('.gview .gmap'), C = box.getBoundingClientRect(), s = C.width / box.offsetWidth, R = q => box.querySelector(q).getBoundingClientRect();
   const ends = lab => { const ls = [...box.querySelectorAll('.glabels .wl')].map(e => e.textContent), p = [...box.querySelectorAll('.gwires:not(.top) path.w, .gwires:not(.top) path.c')][ls.indexOf(lab)], d = p.getAttribute('d');
     const m = /M\s*(-?[\d.]+)\s+(-?[\d.]+)/.exec(d), hs = [...d.matchAll(/H\s*(-?[\d.]+)/g)]; return [C.left + +m[1] * s, C.left + +hs[hs.length - 1][1] * s]; };
@@ -117,9 +126,18 @@ async def main():
         await pg.goto(BASE + '#learn'); await pg.wait_for_timeout(1200)
 
         want = {'overview': (5, 6, 2), 'city': (6, 10, 3), 'county': (10, 14, 4), 'state': (7, 15, 7), 'federal': (10, 19, 10)}
+        votes = {'city': 'majority: 5 of 9', 'county': 'majority: 6 of 11', 'state': '17 of 33 \u00b7 50 of 99', 'federal': 'two-thirds of each chamber'}
         for lv, (nn, ne, nc) in want.items():
             await pg.locator(f'.lvchips [data-id="{lv}"]').click(); await pg.wait_for_timeout(350)
             g = await pg.evaluate(GEOM)
+            pair = await pg.evaluate(PAIR)
+            if lv in votes:
+                print(f'A {lv} veto lane:', pair)
+                ok(g['lanes'] == 1 and g['pills'] == 1 and pair and pair['pill'] == votes[lv] and pair['inLane'] and pair['between'] and pair['opposite'] and pair['labelsOut'], f'{lv} map: the veto and its override share one lane, with "{votes[lv]}" between their arrows')
+                leg = await pg.locator('.mlegend').inner_text()
+                ok(await pg.locator('.mlegend .lgpair').count() == 1 and 'Veto and override' in leg, f'{lv} map: the legend explains the two-way lane')
+            else:
+                ok(g['lanes'] == 0 and g['pills'] == 0 and await pg.locator('.mlegend .lgpair').count() == 0, f'{lv} map has no veto lane')
             ov = await pg.evaluate("document.documentElement.scrollWidth > innerWidth + 1")
             print(f'A {lv}:', g, '| sideways scroll', ov)
             ok(g['boxes'] == nn and g['arrows'] == ne and g['checks'] == nc and g['labels'] == ne and not ov, f'{lv} map: {nn} boxes and {ne} labeled lines, {nc} of them checks, no sideways scrolling')
@@ -195,10 +213,10 @@ async def main():
         st_edges = await pg.evaluate("[...document.querySelectorAll('.glabels .wl:not(.c)')].map(e => e.textContent)")
         st_checks = await pg.evaluate("[...document.querySelectorAll('.glabels .wl.c')].map(e => e.textContent)")
         ok(st_edges == ['elect', 'keep or remove (retention vote)', 'elect by district', 'appoints', 'appoints', 'confirms', 'elects', 'Supreme Court appoints'], 'the state map has the guide\u2019s eight arrows, labeled the same way')
-        ok(st_checks == ['can veto, calls special sessions', 'overrides veto', 'tries impeachments', 'can impeach', 'can strike down laws', 'can rule against', 'proposes amendments'], 'the state map adds dashed lines for the checks: veto and override, the House impeaching and the Senate trying, courts over laws and the governor, amendments to voters')
+        ok(st_checks == ['can veto, calls special sessions', 'overrides veto by majority', 'tries impeachments', 'can impeach', 'can strike down laws', 'can rule against', 'proposes amendments'], 'the state map adds dashed lines for the checks: veto and override, the House impeaching and the Senate trying, courts over laws and the governor, amendments to voters')
         st_att = await pg.evaluate(ATT)
         print('C1 state attachments:', st_att)
-        ok(['can impeach', 'ga.house', 'gov'] in st_att and ['tries impeachments', 'ga.senate', 'gov'] in st_att and ['overrides veto', 'ga', 'gov'] in st_att and ['can veto, calls special sessions', 'gov', 'ga'] in st_att and ['Supreme Court appoints', 'courts.tnsc', 'ag'] in st_att, 'state lines start where the power sits: the House impeaches, the Senate tries, the whole General Assembly overrides, the Supreme Court picks the Attorney General')
+        ok(['can impeach', 'ga.house', 'gov'] in st_att and ['tries impeachments', 'ga.senate', 'gov'] in st_att and ['overrides veto by majority', 'ga', 'gov'] in st_att and ['can veto, calls special sessions', 'gov', 'ga'] in st_att and ['Supreme Court appoints', 'courts.tnsc', 'ag'] in st_att, 'state lines start where the power sits: the House impeaches, the Senate tries, the whole General Assembly overrides, the Supreme Court picks the Attorney General')
         tch = await pg.evaluate(TOUCH, ['can impeach', '.gpart[data-id="house"]'])
         tcs = await pg.evaluate(TOUCH, ['tries impeachments', '.gpart[data-id="senate"]'])
         tag = await pg.evaluate(TOUCH, ['Supreme Court appoints', '.gpart[data-id="tnsc"]'])
@@ -216,7 +234,7 @@ async def main():
         print('C2 governor:', ga_in, '/', ga_out, '/', cab, '/', vin, '| lit arrows', lit, '|', tg)
         ok(dim >= 1 and 'Checks on it' in panel and 'What it checks' in panel and 'overrides veto' in ga_in and 'Governor: can veto' in ga_out and cab == 'Governor: appoints' and vin == 'elect', 'tapping the Governor tags each related box with its check, and lists them below')
         ok(hs_in == 'can impeach' and sn_in == 'tries impeachments', 'tapping the Governor tags the House part with impeachment and the Senate part with the trial')
-        ok(sorted(lit) == ['appoints', 'appoints', 'can impeach', 'can rule against', 'can veto, calls special sessions', 'elect', 'overrides veto', 'tries impeachments'] and await pg.locator('.gwires path.w.on:not(.stub)').count() == 3 and await pg.locator('.gwires path.c.on:not(.stub)').count() == 5, 'tapping the Governor lights up its own lines: three who-chooses arrows and five checks')
+        ok(sorted(lit) == ['appoints', 'appoints', 'can impeach', 'can rule against', 'can veto, calls special sessions', 'elect', 'overrides veto by majority', 'tries impeachments'] and await pg.locator('.gwires path.w.on:not(.stub)').count() == 3 and await pg.locator('.gwires path.c.on:not(.stub)').count() == 5, 'tapping the Governor lights up its own lines: three who-chooses arrows and five checks')
         ok(tg['n'] >= 5 and tg['hit'] == 0 and tg['out'] == 0, 'check tags never overlap and stay inside their own boxes')
         await pg.locator('.mpanel .chk', has_text='overrides veto').click(); await pg.wait_for_timeout(500)
         ok((await pg.locator('.mpanel h4').inner_text()) == 'General Assembly' and await pg.locator('.gnode[data-n="ga"].on').count() == 1, 'tapping a check jumps to the other box')
@@ -385,7 +403,7 @@ async def main():
         print('I after resize:', g)
         ok(g['arrows'] == 15 and g['fits'] and g['labLab'] == 0 and g['labBox'] == 0 and g['s'] > 0.5, 'the map is redrawn and refitted when the screen size changes')
         await pg.locator('.gchk').click(); await pg.wait_for_timeout(300)
-        hid = await pg.evaluate("[...document.querySelectorAll('.gwires path.c')].every(p => getComputedStyle(p).display === 'none') && [...document.querySelectorAll('.wl.c')].every(l => getComputedStyle(l).display === 'none')")
+        hid = await pg.evaluate("[...document.querySelectorAll('.gwires path.c, .gwires .lane, .wpill')].every(p => getComputedStyle(p).display === 'none') && [...document.querySelectorAll('.wl.c')].every(l => getComputedStyle(l).display === 'none')")
         shown = await pg.evaluate("[...document.querySelectorAll('.gwires path.w')].every(p => getComputedStyle(p).display !== 'none')")
         ok(hid and shown and await pg.locator('.gchk[aria-pressed="false"]').count() == 1, 'the Checks button hides the dashed check lines and keeps who chooses whom')
         await pg.locator('.gchk').click(); await pg.wait_for_timeout(300)

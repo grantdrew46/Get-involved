@@ -1447,7 +1447,7 @@ const MAPS = {
         in: [V('federal.pres', 'nominates', 'The president nominates every justice.'), V('federal.senate', 'confirms', 'The Senate confirms or rejects them.')],
         out: [V('state.courts', 'can review', 'Can review state court rulings that turn on federal law, and overturn them.'), V('federal.leg', 'can strike down', 'Can strike down federal laws that break the Constitution.')]},
       'state.gov': {name: 'Governor', role: 'Runs the state\u2019s executive branch and signs or vetoes state laws. The governor also fills a vacant U.S. Senate seat until the next regular election.',
-        in: [V('state.ga', 'overrides veto, impeaches', 'A majority of each chamber overrides a veto; the House can impeach and the Senate tries.'), V('state.courts', 'can rule against', 'Courts can strike down the governor\u2019s actions that break the law or the constitution.')],
+        in: [V('state.ga', 'overrides veto, impeaches', 'A majority of each chamber, 17 of 33 senators and 50 of 99 representatives, overrides a veto; the House can impeach and the Senate tries.'), V('state.courts', 'can rule against', 'Courts can strike down the governor\u2019s actions that break the law or the constitution.')],
         out: [V('state.ga', 'can veto', 'Can veto bills the General Assembly passes.'), V('state.courts', 'appoints judges', 'Appoints Supreme Court and appeals court judges.'), V('federal.senate', 'fills a vacancy', 'Appoints a U.S. senator when a Tennessee seat opens, until the next regular November election.')]},
       'state.ga': {name: 'General Assembly', role: 'Writes the laws counties, schools and cities run under, and draws Tennessee\u2019s U.S. House districts.',
         in: [V('federal.leg', 'federal law comes first', 'Federal law comes before state law when the two conflict.'), V('state.gov', 'can veto', 'The governor can veto its bills.'), V('state.courts', 'can strike down', 'State courts can strike down state laws that break the constitution.'), V('county.comm', 'fills a vacant seat', 'The County Commission appoints a stand-in legislator when a Hamilton County seat opens, until an election.')],
@@ -1456,7 +1456,7 @@ const MAPS = {
         in: [V('federal.scotus', 'can review', 'The U.S. Supreme Court can review their rulings on federal questions.'), V('state.gov', 'appoints', 'The governor appoints the judges; voters keep or remove them.')],
         out: [V('county.courts', 'hear appeals', 'Hear appeals from the circuit, chancery and criminal courts in Hamilton County, and can overturn them.'), V('state.ga', 'can strike down', 'Can strike down state laws that break the constitution.')]},
       'county.mayor': {name: 'County Mayor', role: 'Runs county services for everyone in Hamilton County, inside and outside Chattanooga, and proposes the county budget.',
-        in: [V('county.comm', 'overrides veto, adopts budget', 'The commission can override a veto and adopts the budget.'), V('state.ga', 'sets its powers', 'State law decides what the county may do.')],
+        in: [V('county.comm', 'overrides veto, adopts budget', 'Six of the 11 commissioners override a veto, and the commission adopts the budget.'), V('state.ga', 'sets its powers', 'State law decides what the county may do.')],
         out: [V('county.comm', 'can veto', 'Can veto commission resolutions.')]},
       'county.comm': {name: 'County Commission', role: 'The county\u2019s lawmakers: adopt the budget, fund the schools, the jail and the courts, and fill a vacant Hamilton County seat in the General Assembly.',
         in: [V('county.mayor', 'can veto', 'The mayor can veto its resolutions.'), V('state.ga', 'sets its powers', 'State law decides what the county may do.')],
@@ -1470,11 +1470,11 @@ const MAPS = {
       'school.supt': {name: 'Superintendent', role: 'Runs Hamilton County Schools day to day and carries out the board\u2019s policies.',
         in: [V('school.school', 'hires', 'The school board hires the superintendent.')], out: []},
       'city.mayor': {name: 'Mayor of Chattanooga', role: 'Runs city government inside Chattanooga\u2019s limits: police, fire and public works.',
-        in: [V('city.council', 'overrides veto', 'The council can override a veto, and passes the budget.'), V('state.ga', 'charter under state law', 'The city\u2019s charter works under state law.')],
+        in: [V('city.council', 'overrides veto', 'Five of the 9 council members override a veto, and the council passes the budget.'), V('state.ga', 'charter under state law', 'The city\u2019s charter works under state law.')],
         out: [V('city.council', 'can veto', 'Can veto ordinances.')]},
       'city.council': {name: 'City Council', role: 'Passes city laws and the budget, votes on zoning inside the city, and funds the City Court.',
         in: [V('city.mayor', 'can veto', 'The mayor can veto ordinances.'), V('state.ga', 'charter under state law', 'The city\u2019s charter works under state law; city voters approve charter changes.')],
-        out: [V('city.mayor', 'overrides veto', 'Overrides a veto with a majority.'), V('city.court', 'funds', 'Funds the City Court and decides how many divisions it has.')]},
+        out: [V('city.mayor', 'overrides veto', 'Overrides a veto with 5 of 9 votes.'), V('city.court', 'funds', 'Funds the City Court and decides how many divisions it has.')]},
       'city.court': {name: 'City Court', role: 'Hears cases under city law, mostly traffic and city-code cases. City voters elect its judge.',
         in: [V('city.council', 'funds', 'The council funds the court and decides how many divisions it has.'), V('state.ga', 'charter under state law', 'The court works under the city charter, which works under state law.')], out: []}
     },
@@ -1506,11 +1506,11 @@ const MAPS = {
   city: {
     title: 'A strong mayor runs the city; the council writes its laws',
     sub: 'City races are nonpartisan, and it takes a majority to win. The council confirms the mayor\u2019s department heads and board members.',
-    cols: [236, 96, 118, 118, 110, 118, 118], gap: 100,
+    cols: [236, 96, 118, 118, 170, 118, 118], gap: 100,
     place: {voters: [1, 1, 7], court: [2, 1], mayor: [2, 3, 2], council: [2, 6, 2], team: [3, 4, 3], atty: [4, 4, 3]},
     edges: [['voters', 'court', 'elect, 8-year term', {lab: 'r'}], ['voters', 'mayor', 'elect citywide', {lab: 'r'}], ['voters', 'council', 'elect by district', {lab: 'r'}],
       ['mayor', 'team', 'appoints', {f: .8, lab: 'l'}], ['council', 'team', 'confirms', {f: .2, lab: 'r'}], ['mayor', 'atty', 'picks with the council', {f: .15, ts: 'l', lab: 'l', w: 110}], ['council', 'atty', 'picks with the mayor', {f: .95, ts: 'r', lab: 'l', w: 78}],
-      ['mayor', 'council', 'can veto, proposes budget', {k: 'c', fs: 'r', ts: 'l', fy: .3, lab: 'a', w: 104}], ['council', 'mayor', 'overrides veto, passes budget', {k: 'c', fs: 'l', ts: 'r', fy: .7, lab: 'b', w: 104}],
+      ['mayor', 'council', 'can veto, proposes budget', {k: 'c', fs: 'r', ts: 'l', fy: .32, lab: 'a', w: 160, pair: 'veto'}], ['council', 'mayor', 'overrides veto, passes budget', {k: 'c', fs: 'l', ts: 'r', fy: .68, lab: 'b', w: 160, pair: 'veto', thr: 'majority: 5 of 9'}],
       ['council', 'court', 'funds', {k: 'c', fs: 't', ts: 't', f: .12, t: .86, d: 34, ls: 1, lab: 'b', lt: .84}]],
     nodes: {
       voters: {t: 'City voters', s: ['Only residents inside city limits vote', 'Runoff if no one wins a majority'], kind: 'voters',
@@ -1519,13 +1519,13 @@ const MAPS = {
       mayor: {t: 'Mayor', s: ['Citywide vote, 4 years', 'Two terms in a row max'], offices: ['city-mayor'],
         role: 'Runs city government, proposes the budget, can veto ordinances, and appoints department heads, the police and fire chiefs, and many board members. The charter has each new mayor reorganize the departments within 60 days of taking office.',
         chosen: 'Citywide nonpartisan vote for a four-year term, no more than two in a row.',
-        checks: [V('council', 'overrides veto', 'A council majority can override the mayor\u2019s veto.'), V('council', 'confirms picks', 'The council must confirm department heads, the police and fire chiefs, and board members.'), V('voters', 'elect', 'City voters elect the mayor every four years.')],
+        checks: [V('council', 'overrides veto', 'Five of the nine council members, a majority of the whole council, override the mayor\u2019s veto. It\u2019s the same five votes it takes to pass an ordinance.'), V('council', 'confirms picks', 'The council must confirm department heads, the police and fire chiefs, and board members.'), V('voters', 'elect', 'City voters elect the mayor every four years.')],
         powers: [V('council', 'can veto', 'Can veto ordinances. Mayor Kelly vetoed a towing-rate increase in December 2022.'), V('team', 'appoints', 'Appoints department heads, the police and fire chiefs, and board members, subject to council confirmation.'), V('atty', 'picks with council', 'Picks the city attorney jointly with the council.')]},
       council: {t: 'City Council', ab: 'Council', s: ['9 districts, 4 years', 'Picks its chair each year'], offices: ['city-council'],
         role: 'Passes ordinances, the budget and the city tax rate, votes on zoning inside the city, and confirms the mayor\u2019s appointees. Five of nine votes pass a measure.',
         chosen: 'Nine single-member districts, nonpartisan, four-year terms that run alongside the mayor\u2019s, with no term limits.',
-        checks: [V('mayor', 'can veto', 'The mayor can veto ordinances; a council majority overrides.'), V('voters', 'elect', 'Voters in each district elect their member.')],
-        powers: [V('mayor', 'overrides veto', 'Overrides a veto with a majority, and passes the budget and tax rate the mayor proposes.'), V('court', 'funds', 'Funds the City Court and decides how many divisions it has.'), V('team', 'confirms', 'Confirms or rejects department heads, the police and fire chiefs, and board members, and funds every department.'), V('atty', 'picks with mayor', 'Picks the city attorney jointly with the mayor.')]},
+        checks: [V('mayor', 'can veto', 'The mayor can veto ordinances; 5 of the 9 members override.'), V('voters', 'elect', 'Voters in each district elect their member.')],
+        powers: [V('mayor', 'overrides veto', 'Overrides a veto with 5 of 9 votes, a majority of the whole council, and passes the budget and tax rate the mayor proposes.'), V('court', 'funds', 'Funds the City Court and decides how many divisions it has.'), V('team', 'confirms', 'Confirms or rejects department heads, the police and fire chiefs, and board members, and funds every department.'), V('atty', 'picks with mayor', 'Picks the city attorney jointly with the mayor.')]},
       team: {t: 'Mayor\u2019s appointees', s: ['Department heads, police and fire chiefs', 'EPB and other boards', 'Council confirms them'], kind: 'staff',
         role: 'Department heads run city services such as public works, parks and community development. The police and fire chiefs lead those departments, and boards such as the five-member EPB board oversee city agencies.',
         chosen: 'The mayor appoints them and the City Council confirms them. EPB board members serve five-year terms.',
@@ -1543,13 +1543,13 @@ const MAPS = {
   county: {
     title: 'The mayor runs the county; the commission holds the purse',
     sub: 'Voters elect the mayor, the commission, the school board, the county officers and the judges. Most county races are partisan.',
-    cols: [70, 236, 110, 236, 110, 236], gap: 100,
+    cols: [70, 236, 170, 236, 110, 236], gap: 100,
     place: {voters: [1, 1, 6], mayor: [2, 2], comm: [2, 4], school: [2, 6], depts: [3, 2], officers: [3, 4], supt: [3, 6], courts: [4, 4], ecomm: [4, 6], clerk: [5, 4]},
     edges: [['voters', 'mayor', 'elect countywide', {lab: 'r'}], ['voters', 'comm', 'elect by district', {lab: 'r'}], ['voters', 'school', 'elect by district', {lab: 'r'}], ['mayor', 'depts', 'appoints', {f: .3, lab: 'r', ly: .72}], ['comm', 'depts', 'confirms', {f: .15, t: .8, y: .62}], ['comm', 'officers', 'fills vacancies', {f: .6, lab: 'r'}], ['school', 'supt', 'hires', {lab: 'r'}], ['courts', 'clerk', 'chancellors appoint', {lab: 'r'}],
       /* Voters elect the officers and the judges too: their lines come down the corridor beside the commission and the left margin. */
       ['voters', 'officers', 'elect countywide', {fp: ['r', 'comm', 26], ts: 'r', via: [], tp: ['y', 'officers', .5], ls: 0, lab: 'r', ly: .12}],
       ['voters', 'courts', 'elect, 8-year terms', {fp: ['l', 'mayor', 36], ts: 'l', via: [], tp: ['y', 'courts', .3], ls: 1, lab: 'a', lt: .45}],
-      ['mayor', 'comm', 'can veto, proposes budget', {k: 'c', fs: 'r', ts: 'l', fy: .3, lab: 'a', w: 104}], ['comm', 'mayor', 'overrides veto, adopts budget', {k: 'c', fs: 'l', ts: 'r', fy: .7, lab: 'b', w: 104}], ['comm', 'school', 'funds', {k: 'c', fs: 'r', ts: 'l', fy: .3}], ['comm', 'courts', 'funds', {k: 'c', fs: 'r', ts: 'r', fy: .7, ty: .5, d: 55, ls: 1}]],
+      ['mayor', 'comm', 'can veto, proposes budget', {k: 'c', fs: 'r', ts: 'l', fy: .32, lab: 'a', w: 160, pair: 'veto'}], ['comm', 'mayor', 'overrides veto, adopts budget', {k: 'c', fs: 'l', ts: 'r', fy: .68, lab: 'b', w: 160, pair: 'veto', thr: 'majority: 6 of 11'}], ['comm', 'school', 'funds', {k: 'c', fs: 'r', ts: 'l', fy: .3}], ['comm', 'courts', 'funds', {k: 'c', fs: 'r', ts: 'r', fy: .7, ty: .5, d: 55, ls: 1}]],
     nodes: {
       voters: {t: 'County voters', s: 'Also elect the sheriff, trustee, register, clerks and assessor (4-year terms)', kind: 'voters',
         role: 'County voters, inside and outside the cities, elect the county mayor, eleven commissioners, eleven school board members, the county officers, and the judges, district attorney and public defender.',
@@ -1557,13 +1557,13 @@ const MAPS = {
       mayor: {t: 'County Mayor', ab: 'Mayor', s: ['Countywide vote, 4 years', 'No term limit'], offices: ['county-mayor'],
         role: 'Runs county government and its departments, proposes the budget, and can veto commission resolutions.',
         chosen: 'Countywide partisan election for four years, with no term limit. In February 2025 the commission voted 7\u20134 to shelve the mayor\u2019s request for a two-term cap.',
-        checks: [V('comm', 'overrides veto', 'The commission can override the mayor\u2019s veto. It overrode Wamp unanimously in November 2022 in a fight over the county attorney.'), V('comm', 'adopts the budget', 'The commission adopts the budget, sets the property tax rate and approves major contracts and appointments.'), V('voters', 'elect', 'Voters elect the mayor every four years.')],
+        checks: [V('comm', 'overrides veto', 'A majority of all 11 commissioners, 6 votes, overrides the mayor\u2019s veto. It overrode Wamp unanimously in November 2022 in a fight over the county attorney.'), V('comm', 'adopts the budget', 'The commission adopts the budget, sets the property tax rate and approves major contracts and appointments.'), V('voters', 'elect', 'Voters elect the mayor every four years.')],
         powers: [V('comm', 'can veto', 'Can veto commission resolutions.'), V('depts', 'appoints', 'Appoints department administrators and the county attorney; the commission confirms them.')]},
       comm: {t: 'County Commission', ab: 'Commission', s: ['11 districts, 4 years', 'Picks its own chair'], offices: ['county-commission'],
         role: 'The county\u2019s legislative body: adopts the budget, sets the property tax rate, funds the schools, the jail and the courts, and approves major contracts and appointments.',
         chosen: 'Eleven members elected by district in partisan races for four-year terms. The commission elects its own chair.',
-        checks: [V('mayor', 'can veto', 'The mayor can veto its resolutions; the commission can override.'), V('voters', 'elect', 'Voters in each district elect their commissioner.')],
-        powers: [V('mayor', 'overrides veto', 'Overrides vetoes, and adopts the budget the mayor proposes.'), V('depts', 'confirms', 'Confirms the mayor\u2019s department administrators and county attorney, and funds every department.'), V('school', 'funds', 'Decides how much local money the schools get, and fills school board vacancies.'), V('officers', 'fills vacancies', 'Funds their offices and fills a vacancy until the next election.'), V('courts', 'funds', 'Pays for the courts and the jail.'), V('', 'fills state seats', 'Appoints an interim state legislator when a Hamilton County seat opens.')]},
+        checks: [V('mayor', 'can veto', 'The mayor can veto its resolutions; 6 of the 11 commissioners override.'), V('voters', 'elect', 'Voters in each district elect their commissioner.')],
+        powers: [V('mayor', 'overrides veto', 'Overrides a veto with 6 of 11 votes, a majority of all members, and adopts the budget the mayor proposes.'), V('depts', 'confirms', 'Confirms the mayor\u2019s department administrators and county attorney, and funds every department.'), V('school', 'funds', 'Decides how much local money the schools get, and fills school board vacancies.'), V('officers', 'fills vacancies', 'Funds their offices and fills a vacancy until the next election.'), V('courts', 'funds', 'Pays for the courts and the jail.'), V('', 'fills state seats', 'Appoints an interim state legislator when a Hamilton County seat opens.')]},
       school: {t: 'School Board', ab: 'School board', s: ['11 districts, 4 years', 'Partisan races'], offices: ['school-board'],
         role: 'Sets school policy, approves the school budget and hires the superintendent. The district serves over 44,000 students in 79 schools.',
         chosen: 'Eleven members elected by district to staggered four-year terms in partisan races. City residents vote too.',
@@ -1602,8 +1602,8 @@ const MAPS = {
     place: {voters: [1, 1, 5], gov: [2, 1], ga: [2, 5], cabinet: [3, 1], courts: [3, 3], officers: [3, 5], ag: [4, 3]},
     edges: [['voters', 'gov', 'elect', {lab: 'r'}], ['voters', 'courts', 'keep or remove (retention vote)', {lab: 'r', ly: .12}], ['voters', 'ga', 'elect by district', {lab: 'r'}], ['gov', 'cabinet', 'appoints', {f: .36, lab: 'l'}], ['gov', 'courts', 'appoints', {f: .86, t: .27, y: .35}], ['ga', 'courts', 'confirms', {f: .14, t: .73, y: .35}], ['ga', 'officers', 'elects', {f: .64, lab: 'r'}], ['courts.tnsc', 'ag', 'Supreme Court appoints', {lab: 'r'}],
       /* Veto and override run between the governor and the whole General Assembly; impeachment starts in the House and the trial in the Senate. */
-      ['gov', 'ga', 'can veto, calls special sessions', {k: 'c', fs: 'r', ts: 'l', via: [], fp: ['t', 'ga.senate', 64], tp: ['t', 'ga.senate', 64], lab: 'a', lt: .2, w: 120}],
-      ['ga', 'gov', 'overrides veto', {k: 'c', fs: 'l', ts: 'r', via: [], fp: ['t', 'ga.senate', 30], tp: ['t', 'ga.senate', 30], lab: 'b', lt: .2}],
+      ['gov', 'ga', 'can veto, calls special sessions', {k: 'c', fs: 'r', ts: 'l', via: [], fp: ['t', 'ga.senate', 66], tp: ['t', 'ga.senate', 66], lab: 'a', lt: .2, w: 120, pair: 'veto'}],
+      ['ga', 'gov', 'overrides veto by majority', {k: 'c', fs: 'l', ts: 'r', via: [], fp: ['t', 'ga.senate', 30], tp: ['t', 'ga.senate', 30], lab: 'b', lt: .25, pair: 'veto', thr: '17 of 33 \u00b7 50 of 99', pt: .75}],
       ['ga.senate', 'gov', 'tries impeachments', {k: 'c', fs: 'l', ts: 'r', yref: 'ga.senate', fy: .5, lab: 'a', lt: .7}],
       ['ga.house', 'gov', 'can impeach', {k: 'c', fs: 'l', ts: 'r', yref: 'ga.house', fy: .5, lab: 'a', lt: .7}], ['courts', 'ga', 'can strike down laws', {k: 'c', fs: 't', ts: 'b', f: .92, t: .38, y: .8}], ['courts', 'gov', 'can rule against', {k: 'c', fs: 't', ts: 'b', f: .08, t: .62, y: .8}], ['ga', 'voters', 'proposes amendments', {k: 'c', fs: 't', ts: 'b', f: .2, lab: 'l', w: 100}]],
     nodes: {
@@ -1673,10 +1673,10 @@ const MAPS = {
       ['pres', 'jud', 'nominates judges', {f: .5, ts: 'l', via: [], tp: ['y', 'scotus', .52], ls: 1, lab: 'a', lt: .62, who: FED_COURTS}],
       ['senate', 'jud', 'confirms judges', {fs: 'l', fy: .9, ts: 'r', via: [['mid', ['r', 'jud'], ['l', 'leg'], .3]], tp: ['y', 'scotus', .14], ls: 0, lab: 'a', w: 70, who: FED_COURTS}],
       ['house', 'speaker', 'elects', {f: .82, lab: 'l'}], ['scotus', 'appeals', 'can overturn', {lab: 'r'}], ['appeals', 'district', 'can overturn', {lab: 'r'}],
-      ['pres', 'leg', 'can veto bills', {k: 'c', fs: 'r', ts: 'l', yref: 'pres', fy: .14, lab: 'a', lt: .25, who: FED_CHAMBERS}],
-      ['leg', 'pres', 'can override a veto', {k: 'c', fs: 'l', ts: 'r', yref: 'pres', fy: .3, lab: 'a', lt: .25, who: FED_CHAMBERS}],
-      ['senate', 'pres', 'tries impeachments, approves treaties', {k: 'c', fs: 'l', ts: 'r', yref: 'pres', fy: .46, lab: 'a', lt: .5, w: 300}],
-      ['leg', 'exec', 'controls funding', {k: 'c', fs: 'l', ts: 'r', yref: 'pres', fy: .62, lab: 'a', lt: .25, who: [...FED_CHAMBERS, 'pres', 'cabinet']}],
+      ['pres', 'leg', 'can veto bills', {k: 'c', fs: 'r', ts: 'l', yref: 'pres', fy: .1, lab: 'a', lt: .25, who: FED_CHAMBERS, pair: 'veto'}],
+      ['leg', 'pres', 'can override a veto', {k: 'c', fs: 'l', ts: 'r', yref: 'pres', fy: .27, lab: 'b', lt: .25, who: FED_CHAMBERS, pair: 'veto', thr: 'two-thirds of each chamber', pt: .6}],
+      ['senate', 'pres', 'tries impeachments, approves treaties', {k: 'c', fs: 'l', ts: 'r', yref: 'pres', fy: .56, lab: 'a', lt: .5, w: 300}],
+      ['leg', 'exec', 'controls funding', {k: 'c', fs: 'l', ts: 'r', yref: 'pres', fy: .71, lab: 'a', lt: .25, who: [...FED_CHAMBERS, 'pres', 'cabinet']}],
       ['house', 'pres', 'can impeach', {k: 'c', fs: 'b', ts: 'b', f: .12, t: .88, d: 44, ls: 1, lab: 'a', lt: .55}],
       ['house', 'jud', 'can impeach judges', {k: 'c', fs: 'b', f: .32, ts: 'r', via: [['b', 'house', 86], ['mid', ['r', 'jud'], ['l', 'leg'], .7]], tp: ['y', 'scotus', .46], ls: 1, lab: 'b', who: FED_COURTS}],
       ['vp', 'senate', 'presides, breaks ties', {k: 'c', fs: 't', ts: 't', f: .6, t: .18, d: 34, ls: 1, lab: 'a'}],
@@ -1838,6 +1838,8 @@ function compParts(fid) {
   return ch && ch.parts ? ch.parts.map(([pid]) => g + '.' + pid) : [];
 }
 const MAPNAME = {city: 'City', county: 'County', state: 'State', federal: 'Federal'};
+/* Two arrows, one each way: marks a check and its answer (a veto and its override). */
+const TWOWAY = '<svg viewBox="0 0 18 14" aria-hidden="true"><path d="M2 4h12M11 1l3 3-3 3M16 10H4M7 7l-3 3 3 3"/></svg>';
 const lvOf = m => Object.keys(MAPLV).find(k => MAPLV[k] === m && k !== 'big') || m;
 /* The magnifier on a big-picture layer: opens that layer's own map (the schools open the county map on the board). */
 function magBtn(nid, n, lit) {
@@ -1861,7 +1863,7 @@ function mapBlock(lvId) {
   const dimOf = nid => pick ? ![...rel].some(x => x === nid || x.startsWith(nid + '.')) : dimmed(M, sel, nid);
   let h = `<section class="sec gmapsec${fs ? ' fs' : ''}${S.mchk === false ? ' nochk' : ''}" aria-label="How it works"><p class="kick">How it works</p><h3 class="mtitle">${esc(M.title)}</h3><p class="muted">${esc(M.sub)}</p>`;
   const chk = S.mchk !== false;
-  h += `<p class="small mlegend"><span><span class="lg solid"></span> Who chooses whom</span><span><span class="lg dash"></span> Checks and balances</span>${id === 'overview' ? `<span>${ICON.search} opens a layer\u2019s own map</span>` : `<span>Tap a box to see <span class="rtag in">checks on it</span> and <span class="rtag out">what it checks</span></span>`}</p>`;
+  h += `<p class="small mlegend"><span><span class="lg solid"></span> Who chooses whom</span><span><span class="lg dash"></span> Checks and balances</span>${M.edges.some(e => (e[3] || {}).pair) ? `<span><span class="lgpair">${TWOWAY}</span> Veto and override, with the votes it takes</span>` : ''}${id === 'overview' ? `<span>${ICON.search} opens a layer\u2019s own map</span>` : `<span>Tap a box to see <span class="rtag in">checks on it</span> and <span class="rtag out">what it checks</span></span>`}</p>`;
   h += `<div class="gbar">${fs ? `<button class="gbtn gclose" data-act="mfs" aria-label="Close full screen">${ICON.x}<span>Close</span></button><b class="gfst">${esc(M.title)}</b>` : ''}<button class="gbtn gchk" data-act="mchk" aria-pressed="${chk}"><span class="lg dash"></span><span>Checks</span></button><span class="gzoom" role="group" aria-label="Zoom the map"><button class="gbtn" data-act="mzoom" data-z="out" aria-label="Zoom out">${ICON.minus}</button><button class="gbtn" data-act="mzoom" data-z="in" aria-label="Zoom in">${ICON.plus}</button><button class="gbtn" data-act="mzoom" data-z="fit" aria-label="Show the whole map">${ICON.fit}<span>Fit</span></button>${fs ? '' : `<button class="gbtn" data-act="mfs" aria-label="Open the map full screen">${ICON.expand}<span>Full screen</span></button>`}</span></div>`;
   h += `<div class="gview" data-map="${esc(id)}"><div class="gmap" data-map="${esc(id)}"><svg class="gwires" aria-hidden="true"></svg><div class="gframes">`;
   /* A branch with parts (the federal map) is a frame drawn around its boxes, with its name at the bottom. */
@@ -1962,7 +1964,8 @@ function layoutMap(view) {
   const sel = (S.msel || {})[id] || '', sn = M.nodes[sel] || {}, lit = new Set(sel ? [sel, ...(sn.sub || []), ...(sn.parts || []), ...(id === 'overview' && sel.includes('.') ? compParts(sel) : [])] : []);
   /* A line to a piece inside a box ("ga.house", "state.ga") lights with the piece or the box around it. */
   const hit = e => lit.has(e) || e.split('.').some(k => lit.has(k));
-  let p = '', labs = '', top = '', clips = '', ei = 0;
+  let p = '', top = '', clips = '', ei = 0;
+  const pairs = {}, labs = [];
   for (const [a, b, text, o0] of M.edges) {
     const o = o0 || {}, A = rect(a), B = rect(b);
     /* only: a line drawn just while one of these pieces is tapped (the governor filling a Senate seat). */
@@ -1973,7 +1976,7 @@ function layoutMap(view) {
     const [q1, q2] = pts.slice(-2), dx = Math.sign(q2[0] - q1[0]), dy = Math.sign(q2[1] - q1[1]);
     pts[pts.length - 1] = [q2[0] - dx, q2[1] - dy];
     const d = pts.map(([x, y], i) => i ? (Math.abs(x - pts[i - 1][0]) < 0.5 ? `V${r1(y)}` : `H${r1(x)}`) : `M${r1(x)} ${r1(y)}`).join('');
-    if (kind === 'c') p += `<path d="${d}" class="halo"/>`;
+    if (kind === 'c' && !o.pair) p += `<path d="${d}" class="halo"/>`;
     p += `<path d="${d}" class="${kind}${on}" data-a="${esc(a)}" data-b="${esc(b)}" marker-end="url(#${kind}${on ? 'on' : ''}-${id})"/>`;
     /* Boxes cover the lines, so a line that starts or ends at a piece inside a box (the General Assembly's House) is drawn
        again on top, clipped to that box: it then visibly leaves the piece itself, not the box's edge. */
@@ -1989,15 +1992,33 @@ function layoutMap(view) {
     const sg = segs[Math.min(si, segs.length - 1)], vert = Math.abs(sg[0][0] - sg[1][0]) < 0.5;
     const t = o.lt ?? (vert ? o.ly : o.lx) ?? 0.5, side = o.lab && (vert ? 'rl' : 'ab').includes(o.lab) ? o.lab : vert ? 'r' : 'a';
     const lx = sg[0][0] + (sg[1][0] - sg[0][0]) * t, ly = sg[0][1] + (sg[1][1] - sg[0][1]) * t;
-    labs += `<span class="wl ${side} ${kind}${on}" style="left:${Math.round(lx)}px;top:${Math.round(ly)}px${o.w ? `;max-width:${o.w}px` : ''}"><span>${esc(text)}</span></span>`;
+    if (o.pair) { (pairs[o.pair] = pairs[o.pair] || []).push({pts, on, kind, text, o, side, lx, ly, li: labs.length}); labs.push(''); continue; }
+    labs.push(`<span class="wl ${side} ${kind}${on}" style="left:${Math.round(lx)}px;top:${Math.round(ly)}px${o.w ? `;max-width:${o.w}px` : ''}"><span>${esc(text)}</span></span>`);
+  }
+  /* A check and its answer (a veto and its override) run side by side in one lane between the two boxes, with the votes
+     it takes to override between their arrows. The upper arrow's label goes above the lane, the lower one's below it. */
+  let lanes = '';
+  for (const P of Object.values(pairs)) {
+    const pad = 11, flat = P.length === 2 && P.every(e => e.pts.length === 2 && Math.abs(e.pts[0][1] - e.pts[1][1]) < 0.5);
+    if (flat) P.sort((u, v) => u.pts[0][1] - v.pts[0][1]);
+    P.forEach((e, i) => {
+      const side = flat ? (i ? 'b' : 'a') : e.side, ly = flat ? e.pts[0][1] + (i ? pad : -pad) : e.ly;
+      labs[e.li] = `<span class="wl ${side} ${e.kind}${e.on}" style="left:${Math.round(e.lx)}px;top:${Math.round(ly)}px${e.o.w ? `;max-width:${e.o.w}px` : ''}"><span>${esc(e.text)}</span></span>`;
+    });
+    if (!flat) continue;
+    const [u, v] = P, y1 = u.pts[0][1], y2 = v.pts[0][1], xs = e => e.pts.map(q => q[0]), on = u.on || v.on;
+    const L = Math.max(Math.min(...xs(u)), Math.min(...xs(v))), R = Math.min(Math.max(...xs(u)), Math.max(...xs(v)));
+    lanes += `<rect class="lane${on}" x="${r1(L)}" y="${r1(y1 - pad)}" width="${r1(R - L)}" height="${r1(y2 - y1 + 2 * pad)}" rx="9"/>`;
+    const thr = u.o.thr || v.o.thr, pt = u.o.pt ?? v.o.pt ?? 0.5;
+    if (thr) labs.push(`<span class="wpill${on}" style="left:${Math.round(L + (R - L) * pt)}px;top:${Math.round((y1 + y2) / 2)}px">${TWOWAY}<span>${esc(thr)}</span></span>`);
   }
   const svg = box.querySelector('.gwires'), W = box.offsetWidth, H = box.offsetHeight;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
   const mk = (n, c) => `<marker id="${n}-${id}" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="${c}"/></marker>`;
-  svg.innerHTML = `<defs>${mk('w', 'ah')}${mk('won', 'ahon')}${mk('c', 'ahc')}${mk('con', 'ahcon')}</defs>` + p;
+  svg.innerHTML = `<defs>${mk('w', 'ah')}${mk('won', 'ahon')}${mk('c', 'ahc')}${mk('con', 'ahcon')}</defs>` + lanes + p;
   const svgTop = box.querySelector('.gwires.top');
   if (svgTop) { svgTop.setAttribute('viewBox', `0 0 ${W} ${H}`); svgTop.setAttribute('width', W); svgTop.setAttribute('height', H); svgTop.innerHTML = `<defs>${clips}</defs>${top}`; }
-  box.querySelector('.glabels').innerHTML = labs;
+  box.querySelector('.glabels').innerHTML = labs.join('');
   box.classList.toggle('picked', !!sel);
   /* The view: starts with the whole map in the frame; zoom and position stay put while you tap around. */
   const st = MVIEW[id] || (MVIEW[id] = {}), fs = !!view.closest('.gmapsec.fs');

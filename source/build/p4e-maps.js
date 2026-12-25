@@ -270,13 +270,13 @@ const MAPS = {
         chosen: 'Appointed by the governor, who can remove them.',
         checks: [V('gov', 'appoints', 'The governor appoints and can remove them.'), V('ga', 'funds', 'The General Assembly funds their departments and writes the laws they carry out.')]},
       courts: {t: 'Appellate courts', ab: 'Supreme Court', s: '8-year terms', parts: ['tnsc', 'tnapp'], partsRow: 1, offices: ['tn-supreme-court'], kind: 'court', by: 'governor', clab: 'Named by',
-        listNote: 'The app lists the five Supreme Court justices; the 24 appeals court judges are listed on tncourts.gov. Judges have no party, so the bars show the party of the governor who appointed each.',
+        listNote: 'The app lists the five Supreme Court justices; the 24 appeals court judges are listed on tncourts.gov. Judges serve without a party label, so the letter by each name is the party of the governor who appointed them.',
         role: 'The Supreme Court and the two appeals courts hear appeals and decide what the state constitution and laws mean.',
         chosen: 'The governor appoints; the legislature has 60 days to reject; then voters keep or remove each judge in a yes/no retention vote at the next August election and every eight years. No more than two of the five justices may come from the same grand division of the state.',
         checks: [V('gov', 'appoints', 'The governor appoints its judges.'), V('ga', 'confirms', 'The legislature confirms appointees and can remove a judge with two-thirds of each chamber.'), V('voters', 'retention vote', 'Voters keep or remove each judge in retention votes.')],
         powers: [V('gov', 'can rule against', 'Can strike down actions of the governor and state agencies that break the law or the constitution.'), V('ga', 'can strike down', 'Can strike down state laws that break the constitution.'), V('ag', 'appoints', 'The Supreme Court appoints the Attorney General for eight years.')]},
       tnsc: {t: 'Tennessee Supreme Court', ab: 'Supreme Court', s: '5 justices', offices: ['tn-supreme-court'], kind: 'court', by: 'governor', clab: 'Named by',
-        listNote: 'Judges have no party, so the bars show the party of the governor who appointed each justice.',
+        listNote: 'Justices serve without a party label, so the letter by each name is the party of the governor who appointed them.',
         role: 'The state\u2019s highest court has the final word on what the state constitution and laws mean, and it alone appoints the Attorney General.',
         chosen: 'The governor appoints; the legislature has 60 days to reject; then voters keep or remove each justice in a yes/no retention vote at the next August election and every eight years. No more than two of the five may come from the same grand division of the state.',
         checks: [V('gov', 'appoints', 'The governor appoints the justices.'), V('ga', 'confirms', 'The legislature can reject an appointee within 60 days, and can remove a justice with two-thirds of each chamber.'), V('voters', 'retention vote', 'Voters keep or remove each justice in retention votes.')],
@@ -366,7 +366,7 @@ const MAPS = {
         chosen: 'Nominated by the president and confirmed by the Senate; they serve at the president\u2019s pleasure.',
         checks: [V('pres', 'appoints', 'The president appoints and can remove them.'), V('senate', 'confirms', 'The Senate must confirm them.'), V('leg', 'controls funding', 'Congress funds their departments; the House can impeach department heads and the Senate tries them.')]},
       scotus: {t: 'Supreme Court', s: ['9 justices, serve for life', 'Final word on the Constitution'], offices: ['us-supreme-court'], kind: 'court', by: 'president', clab: 'Named by',
-        listNote: 'Judges have no party, so the bars show the party of the president who nominated each justice.',
+        listNote: 'Justices serve without a party label, so the letter by each name is the party of the president who nominated them.',
         role: 'The nation\u2019s highest court. It takes appeals from the lower federal courts and from state supreme courts on federal questions. Its rulings on federal law bind every other court.',
         chosen: 'The president nominates and the Senate confirms. Justices serve for life during good behavior; Congress can remove one only by impeachment.',
         checks: [V('pres', 'nominates', 'The president nominates every justice.'), V('senate', 'confirms', 'The Senate confirms or rejects them.'), V('house', 'can impeach', 'The House can impeach a justice; the Senate holds the trial.')],
@@ -530,11 +530,12 @@ function mapPanel(id, nid) {
   const item = (v, out) => v[0] && M.nodes[v[0]] ? `<button class="chk" data-act="mnode" data-map="${esc(id)}" data-id="${esc(v[0])}">${out ? `${esc(v[1])} \u2192 <b>${esc(M.nodes[v[0]].t)}</b>` : `<b>${esc(M.nodes[v[0]].t)}</b> ${esc(v[1])}`}${ICON.right}<small>${esc(v[2])}</small></button>` : `<p class="chk plain"><small>${esc(v[2])}</small></p>`;
   const par = parentOf(M, nid);
   let h = `<div class="mpanel" aria-live="polite">${par ? `<p class="kick">${esc(M.nodes[par].t)}</p>` : ''}<div class="hd2"><h4>${esc(n.t)}</h4><button class="tbtn" data-act="mclear" data-map="${esc(id)}" aria-label="Close">${ICON.x}</button></div><p>${esc(n.role)}</p>`;
+  if (n.chosen) h += `<h5>How it\u2019s chosen</h5><p>${esc(n.chosen)}</p>`;
   if (n.checks && n.checks.length) h += `<h5>Checks on it</h5>` + n.checks.map(v => item(v)).join('');
   if (n.powers && n.powers.length) h += `<h5>What it does</h5>` + n.powers.map(v => item(v, true)).join('');
   if (kidsOf(n)) h += `<h5>What\u2019s in it</h5>` + kidsOf(n).map(k => `<button class="chk" data-act="mnode" data-map="${esc(id)}" data-id="${esc(k)}"><b>${esc(M.nodes[k].t)}</b>${ICON.right}<small>${lines(M.nodes[k]).replace(/<br>/g, ' \u00b7 ')}</small></button>`).join('');
   h += `<div class="btns col">`;
-  if (n.offices || n.chosen) h += `<button class="btn pri" data-act="gnode" data-map="${esc(id)}" data-id="${esc(nid)}">${ICON.people}${n.offices ? `Who\u2019s in it${hs.length ? ' (' + hs.length + ')' : ''}, and more` : 'More about it'}</button>`;
+  if (n.offices) h += `<button class="btn pri" data-act="gnode" data-map="${esc(id)}" data-id="${esc(nid)}">${ICON.people}Who\u2019s in it${hs.length ? ' (' + hs.length + ')' : ''}</button>`;
   if (n.open && id === 'overview') h += `<button class="btn" data-act="lv" data-id="${esc(lvOf(n.open))}">${ICON.search}Open the ${esc(n.t)} map</button>`;
   if (n.kind === 'voters') h += `<a class="btn" href="#me">${ICON.pin}Find your districts</a>`;
   return h + '</div></div>';
@@ -870,37 +871,42 @@ function bindView(view, id) {
 let mapTimer = 0;
 window.addEventListener('resize', () => { clearTimeout(mapTimer); mapTimer = setTimeout(drawMaps, 120); });
 
-/* Details for one box: everything in the panel, plus the people in it, their parties, time in office and next election. */
+/* Who holds the seats in a box. What the box does, who checks it and how it's chosen are on the map's panel, so this sheet
+   is only the people: grouped by party, each with a party letter (on courts, the party of who named them) and how long
+   they've held the seat. */
+const PLETTER = {R: 'R', D: 'D', I: 'I', N: 'NP', U: '?', V: '\u2013'};
+const pbadge = (n, k) => `<span class="pty sm p${k}${n.by && ADJ[k] ? ' by' : ''}" aria-hidden="true">${PLETTER[k]}</span>`;
+function memberRow(sh, n, k, x) {
+  const nl = x.vacant ? null : nextLine(x), tn = tenure(x);
+  const who = n.by && ADJ[k] ? 'named by ' + (k === 'I' ? 'an ' : 'a ') + ADJ[k] + ' ' + n.by : PNAME[k];
+  const sub = x.vacant ? [x.note] : [x.since ? 'Since ' + x.since : '', nl ? nl[0] + ': ' + nl[1] : ''];
+  /* In a box with one kind of seat the sheet's title already names it, so a row only says which seat. */
+  const seat = (n.offices || []).length === 1 ? [x.district ? dLabel(x) : '', x.title].filter(Boolean).join(' \u00b7 ') : offOf(x).label + (x.district ? ', ' + dLabel(x) : '') + (x.title ? ' \u00b7 ' + x.title : '');
+  return `<button class="mrow prow" data-act="off" data-id="${esc(x.id)}" data-from="${esc(sh.map + '|' + sh.id)}">${pbadge(n, k)}<span class="pm"><b>${esc(x.name)}</b><span class="sr-only">, ${esc(who)}</span>${seat ? `<small>${esc(seat)}</small>` : ''}${sub.filter(Boolean).map(t => `<small>${esc(t)}</small>`).join('')}</span>${tn ? `<span class="ten"><b aria-hidden="true">${esc(tn[0])}</b><small aria-hidden="true">in office</small><span class="sr-only">, ${esc(tn[1])} in office</span></span>` : ''}${ICON.right}</button>`;
+}
 function sGnode(sh) {
   const M = MAPS[sh.map], n = M && M.nodes[sh.id];
   if (!n) return '';
   const lvName = {overview: 'The big picture', city: 'City of Chattanooga', county: 'Hamilton County', state: 'State of Tennessee', federal: 'Federal government'}[sh.map];
   const par = parentOf(M, sh.id);
   let h = `<div class="shead"><div><p class="kick">${esc(lvName + (par ? ' \u00b7 ' + M.nodes[par].t : ''))}</p><h2 id="sh-t">${esc(n.t)}</h2></div><button class="x" data-act="close" aria-label="Close">${ICON.x}</button></div>`;
-  if (n.s) h += `<p class="mlines">${lines(n)}</p>`;
-  const cs = comps(n, true);
-  if (cs.length) h += `<div class="mbig">${cs.map(([lab, c, total]) => c ? `<p><b>${esc(lab || 'Right now')}</b>${total ? ` <small>(${total} seats)</small>` : ''}</p>${bar(c)}<p class="small">${PKEYS.filter(k => c[k]).map(k => `<span class="lk"><i class="pseg s${k}"></i>${c[k]} ${esc(legendWord(n, k, c[k]))}</span>`).join(' ')}</p>` : '').join('')}${n.split && cs.some(r => r[2]) ? `<p class="muted small">Party totals from the Settings tab${checkedOn() ? ', checked ' + esc(checkedOn()) : ''}.</p>` : ''}</div>`;
-  h += `<h3>What it does</h3><p>${esc(n.role)}</p>`;
-  if (n.chosen) h += `<h3>How it\u2019s chosen</h3><p>${esc(n.chosen)}</p>`;
-  const jump = (v, out) => v[0] && M.nodes[v[0]] ? `<button class="chk" data-act="gnode" data-map="${esc(sh.map)}" data-id="${esc(v[0])}" data-from="${esc(sh.id)}">${out ? `${esc(v[1])} \u2192 <b>${esc(M.nodes[v[0]].t)}</b>` : `<b>${esc(M.nodes[v[0]].t)}</b> ${esc(v[1])}`}${ICON.right}<small>${esc(v[2])}</small></button>` : `<p class="chk plain"><small>${esc(v[2])}</small></p>`;
-  if (kidsOf(n)) h += `<h3>What\u2019s in it</h3>${kidsOf(n).map(k => `<button class="chk" data-act="gnode" data-map="${esc(sh.map)}" data-id="${esc(k)}" data-from="${esc(sh.id)}"><b>${esc(M.nodes[k].t)}</b>${ICON.right}<small>${lines(M.nodes[k]).replace(/<br>/g, ' \u00b7 ')}</small></button>`).join('')}`;
-  if (n.checks && n.checks.length) h += `<h3>Checks on it</h3>${n.checks.map(v => jump(v)).join('')}`;
-  if (n.powers && n.powers.length) h += `<h3>What it does</h3>${n.powers.map(v => jump(v, true)).join('')}`;
-  if (n.chips) h += `<h3>Its pieces</h3><div class="gchips big">${n.chips.map(ch => chipHtml(n.open, ch, true)).join('')}</div>`;
-  if (n.offices) {
+  if (!n.offices) {
+    /* Nobody to list (an old link): say what the box is instead of showing an empty sheet. */
+    h += `<p>${esc(n.role)}</p>${n.chosen ? `<p class="muted">${esc(n.chosen)}</p>` : ''}`;
+  } else {
     const hs = holdersOf(n).sort((a, b) => PKEYS.indexOf(pkey(a, n)) - PKEYS.indexOf(pkey(b, n)) || (a.district || '').localeCompare(b.district || '', undefined, {numeric: true}));
-    h += `<h3>Who\u2019s in it now</h3>`;
-    if (n.split) h += `<p class="muted small">The app lists the members who represent Hamilton County. The bars above count every seat once the Settings tab has the totals.</p>`;
+    const ppl = hs.filter(x => !x.vacant).length;
+    h += `<h3 class="whoh">Who\u2019s in it now${ppl ? ` <small>(${ppl})</small>` : ''}</h3>`;
+    if (n.split) h += `<p class="muted small">The app lists the members who represent Hamilton County.</p>`;
     if (n.listNote) h += `<p class="muted small">${esc(n.listNote)}</p>`;
+    if (n.by && !n.listNote && hs.some(x => ADJ[pkey(x, n)])) h += `<p class="muted small">Judges serve without a party label, so the letter by each name is the party of the ${esc(n.by)} who named them.</p>`;
     if (!hs.length) h += '<p class="muted">No one is listed yet.</p>';
     for (const k of PKEYS) {
       const g = hs.filter(x => pkey(x, n) === k);
       if (!g.length) continue;
-      h += `<p class="pgh"><i class="pseg s${k}"></i>${esc(groupWord(n, k))} <small>(${g.length})</small></p>`;
-      h += g.map(x => { const nl = x.vacant ? null : nextLine(x); return `<button class="mrow" data-act="off" data-id="${esc(x.id)}" data-from="${esc(sh.map + '|' + sh.id)}"><span><b>${esc(x.name)}</b><small>${esc(offOf(x).label + (x.district ? ', ' + dLabel(x) : '') + (x.title ? ' \u00b7 ' + x.title : ''))}</small><small>${esc([x.since ? 'In office since ' + x.since : '', nl ? nl[0] + ': ' + nl[1] : ''].filter(Boolean).join(' \u00b7 ') || (x.vacant ? x.note : ''))}</small></span>${ICON.right}</button>`; }).join('');
+      h += `<p class="pgh"><i class="pseg s${k}"></i>${esc(groupWord(n, k))} <small>(${g.length})</small></p>` + g.map(x => memberRow(sh, n, k, x)).join('');
     }
   }
-  if (par && sh.from !== par) h += `<h3>Part of</h3><button class="chk" data-act="gnode" data-map="${esc(sh.map)}" data-id="${esc(par)}" data-from="${esc(sh.id)}"><b>${esc(M.nodes[par].t)}</b>${ICON.right}<small>${lines(M.nodes[par]).replace(/<br>/g, ' \u00b7 ')}</small></button>`;
   h += `<div class="foot">${sh.from && M.nodes[sh.from] ? `<button class="btn ghost" data-act="gnode" data-map="${esc(sh.map)}" data-id="${esc(sh.from)}">${ICON.left}Back to ${esc(M.nodes[sh.from].t)}</button>` : ''}<button class="btn ghost" data-act="close">Close</button></div>`;
   return h;
 }

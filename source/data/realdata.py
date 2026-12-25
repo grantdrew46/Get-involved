@@ -478,6 +478,24 @@ OFFICIALS = (
     ]
 )
 
+# When each person took their current seat, for the "time in office" shown beside their name. Checked in Dec 2026 against
+# county, court and state pages (hamiltontn.gov, tncourts.gov, tn.gov, hcde.org) and local news where those pages are silent.
+# An earlier stint in the same seat is noted in parentheses; the time shown counts the current one.
+SINCE = {
+    'hc1': 'Sept 2022', 'hc2': 'Sept 2018', 'hc3': 'Jan 2023 (also May to Aug 2022)', 'hc4': 'March 2006',
+    'hc5': 'Sept 2026 (also 2018 to 2022)', 'hc6': 'Sept 2018', 'hc7': 'Sept 2022', 'hc8': 'Sept 2026',
+    'hc9': 'June 2021', 'hc10': 'Sept 2022', 'hc11': 'Sept 2026',
+    'hullander': 'Sept 2010', 'gravitt': 'Sept 2018', 'behler': 'Sept 2010', 'robertson': 'Jan 2022',
+    'campbell': 'Feb 2022', 'tarwater': 'Sept 2023',
+    'judge-chancery-1': 'Sept 2014', 'judge-chancery-2': '2010', 'judge-circuit-1': 'Sept 2014', 'judge-circuit-2': 'May 2025',
+    'judge-circuit-3': 'Sept 2024', 'judge-circuit-4': 'Dec 2017', 'judge-criminal-1': 'Sept 2006', 'judge-criminal-2': 'Sept 2022',
+    'judge-criminal-3': 'Sept 2022', 'judge-sessions-1': '2006', 'judge-sessions-2': 'Sept 2024', 'judge-sessions-3': 'Sept 2022',
+    'judge-sessions-4': 'Dec 2012', 'judge-juvenile': 'May 2013',
+}
+for _x in OFFICIALS:
+    if not _x['since'] and _x['id'] in SINCE:
+        _x['since'] = SINCE[_x['id']]
+
 # ---------- elections ----------
 # Dates either posted by an election office ('official') or fixed by state law ('law': the first Thursday in August,
 # the Tuesday after the first Monday in November, and so on). 'seats' lists what is on the ballot, so the app can

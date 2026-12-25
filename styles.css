@@ -445,7 +445,22 @@ html.mapfs,html.mapfs body{overflow:hidden}
 .chk small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
 .chk.plain{cursor:default}
 .mrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);padding:10px 2px;font:inherit;cursor:pointer;min-height:52px}
-.mrow span{flex:1;min-width:0}
+.mrow>span{flex:1;min-width:0}
+/* A member row: party letter, name and seat, then time in office at the right edge. */
+.mrow.prow{align-items:center;gap:12px;padding:12px 2px;min-height:64px}
+.mrow>.pty.sm,.mrow>.ten{flex:none}
+.pty.sm{width:36px;height:36px;border-radius:11px;font-size:14px;letter-spacing:.02em}
+.pty.sm.pU{background:var(--panel2);color:var(--mute)}
+.pty.sm.pV{background:repeating-linear-gradient(45deg,var(--panel2) 0 4px,transparent 4px 8px);color:var(--mute);box-shadow:inset 0 0 0 1px var(--line)}
+.pty.sm.by{background:transparent;border:2px solid currentColor}
+.pty.sm.by.pR{color:#b3202f;color:light-dark(#b3202f,#ff8f99)}
+.pty.sm.by.pD{color:#1f5fbf;color:light-dark(#1f5fbf,#8db4ff)}
+.pty.sm.by.pI{color:#6b4fbb;color:light-dark(#6b4fbb,#c0aeff)}
+.mrow .pm b{display:block;font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.mrow .ten{text-align:right;line-height:1.15;min-width:52px}
+.mrow .ten b{display:block;font-size:16px;font-weight:800;white-space:nowrap;color:var(--ink)}
+.mrow .ten small{font-size:12px;white-space:nowrap}
+.whoh small{font-weight:600;color:var(--mute)}
 .mrow small{display:block;color:var(--mute);font-size:14px}
 .mrow svg{flex:none;color:var(--mute)}
 @media(max-width:719px){.card::before{content:'';display:block;width:44px;height:5px;border-radius:3px;background:var(--line);margin:-4px auto 12px}}

@@ -88,6 +88,35 @@ const checkedOn = () => { const d = isYmd((C.facts || {}).checked) ? C.facts.che
 const isCurrent = x => (!x.from || x.from <= today()) && (!x.until || x.until > today());
 const isIncoming = x => !!x.from && x.from > today();
 const shown = x => isCurrent(x) || isIncoming(x);
+/* When someone took their seat: the month and year from "In office since" (Sept 2022, March 2006, 2010-01, 1/15/2019,
+   or a year alone), or else the day they took office. Month -1 means only the year is known. */
+const MON3 = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+function startYm(x) {
+  const s = String(x.since || '').trim();
+  let m = s.match(/^(\d{4})-(\d{1,2})\b/);
+  if (m && +m[2] >= 1 && +m[2] <= 12) return [+m[1], +m[2] - 1];
+  m = s.match(/^(\d{1,2})\/(?:\d{1,2}\/)?(\d{4})\b/);
+  if (m && +m[1] >= 1 && +m[1] <= 12) return [+m[2], +m[1] - 1];
+  m = s.match(/^([A-Za-z]{3,})\.?\s+(?:\d{1,2},?\s+)?(\d{4})\b/);
+  if (m && MON3.includes(m[1].slice(0, 3).toLowerCase())) return [+m[2], MON3.indexOf(m[1].slice(0, 3).toLowerCase())];
+  m = s.match(/^(\d{4})\b/);
+  if (m) return [+m[1], -1];
+  return isYmd(x.from) ? [+x.from.slice(0, 4), +x.from.slice(5, 7) - 1] : null;
+}
+/* How long someone has held their seat, counted to today: [short ("7 yrs", "4 mo", "New"), in words ("7 years")].
+   Whole years; under a year, months. An earlier stint in the same seat isn't counted. */
+function tenure(x) {
+  const st = x && !x.vacant && isCurrent(x) ? startYm(x) : null;
+  if (!st || st[0] < 1900) return null;
+  const t = today(), ny = +t.slice(0, 4), nm = +t.slice(5, 7) - 1;
+  const months = st[1] < 0 ? (ny - st[0]) * 12 : (ny - st[0]) * 12 + nm - st[1];
+  if (months < 0) return null;
+  if (st[1] < 0 && months < 12) return ['<1 yr', 'under a year'];
+  if (months < 1) return ['New', 'under a month'];
+  if (months < 12) return [months + ' mo', months + (months === 1 ? ' month' : ' months')];
+  const y = Math.floor(months / 12);
+  return [y + (y === 1 ? ' yr' : ' yrs'), y + (y === 1 ? ' year' : ' years')];
+}
 /* "Seats" on a ballot, written like "school-board 1,2,4,7; state-senate even; us-senate class 1". */
 function parseSeats(str) {
   return String(str || '').split(/;|\n/).map(t => t.trim().toLowerCase()).filter(Boolean).map(t => {

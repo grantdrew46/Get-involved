@@ -3,7 +3,7 @@ full screen. Covers boxes and labeled arrows (no label over another label, a box
 crossing lines), party bars, tapping a box (its arrows light up, related boxes get tags), the federal map's three
 branch frames, the big picture's pieces, the member lists, zoom buttons, mouse drag, touch pinch and pan, full screen
 with Back, and redrawing on resize."""
-import asyncio, functools, http.server, os, re, shutil, sys, tempfile, threading, urllib.parse
+import asyncio, datetime, functools, http.server, os, re, shutil, sys, tempfile, threading, urllib.parse, zoneinfo
 from playwright.async_api import async_playwright
 
 ROOT, FIX, OUT = sys.argv[1:4]
@@ -248,19 +248,27 @@ async def main():
         ok(tg['n'] >= 5 and tg['hit'] == 0 and tg['out'] == 0, 'check tags never overlap and stay inside their own boxes')
         await pg.locator('.mpanel .chk', has_text='overrides veto').click(); await pg.wait_for_timeout(500)
         ok((await pg.locator('.mpanel h4').inner_text()) == 'General Assembly' and await pg.locator('.gnode[data-n="ga"].on').count() == 1, 'tapping a check jumps to the other box')
+        gpan = await pg.locator('.mpanel').inner_text(); gbtn = await pg.locator('.mpanel [data-act="gnode"]').inner_text()
+        ok('How it\u2019s chosen' in gpan and 'Voters elect senators' in gpan and gbtn.startswith('Who\u2019s in it (') and 'and more' not in gbtn, 'the panel says how a body is chosen, and its button just opens who\u2019s in it')
         await pg.locator('.mpanel [data-act="gnode"]').click(); await pg.wait_for_timeout(300)
         rows = await pg.locator('#sheet .mrow').count()
-        bars = await pg.locator('#sheet .mbig .pbar').count()
-        lines = await pg.locator('#sheet .mlines').inner_text()
-        print('D GA sheet: members', rows, '| bars', bars, '| lines', lines.replace('\n', ' / '))
-        ok(rows >= 5 and bars == 2 and 'Senate picks Lt. Gov.' in lines, 'Who\u2019s in it lists members under both chamber bars, with the box\u2019s lines on top')
+        extra = await pg.locator('#sheet .mbig, #sheet .mlines, #sheet .chk, #sheet .gchips').count()
+        stext = await pg.locator('#sheet').inner_text()
+        mem = await pg.evaluate("[...document.querySelectorAll('#sheet .mrow')].map(r => [r.querySelector('.pm b').textContent, (r.querySelector('.pty') || {}).textContent || '', (r.querySelector('.pty') || {className: ''}).className, (r.querySelector('.ten b') || {}).textContent || '', (r.querySelector('.ten .sr-only') || {}).textContent || '', r.querySelector('.pm .sr-only') ? r.querySelector('.pm .sr-only').textContent : ''])")
+        print('D GA sheet:', rows, 'members | extra', extra, '|', mem[:3])
+        ok(rows >= 5 and extra == 0 and not any(w in stext for w in ['What it does', 'Checks on it', 'How it\u2019s chosen', 'Part of']), 'Who\u2019s in it shows only the members, with nothing about what the body does')
+        ok(all(m[1] in ('R', 'D') and ('pR' in m[2]) == (m[1] == 'R') and m[5] in (', Republican', ', Democrat') for m in mem), 'each member has a red R or blue D next to their name, read out as the party')
+        ok(all(re.fullmatch(r'(\d+ yrs?|\d+ mo|New|<1 yr)', m[3]) and m[4].endswith(' in office') for m in mem), 'each member shows how long they have served, with words for screen readers')
+        sizes = await pg.evaluate("(() => { const r = document.querySelector('#sheet .mrow'), b = r.querySelector('.pty').getBoundingClientRect(), t = r.querySelector('.ten').getBoundingClientRect(), n = r.querySelector('.pm b').getBoundingClientRect(), rr = r.getBoundingClientRect(); return [b.width, b.height, Math.round(t.right - rr.right), n.left > b.right, t.left >= n.right - 1, rr.height]; })()")
+        print('D row sizes:', sizes)
+        ok(sizes[0] >= 34 and sizes[1] >= 34 and sizes[3] and sizes[4] and sizes[5] >= 60, 'the party letter, name and time in office sit side by side at a tappable size')
         await pg.locator('#sheet .mrow').first.click(); await pg.wait_for_timeout(300)
         back = pg.locator('#sheet [data-act="gnode"]', has_text='Back to General Assembly')
         ok(await back.count() == 1, 'an official opened from the list has a way back')
+        otext = await pg.locator('#sheet').inner_text()
+        ok('Time in office' in otext, 'an official\u2019s details say how long they have served')
         await back.click(); await pg.wait_for_timeout(300)
-        ok((await pg.locator('#sh-t').inner_text()) == 'General Assembly', 'Back returns to the General Assembly details')
-        await pg.locator('#sheet .chk', has_text='Governor').first.click(); await pg.wait_for_timeout(300)
-        ok((await pg.locator('#sh-t').inner_text()) == 'Governor' and await pg.locator('#sheet [data-act="gnode"]', has_text='Back to General Assembly').count() == 1, 'details can jump to another box and back')
+        ok((await pg.locator('#sh-t').inner_text()) == 'General Assembly' and await pg.locator('#sheet .mrow').count() == rows, 'Back returns to the General Assembly members')
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
 
         await pg.locator('.lvchips [data-id="county"]').click(); await pg.wait_for_timeout(300)
@@ -294,6 +302,18 @@ async def main():
         await pg.locator('#sheet .mrow', has_text='Barry Steelman').click(); await pg.wait_for_timeout(300)
         jt = await pg.locator('#sheet').inner_text()
         ok('Write to them' not in jt and 'discuss cases' in jt, 'a judge\u2019s details offer no message drafts')
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
+        # The member list: a party letter and time in office for every commissioner, counted from each start date
+        await pg.locator('.gnode[data-n="comm"]').click(); await pg.wait_for_timeout(250)
+        await pg.locator('.mpanel [data-act="gnode"]').click(); await pg.wait_for_timeout(300)
+        cm_rows = await pg.evaluate("[...document.querySelectorAll('#sheet .mrow')].map(r => [r.querySelector('.pm b').textContent, r.querySelector('.pty').textContent, (r.querySelector('.ten b') || {}).textContent || '', r.textContent])")
+        now = datetime.datetime.now(zoneinfo.ZoneInfo('America/New_York'))
+        mk = ((now.year - 2006) * 12 + now.month - 3) // 12
+        mack = next(r for r in cm_rows if r[0] == 'Warren Mackey'); get = next(r for r in cm_rows if r[0] == 'Katherlyn Geter')
+        print('E commission:', len(cm_rows), 'members |', mack[1:3], '|', get[1:3])
+        ok(len(cm_rows) == 11 and sorted(r[1] for r in cm_rows) == ['D'] * 5 + ['R'] * 6 and all(r[2] for r in cm_rows), 'the County Commission lists all 11 members, each with a party letter and time in office')
+        ok(mack[1] == 'D' and mack[2] == f'{mk} yrs' and 'Since March 2006' in mack[3], 'time in office counts from the start date (Warren Mackey, since March 2006)')
+        ok('also 2018 to 2022' in get[3] and re.fullmatch(r'\d+ (mo|yrs?)', get[2] or ''), 'an earlier stint is noted, and the time shown counts the current one')
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
 
         await pg.locator('.lvchips [data-id="city"]').click(); await pg.wait_for_timeout(300)
@@ -350,16 +370,18 @@ async def main():
         heads = await pg.evaluate("[...document.querySelectorAll('#sheet .pgh')].map(e => e.textContent.trim())")
         print('F justice groups:', heads, '| kicker', kick)
         ok(any('Named by a Republican president' in h and '(6)' in h for h in heads) and any('Named by a Democratic president' in h and '(3)' in h for h in heads), 'the justices are grouped by the party of the president who named them')
-        ok(kick == 'Federal government \u00b7 Judicial branch' and await pg.locator('#sheet .chk', has_text='Judicial branch').count() == 1, 'a part\u2019s details name its branch, with a button to open the branch')
+        jb = await pg.evaluate("[...document.querySelectorAll('#sheet .mrow .pty')].map(e => e.className.includes(' by') ? e.textContent : 'solid')")
+        jkey = await pg.locator('#sheet', has_text='party of the president who nominated them').count()
+        ok(kick == 'Federal government \u00b7 Judicial branch' and await pg.locator('#sheet .chk').count() == 0, 'a part\u2019s member list names its branch on top and holds only the people')
+        ok(sorted(jb) == ['D'] * 3 + ['R'] * 6 and jkey == 1, 'justices get outlined letters for the party of the president who named them, with a note saying so')
         await pg.locator('#sheet .mrow', has_text='Elena Kagan').click(); await pg.wait_for_timeout(300)
         kt = await pg.locator('#sheet').inner_text()
         ok('A Democratic president' in kt and 'For life' in kt and 'Write to them' not in kt, 'a justice\u2019s details show who appointed them and the life term')
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
-        await pg.locator('.mpanel [data-act="gnode"]').click(); await pg.wait_for_timeout(300)
-        await pg.locator('#sheet .chk', has_text='Judicial branch').click(); await pg.wait_for_timeout(300)
-        bt = await pg.locator('#sheet').inner_text()
-        ok('What\u2019s in it' in bt and 'Courts of appeals' in bt and 'Back to Supreme Court' in bt, 'the branch\u2019s details list its parts and lead back to where you came from')
-        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
+        await pg.locator('.gframe[data-g="jud"] .gflab').click(); await pg.wait_for_timeout(300)
+        bt = await pg.locator('.mpanel').inner_text()
+        print('F branch panel:', bt.replace('\n', ' / ')[:300], '| member button', await pg.locator('.mpanel [data-act="gnode"]').count())
+        ok('What\u2019s in it' in bt and 'Courts of appeals' in bt and 'How it\u2019s chosen' in bt, 'the branch\u2019s panel lists its parts and says how its judges are chosen')
         await pg.locator('.mpanel [data-act="mclear"]').click(); await pg.wait_for_timeout(250)
 
         # Zoom, drag, pinch

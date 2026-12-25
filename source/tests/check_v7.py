@@ -22,6 +22,8 @@ BASE = 'http://localhost:8799/'
 FAILS, ERRORS = [], []
 # A panel's "how they got the seat" list: each row's names, how and confirmation, joined with ' | '.
 ROWS = r"""[...document.querySelectorAll('.mpanel .appl li')].map(li => [...li.querySelector('span:last-child').children].map(e => e.textContent.trim()).join(' | ').replace(/\u00a0/g, ' '))"""
+GROUPS = r"""[...document.querySelectorAll('.mpanel .aplg')].map(g => [g.querySelector('.aplc').textContent.trim().replace(/\s+/g, ' '), [...g.querySelectorAll('.appl li')].map(li => [...li.querySelector('span:last-child').children].map(e => e.textContent.trim()).join(' | ').replace(/\u00a0/g, ' ')), (g.querySelector(':scope > p.muted') || {}).textContent || ''])"""
+SHEETGROUPS = r"""[...document.querySelectorAll('#sheet .cgrp')].map(g => [g.querySelector('.pgh.ct').textContent.trim(), (g.querySelector('.cabout') || {}).textContent || '', g.querySelectorAll('.mrow').length, (g.querySelector(':scope > p.muted') || {}).textContent || ''])"""
 FACTS = "Object.fromEntries([...document.querySelectorAll('#sheet dl.myd > div')].map(d => [d.querySelector('dt').textContent, d.querySelector('dd').textContent.replace(/\\u00a0/g, ' ')]))"
 # Geometry of the map on screen. Everything scales together, so on-screen overlaps are the drawing's overlaps.
 GEOM = r"""() => {
@@ -277,19 +279,23 @@ async def main():
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
 
         await pg.locator('.gnode[data-n="courts"] > .gtitle').click(); await pg.wait_for_timeout(300)
-        sth = await pg.locator('.mpanel .aplh').inner_text(); stp = await pg.evaluate(ROWS)
+        sth = await pg.locator('.mpanel .aplh').inner_text(); stg = await pg.evaluate(GROUPS); stp = await pg.evaluate(ROWS)
         sbtn = await pg.locator('.mpanel [data-act="gnode"]').inner_text()
-        print('C3 appellate courts:', sth, stp, sbtn)
+        print('C3 appellate courts:', sth, stg, sbtn)
         snames = [x.strip() for r in stp for x in r.split(' | ')[0].split(',')]
         ok(sth == 'Who named the 29 judges serving now' and len(snames) == 29 and len(set(snames)) == 29 and sbtn.endswith('(29)'), 'the appellate courts panel names all 29 judges, and its button counts them')
-        ok(stp[0] == 'Wedemeyer | Named by Gov. Don Sundquist (R) | No legislative vote back then' and 'Dyer | Named by Gov. Bill Haslam (R) | Confirmed by a Republican-led legislature' in stp
-           and stp[-1].endswith('Named by Gov. Bill Lee (R) | Confirmed by a Republican-led legislature') and len(stp[-1].split(' | ')[0].split(',')) == 16
-           and any(r.startswith('Frierson, McBrayer, Bivins') and r.endswith('Named by Gov. Bill Haslam (R) | No legislative vote back then') for r in stp), 'the appellate panel groups judges by governor, oldest first, and says which ones the legislature confirmed')
+        ok([g[0] for g in stg] == ['Tennessee Supreme Court \u00b7 5', 'Court of Appeals \u00b7 12', 'Court of Criminal Appeals \u00b7 12'], 'the appellate panel lists each court under its own name, with how many judges it has')
+        ok(stg[0][1] == ['Bivins | Named by Gov. Bill Haslam (R) | No legislative vote back then', 'S. Campbell, Tarwater, Wagner, Hixson | Named by Gov. Bill Lee (R) | Confirmed by a Republican-led legislature']
+           and stg[2][1][0] == 'Wedemeyer | Named by Gov. Don Sundquist (R) | No legislative vote back then' and 'Dyer | Named by Gov. Bill Haslam (R) | Confirmed by a Republican-led legislature' in stg[2][1]
+           and stg[1][1][-1].endswith('Named by Gov. Bill Lee (R) | Confirmed by a Republican-led legislature') and len(stg[1][1][-1].split(' | ')[0].split(',')) == 6, 'within each court, judges are grouped by governor, oldest first, with which ones the legislature confirmed')
         await pg.locator('.mpanel [data-act="gnode"]').click(); await pg.wait_for_timeout(300)
         srows = await pg.evaluate("[...document.querySelectorAll('#sheet .mrow')].map(r => r.innerText.replace(/\\u00a0/g, ' '))")
         mcc = next(t for t in srows if 'McClarty' in t); usm = next(t for t in srows if 'Usman' in t)
         print('C3 appellate rows:', len(srows), '|', mcc.replace('\n', ' / '), '|', usm.replace('\n', ' / '))
-        ok(len(srows) == 29 and 'Court of Appeals \u00b7 East' in mcc and 'Next selection' not in mcc and 'Named by Gov. Phil Bredesen (D)' in mcc and 'No legislative vote back then' in mcc and 'Confirmed by an R-led legislature' in usm, 'each appeals judge shows the court and section, who named them and whether the legislature confirmed them')
+        ssg = await pg.evaluate(SHEETGROUPS)
+        print('C3 appellate list by court:', ssg)
+        ok(len(srows) == 29 and [g[0] for g in ssg] == ['Tennessee Supreme Court (5)', 'Court of Appeals (12)', 'Court of Criminal Appeals (12)'] and [g[2] for g in ssg] == [5, 12, 12] and all(g[1] for g in ssg), 'the appellate list groups judges under each court\u2019s name and what it handles')
+        ok('Eastern Section' in mcc and 'Court of Appeals' not in mcc and 'Next selection' not in mcc and 'Named by Gov. Phil Bredesen (D)' in mcc and 'No legislative vote back then' in mcc and 'Confirmed by an R-led legislature' in usm, 'each appeals judge shows the section, who named them and whether the legislature confirmed them')
         await pg.locator('#sheet .mrow', has_text='McClarty').click(); await pg.wait_for_timeout(300)
         mcf = await pg.evaluate(FACTS)
         print('C3 judge facts:', mcf)
@@ -324,13 +330,15 @@ async def main():
         ok('11 R' in crt and '4 nonpartisan' in crt and 'Voters elect' not in crt and ['elect, 8-year terms', 'voters', 'courts'] in catt and ['elect countywide', 'voters', 'officers'] in catt, 'local courts show 11 Republicans and 4 nonpartisan Sessions judges, and lines run from the voters to the courts and the elected officers')
         ok('Runs every election' in ec and 'Clerk and Master' in cm and 'chancellors appoint' in labels and 'confirms' in labels, 'the county map shows the Election Commission, the clerk and master, and the commission confirming the mayor\u2019s picks')
         await pg.locator('.gnode[data-n="courts"]').click(); await pg.wait_for_timeout(250)
-        cap = await pg.evaluate(ROWS)
-        caph = await pg.locator('.mpanel .aplh').inner_text(); cpt = await pg.locator('.mpanel').inner_text()
-        print('E courts, how each got the seat:', caph, cap)
+        cap = await pg.evaluate(ROWS); cg = await pg.evaluate(GROUPS)
+        caph = await pg.locator('.mpanel .aplh').inner_text()
+        print('E courts, how each got the seat:', caph, cg)
         cnames = [x.strip() for r in cap for x in r.split(' | ')[0].split(',')]
-        ok(caph == 'How the 15 people serving now first got their seats' and len(cnames) == 15 and cap[0].endswith(' | Elected by voters') and 'Steelman' in cap[0] and 'Wamp' in cap[0]
-           and cap[1:] == ['Statom, Hedrick | Appointed by Gov. Bill Haslam (R)', 'Philyaw, Smith | Appointed by the County Commission (Republican majority)', 'Dunn, Peck | Appointed by Gov. Bill Lee (R)'], 'the courts panel accounts for all 15: who won the seat at the polls and who was appointed first, oldest appointment first')
-        ok('Not listed yet: one General Sessions Judge seat.' in cpt, 'the courts panel says which seat isn\u2019t listed yet, so the count isn\u2019t mistaken for the whole court')
+        ok(caph == 'How the 15 people serving now first got their seats' and len(cnames) == 15
+           and [g[0] for g in cg] == ['Circuit Court \u00b7 4', 'Criminal Court \u00b7 3', 'Chancery Court \u00b7 2', 'General Sessions Court \u00b7 4', 'Juvenile Court \u00b7 1', 'District Attorney \u00b7 1'], 'the courts panel lists each court under its own name, and the counts add up to all 15')
+        ok(cg[0][1] == ['Bennett, McVeagh | Elected by voters', 'Hedrick | Appointed by Gov. Bill Haslam (R)', 'Peck | Appointed by Gov. Bill Lee (R)']
+           and cg[3][1] == ['Sell, Ables | Elected by voters', 'Statom | Appointed by Gov. Bill Haslam (R)', 'Smith | Appointed by the County Commission (Republican majority)'] and cg[5][1] == ['Wamp | Elected by voters'], 'within each court, who won the seat at the polls and who was appointed first')
+        ok(cg[3][2] == 'One of its 5 seats isn\u2019t listed yet.' and not any(g[2] for i, g in enumerate(cg) if i != 3), 'the General Sessions list says one of its seats isn\u2019t listed yet, so the count isn\u2019t mistaken for the whole court')
         await pg.locator('.mpanel [data-act="gnode"]').click(); await pg.wait_for_timeout(300)
         smith = await pg.locator('#sheet .mrow', has_text='Tori Smith').inner_text()
         hed = (await pg.locator('#sheet .mrow', has_text='Kyle E. Hedrick').inner_text()).replace('\xa0', ' ')
@@ -338,7 +346,11 @@ async def main():
         crows = await pg.evaluate("[...document.querySelectorAll('#sheet .mrow')].map(r => r.innerText)")
         ctext = await pg.locator('#sheet').inner_text()
         ok(len(crows) == 15 and all(('First elected by voters' in t) != ('First appointed by' in t) for t in crows) and 'First elected by voters' in next(t for t in crows if 'Steelman' in t), 'every judge\u2019s row says how they first got the seat: elected by voters or appointed')
-        ok('General Sessions races carry no party label, so those judges show NP' in ctext and 'Not listed yet: one General Sessions Judge seat.' in ctext, 'the courts list explains the NP letters and names the seat it doesn\u2019t list yet')
+        csg = await pg.evaluate(SHEETGROUPS)
+        print('E courts list by court:', csg)
+        ok([g[0] for g in csg] == ['Circuit Court (4)', 'Criminal Court (3)', 'Chancery Court (2)', 'General Sessions Court (4)', 'Juvenile Court (1)', 'District Attorney (1)'] and all(g[1] for g in csg), 'the courts list groups people under each court\u2019s name and what it handles')
+        ok('General Sessions races carry no party label, so those judges show NP' in ctext and csg[3][3] == 'One of its 5 seats isn\u2019t listed yet.', 'the courts list explains the NP letters and says which court has a seat it doesn\u2019t list yet')
+        ok('Division I' in next(t for t in crows if 'J.B. Bennett' in t) and 'Circuit Court Judge' not in next(t for t in crows if 'J.B. Bennett' in t), 'a judge\u2019s row names the seat; the court\u2019s heading names the court')
         steel = await pg.locator('#sheet .mrow', has_text='Barry Steelman').inner_text()
         ok('(general)' in smith and '(primary)' not in smith and '(primary)' in steel, 'a nonpartisan Sessions judge\u2019s next election is its general; a partisan judge starts with a primary')
         await pg.locator('#sheet .mrow', has_text='Barry Steelman').click(); await pg.wait_for_timeout(300)
@@ -474,18 +486,32 @@ async def main():
         fsr = await pg.evaluate("(() => { const r = document.querySelector('.gmapsec.fs').getBoundingClientRect(); return [r.left, r.top, r.width, r.height, document.documentElement.classList.contains('mapfs'), !!(history.state && history.state.hubMapFs)]; })()")
         vr = await pg.evaluate("document.querySelector('.gview').getBoundingClientRect().height")
         print('H full screen:', fsr, '| view height', vr)
-        ok(fsr[0] == 0 and fsr[1] == 0 and fsr[2] == 390 and fsr[3] == 844 and fsr[4] and fsr[5] and vr > 700, 'Full screen covers the whole screen, with the map filling it')
+        tb = await pg.evaluate("(() => { const b = document.getElementById('tabs'), r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return [Math.round(r.top), Math.round(r.height), !!(e && e.closest('#tabs'))]; })()")
+        print('H tab bar in full screen:', tb)
+        ok(fsr[0] == 0 and fsr[1] == 0 and fsr[2] == 390 and abs(fsr[1] + fsr[3] - tb[0]) <= 1 and tb[2] and fsr[4] and fsr[5] and vr > 620, 'Full screen fills the screen above the tab bar, which stays showing and tappable')
         await pg.screenshot(path=f'{OUT}/federal-fullscreen.png')
         await pg.locator('.gnode[data-n="house"]').click(); await pg.wait_for_timeout(300)
         mp = await pg.evaluate("(() => { const p = document.querySelector('.gmapsec.fs .mpanel'); if (!p) return null; const r = p.getBoundingClientRect(); return [Math.round(r.bottom), Math.round(r.height), getComputedStyle(p).position]; })()")
         print('H panel in full screen:', mp)
-        ok(mp and mp[0] == 844 and mp[1] <= 422 and mp[2] == 'absolute', 'in full screen a tapped box\u2019s details slide up from the bottom')
+        ok(mp and abs(mp[0] - tb[0]) <= 1 and mp[1] <= 422 and mp[2] == 'absolute', 'in full screen a tapped box\u2019s details slide up from the bottom, just above the tab bar')
         await pg.screenshot(path=f'{OUT}/federal-fullscreen-house.png')
         await pg.go_back(); await pg.wait_for_timeout(400)
         ok(await pg.locator('.gmapsec.fs').count() == 0 and not await pg.evaluate("document.documentElement.classList.contains('mapfs')") and 'learn' in await pg.evaluate('location.hash'), 'Back closes full screen and stays on Learn')
         await pg.locator('.gbtn[data-act="mfs"]').click(); await pg.wait_for_timeout(300)
         await pg.locator('.gclose').click(); await pg.wait_for_timeout(400)
         ok(await pg.locator('.gmapsec.fs').count() == 0 and not await pg.evaluate("document.documentElement.classList.contains('mapfs')"), 'Close leaves full screen')
+        ta = await pg.evaluate("[...document.querySelectorAll('.gview')].map(v => [v.classList.contains('can-pan'), getComputedStyle(v).touchAction])")
+        print('H map touch-action:', ta)
+        ok(ta and all(t == ('none' if cp else 'pan-y') for cp, t in ta), 'a pinch on a map zooms the map, not the whole page, and a zoomed-in map pans under one finger')
+        cdp = await pg.context.new_cdp_session(pg)
+        for zsc in (2, 3):
+            await cdp.send('Emulation.setPageScaleFactor', {'pageScaleFactor': zsc}); await pg.wait_for_timeout(400)
+            zb = await pg.evaluate("(() => { const b = document.getElementById('tabs'), vv = visualViewport, r = b.getBoundingClientRect(); return [vv.scale, r.left - vv.offsetLeft, r.bottom - (vv.offsetTop + vv.height), r.width - vv.width, r.height * vv.scale]; })()")
+            print('H tab bar zoomed in', zsc, zb)
+            ok(zb[0] == zsc and abs(zb[1]) < 1.5 and abs(zb[2]) < 1.5 and abs(zb[3]) < 1.5 and 70 <= zb[4] <= 100, f'zoomed in {zsc}x, the tab bar stays across the bottom of the screen at its usual size')
+        await pg.screenshot(path=f'{OUT}/zoomed-tabs.png')
+        await cdp.send('Emulation.setPageScaleFactor', {'pageScaleFactor': 1}); await pg.wait_for_timeout(400)
+        ok(await pg.evaluate("document.getElementById('tabs').style.transform") == '', 'back at normal zoom the tab bar sits as before')
         await pg.locator('.mpanel [data-act="mclear"]').click(); await pg.wait_for_timeout(200)
 
         await pg.locator('.lvchips [data-id="overview"]').click(); await pg.wait_for_timeout(300)

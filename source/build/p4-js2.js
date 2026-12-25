@@ -161,6 +161,33 @@ function render() {
   if (S.tab === 'learn' && typeof drawMaps === 'function') { drawMaps(); requestAnimationFrame(drawMaps); }
   else if (typeof MAPFS !== 'undefined' && MAPFS) { MAPFS = null; document.documentElement.classList.remove('mapfs'); }
   put(SSn, 'hub.ui', S);
+  keepTabs();
+}
+/* The tab bar stays on screen at any zoom. Pinching zooms the page around a bar that's fixed to the unzoomed page, so
+   the bar would slide out of view: while zoomed in, it's moved to the bottom of what's on screen and drawn at its usual
+   size. Its height goes in --tabsh, so a full-screen map can stop above it. Set up once; it then follows every zoom. */
+function keepTabs() {
+  if (keepTabs.on) return;
+  const bar = $('tabs'), vv = window.visualViewport, root = document.documentElement;
+  if (!bar) return;
+  keepTabs.on = true;
+  let raf = 0;
+  const wide = matchMedia('(min-width: 900px)');
+  const place = () => {
+    raf = 0;
+    root.style.setProperty('--tabsh', bar.offsetHeight + 'px');
+    if (!vv || wide.matches || vv.scale < 1.01) { if (bar.style.transform) bar.style.transform = bar.style.transformOrigin = ''; return; }
+    /* Where the bar sits unzoomed (its bottom edge is the bottom of the page's fixed area), moved to the bottom-left of
+       the zoomed-in view and shrunk by the zoom, so it looks the same size as always. */
+    const H = bar.offsetTop + bar.offsetHeight, L = bar.offsetLeft;
+    bar.style.transformOrigin = '0 100%';
+    bar.style.transform = `translate(${vv.offsetLeft - L}px, ${vv.offsetTop + vv.height - H}px) scale(${1 / vv.scale})`;
+  };
+  const queue = () => { if (!raf) raf = requestAnimationFrame(place); };
+  if (vv) { vv.addEventListener('resize', queue); vv.addEventListener('scroll', queue); }
+  addEventListener('resize', queue);
+  addEventListener('scroll', queue, {passive: true});
+  queue();
 }
 /* One button at the end of every page opens the three ways to help: suggest an event, report a problem, suggest a change. */
 function helpBtn() {

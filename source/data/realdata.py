@@ -284,6 +284,19 @@ for k, hon in {'city-mayor': 'Mayor', 'city-council': 'Councilmember', 'county-m
                'district-attorney': 'General', 'tn-supreme-court': 'Justice', 'superintendent': 'Dr.',
                'tn-court-of-appeals': 'Judge', 'tn-court-of-criminal-appeals': 'Judge'}.items():
     OFFICES[k]['hon'] = hon
+# In a box that holds more than one kind of court, the people are grouped under each court's name, with a line on
+# what that court handles (the short form of its role above).
+for k, court, about in (
+        ('circuit-judge', 'Circuit Court', 'Civil lawsuits, divorces and appeals from General Sessions'),
+        ('criminal-judge', 'Criminal Court', 'Felony trials and appeals of misdemeanors'),
+        ('chancellor', 'Chancery Court', 'Contracts, estates, land and government decisions'),
+        ('sessions-judge', 'General Sessions Court', 'Traffic, misdemeanors, small claims and the first steps of felony cases'),
+        ('juvenile-judge', 'Juvenile Court', 'Cases about children: delinquency, custody and support'),
+        ('district-attorney', 'District Attorney', 'Prosecutes crimes for the state'),
+        ('tn-supreme-court', 'Tennessee Supreme Court', 'The state\u2019s highest court: the final word on Tennessee law'),
+        ('tn-court-of-appeals', 'Court of Appeals', 'Appeals in civil cases from trial courts across the state'),
+        ('tn-court-of-criminal-appeals', 'Court of Criminal Appeals', 'Appeals in criminal cases from trial courts across the state')):
+    OFFICES[k].update({'court': court, 'about': about})
 # Tennessee's appellate judges have needed the legislature's confirmation only since voters amended the state constitution
 # in November 2014. A judge who took the seat before then shows this instead of the party that led the legislature.
 for k, short in (('tn-supreme-court', 'Supreme Court'), ('tn-court-of-appeals', 'Court of Appeals'), ('tn-court-of-criminal-appeals', 'Criminal Appeals')):

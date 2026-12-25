@@ -454,6 +454,33 @@ function render() {
   if (S.tab === 'learn' && typeof drawMaps === 'function') { drawMaps(); requestAnimationFrame(drawMaps); }
   else if (typeof MAPFS !== 'undefined' && MAPFS) { MAPFS = null; document.documentElement.classList.remove('mapfs'); }
   put(SSn, 'hub.ui', S);
+  keepTabs();
+}
+/* The tab bar stays on screen at any zoom. Pinching zooms the page around a bar that's fixed to the unzoomed page, so
+   the bar would slide out of view: while zoomed in, it's moved to the bottom of what's on screen and drawn at its usual
+   size. Its height goes in --tabsh, so a full-screen map can stop above it. Set up once; it then follows every zoom. */
+function keepTabs() {
+  if (keepTabs.on) return;
+  const bar = $('tabs'), vv = window.visualViewport, root = document.documentElement;
+  if (!bar) return;
+  keepTabs.on = true;
+  let raf = 0;
+  const wide = matchMedia('(min-width: 900px)');
+  const place = () => {
+    raf = 0;
+    root.style.setProperty('--tabsh', bar.offsetHeight + 'px');
+    if (!vv || wide.matches || vv.scale < 1.01) { if (bar.style.transform) bar.style.transform = bar.style.transformOrigin = ''; return; }
+    /* Where the bar sits unzoomed (its bottom edge is the bottom of the page's fixed area), moved to the bottom-left of
+       the zoomed-in view and shrunk by the zoom, so it looks the same size as always. */
+    const H = bar.offsetTop + bar.offsetHeight, L = bar.offsetLeft;
+    bar.style.transformOrigin = '0 100%';
+    bar.style.transform = `translate(${vv.offsetLeft - L}px, ${vv.offsetTop + vv.height - H}px) scale(${1 / vv.scale})`;
+  };
+  const queue = () => { if (!raf) raf = requestAnimationFrame(place); };
+  if (vv) { vv.addEventListener('resize', queue); vv.addEventListener('scroll', queue); }
+  addEventListener('resize', queue);
+  addEventListener('scroll', queue, {passive: true});
+  queue();
 }
 /* One button at the end of every page opens the three ways to help: suggest an event, report a problem, suggest a change. */
 function helpBtn() {
@@ -1997,36 +2024,56 @@ function seatGaps(n, hs) {
   const miss = Object.entries(n.allSeats || {}).map(([k, want]) => [k, want - hs.filter(x => x.office === k).length]).filter(v => v[1] > 0);
   return miss.length ? 'Not listed yet: ' + miss.map(([k, m]) => (m === 1 ? 'one ' : m + ' ') + (C.offices[k] || {label: k}).label + (m === 1 ? ' seat' : ' seats')).join(', ') + '.' : '';
 }
+/* A box that holds more than one kind of court (the county's courts, the state's appellate courts) lists its people
+   court by court, under each court's name, so it's clear which court each judge sits on. Null for any other box. Each
+   entry: the office, its people, and how many of its seats the app doesn't list yet. */
+function courtGroups(n, hs) {
+  if (n.kind !== 'court' || (n.offices || []).length < 2) return null;
+  /* Within a court: a chief or presiding judge first, then by seat (Division I, II, ...; Eastern, Middle, Western). */
+  const ord = (a, b) => (b.title ? 1 : 0) - (a.title ? 1 : 0) || (a.district || '').localeCompare(b.district || '', undefined, {numeric: true}) || PKEYS.indexOf(pkey(a, n)) - PKEYS.indexOf(pkey(b, n));
+  return n.offices.map(k => { const xs = hs.filter(x => x.office === k && !x.vacant).sort(ord), want = (n.allSeats || {})[k] || 0; return {k, of: C.offices[k] || {label: k}, xs, miss: Math.max(want - xs.length, 0), want}; })
+    .filter(g => g.xs.length || g.miss);
+}
+const gapLine = g => !g.miss ? '' : g.miss === 1 ? `One of its ${g.want} seats isn\u2019t listed yet.` : `${g.miss} of its ${g.want} seats aren\u2019t listed yet.`;
+/* How everyone serving now got the seat, so the panel accounts for every member and the count adds up. On a court whose
+   members are named: who named them, oldest first, with the party that led the body that confirmed them ("Campbell,
+   Tarwater, Wagner, Hixson / Named by Gov. Bill Lee (R) / Confirmed by a Republican-led legislature"). On an elected box:
+   who first won the seat at the polls and who was appointed to it first. A box with several courts gets a list for each
+   court, under its name. Only boxes whose people carry that information get the list. */
 function whoSummary(n, hs) {
   const info = hs.map(x => [x, apptInfo(x)]);
   if (!info.some(([x, a]) => a || x.won)) return '';
   const ym = x => { const v = startYm(x); return v ? v[0] * 12 + Math.max(v[1], 0) : 1e9; };
   const ln = x => lastName(x.name), dup = new Set(hs.map(ln).filter((v, i, all) => all.indexOf(v) !== i));
   const nm = x => dup.has(ln(x)) ? x.name.trim()[0] + '. ' + ln(x) : ln(x);
-  /* One row per way in: the same appointer, the same party for them (or the body's majority) and the same confirmation. */
-  const groups = new Map();
-  for (const [x, a] of info.sort((u, v) => ym(u[0]) - ym(v[0]))) {
-    const conf = a ? x.conf || (preConf(x) ? 'pre' : '') : '', kind = a ? 'appt' : x.won ? 'voters' : 'unknown';
-    const key = kind === 'appt' ? [a.raw, x.appt, conf].join('|') : kind;
-    if (!groups.has(key)) groups.set(key, {a, conf, kind, xs: []});
-    groups.get(key).xs.push(x);
-  }
   const named = info.every(v => v[1] && v[1].named), rank = {voters: 0, appt: 1, unknown: 2};
-  const rows = [...groups.values()].sort((g, h) => rank[g.kind] - rank[h.kind]).map(g => {
-    const p = g.kind === 'appt' && PWORD[g.xs[0].appt] ? g.xs[0].appt : '';
-    const badge = g.kind === 'voters' ? `<span class="pty sm vote" aria-hidden="true">${ICON.ballot}</span>` : p ? `<span class="pty sm by p${p}" aria-hidden="true">${p}</span>` : '<span class="pty sm by blank" aria-hidden="true"></span>';
-    let how = 'Elected by voters', conf = '';
-    if (g.kind === 'unknown') how = 'How they got the seat isn\u2019t listed yet';
-    if (g.kind === 'appt') {
-      const person = /^(President|Gov\.|Governor)\s/.test(g.a.raw);
-      how = (named ? 'Named by ' : 'Appointed by ') + g.a.name + (p ? (person ? `\u00a0(${p})` : ` (${PWORD[p]} majority)`) : '');
-      conf = g.conf === 'pre' ? offOf(g.xs[0]).preConf || '' : g.a.conf ? 'Confirmed by ' + g.a.conf : '';
+  /* One row per way in: the same appointer, the same party for them (or the body's majority) and the same confirmation. */
+  const rowsFor = list => {
+    const groups = new Map();
+    for (const x of [...list].sort((u, v) => ym(u) - ym(v))) {
+      const a = apptInfo(x), conf = a ? x.conf || (preConf(x) ? 'pre' : '') : '', kind = a ? 'appt' : x.won ? 'voters' : 'unknown';
+      const key = kind === 'appt' ? [a.raw, x.appt, conf].join('|') : kind;
+      if (!groups.has(key)) groups.set(key, {a, conf, kind, xs: []});
+      groups.get(key).xs.push(x);
     }
-    return `<li>${badge}<span><b>${esc(g.xs.map(nm).join(', '))}</b><small>${esc(how)}</small>${conf ? `<small>${esc(conf)}</small>` : ''}</span></li>`;
-  });
-  const N = hs.length, noun = n.noun || 'people', gap = seatGaps(n, hs);
+    return [...groups.values()].sort((g, h) => rank[g.kind] - rank[h.kind]).map(g => {
+      const p = g.kind === 'appt' && PWORD[g.xs[0].appt] ? g.xs[0].appt : '';
+      const badge = g.kind === 'voters' ? `<span class="pty sm vote" aria-hidden="true">${ICON.ballot}</span>` : p ? `<span class="pty sm by p${p}" aria-hidden="true">${p}</span>` : '<span class="pty sm by blank" aria-hidden="true"></span>';
+      let how = 'Elected by voters', conf = '';
+      if (g.kind === 'unknown') how = 'How they got the seat isn\u2019t listed yet';
+      if (g.kind === 'appt') {
+        const person = /^(President|Gov\.|Governor)\s/.test(g.a.raw);
+        how = (named ? 'Named by ' : 'Appointed by ') + g.a.name + (p ? (person ? `\u00a0(${p})` : ` (${PWORD[p]} majority)`) : '');
+        conf = g.conf === 'pre' ? offOf(g.xs[0]).preConf || '' : g.a.conf ? 'Confirmed by ' + g.a.conf : '';
+      }
+      return `<li>${badge}<span><b>${esc(g.xs.map(nm).join(', '))}</b><small>${esc(how)}</small>${conf ? `<small>${esc(conf)}</small>` : ''}</span></li>`;
+    }).join('');
+  };
+  const N = hs.length, noun = n.noun || 'people', cg = courtGroups(n, hs);
   const head = named ? `Who named the ${N} ${noun} serving now` : `How the ${N} ${noun} serving now first got their seats`;
-  return `<p class="aplh">${esc(head)}</p><ul class="appl">${rows.join('')}</ul>${gap ? `<p class="muted small">${esc(gap)}</p>` : ''}`;
+  const body = cg ? cg.map(g => `<div class="aplg"><p class="aplc">${esc(g.of.court || g.of.label)} <small>\u00b7 ${g.xs.length}</small></p>${g.xs.length ? `<ul class="appl">${rowsFor(g.xs)}</ul>` : ''}${g.miss ? `<p class="muted small">${esc(gapLine(g))}</p>` : ''}</div>`).join('')
+    : `<ul class="appl">${rowsFor(hs)}</ul>` + (seatGaps(n, hs) ? `<p class="muted small">${esc(seatGaps(n, hs))}</p>` : '');
+  return `<p class="aplh">${esc(head)}</p>${body}`;
 }
 const related = (M, a, b) => [...(M.nodes[a].checks || []), ...(M.nodes[a].powers || [])].some(v => v[0] === b);
 function mapPanel(id, nid) {
@@ -2381,15 +2428,16 @@ window.addEventListener('resize', () => { clearTimeout(mapTimer); mapTimer = set
    they've held the seat. */
 const PLETTER = {R: 'R', D: 'D', I: 'I', N: 'NP', U: '?', V: '\u2013'};
 const pbadge = (n, k) => `<span class="pty sm p${k}${n.by && ADJ[k] ? ' by' : ''}" aria-hidden="true">${PLETTER[k]}</span>`;
-function memberRow(sh, n, k, x) {
+function memberRow(sh, n, k, x, grouped) {
   const of = offOf(x), nl0 = x.vacant ? null : nextLine(x), tn = tenure(x);
   /* A line every member would share word for word ("retention votes in August of even years") stays on the details page. */
   const nl = nl0 && !(of.nextText && nl0[1] === of.nextText) ? nl0 : null;
   const who = n.by && ADJ[k] ? 'named by ' + (k === 'I' ? 'an ' : 'a ') + ADJ[k] + ' ' + n.by : PNAME[k];
   const sub = x.vacant ? [x.note] : [x.since ? 'Since ' + x.since : '', ...apptLines(x), nl ? nl[0] + ': ' + nl[1] : ''];
-  /* In a box with one kind of seat the sheet's title already names it, so a row only says which seat. */
+  /* In a box with one kind of seat the sheet's title already names it, and in a list grouped by court the court's
+     heading does, so a row only says which seat. */
   const sec = d => d.replace(/^(East|West)ern Section$/, '$1').replace(/^Middle Section$/, 'Middle');
-  const seat = (n.offices || []).length === 1 ? [x.district ? dLabel(x) : '', x.title].filter(Boolean).join(' \u00b7 ')
+  const seat = grouped || (n.offices || []).length === 1 ? [x.district ? dLabel(x) : '', x.title].filter(Boolean).join(' \u00b7 ')
     : of.short ? [of.short, x.district ? sec(x.district) : '', x.title].filter(Boolean).join(' \u00b7 ') : of.label + (x.district ? ', ' + dLabel(x) : '') + (x.title ? ' \u00b7 ' + x.title : '');
   return `<button class="mrow prow" data-act="off" data-id="${esc(x.id)}" data-from="${esc(sh.map + '|' + sh.id)}">${pbadge(n, k)}<span class="pm"><b>${esc(x.name)}</b><span class="sr-only">, ${esc(who)}</span>${seat ? `<small>${esc(seat)}</small>` : ''}${sub.filter(Boolean).map(t => `<small>${esc(t)}</small>`).join('')}</span>${tn ? `<span class="ten"><b aria-hidden="true">${esc(tn[0])}</b><small aria-hidden="true">in office</small><span class="sr-only">, ${esc(tn[1])} in office</span></span>` : ''}${ICON.right}</button>`;
 }
@@ -2409,11 +2457,15 @@ function sGnode(sh) {
     h += `<h3 class="whoh">Who\u2019s in it now${ppl ? ` <small>(${ppl})</small>` : ''}</h3>`;
     if (n.split) h += `<p class="muted small">The app lists the members who represent Hamilton County.</p>`;
     if (n.listNote) h += `<p class="muted small">${esc(n.listNote)}</p>`;
-    const gap = seatGaps(n, hs.filter(x => !x.vacant));
+    const cg = courtGroups(n, hs), gap = cg ? '' : seatGaps(n, hs.filter(x => !x.vacant));
     if (gap) h += `<p class="muted small">${esc(gap)}</p>`;
     if (n.by && !n.listNote && hs.some(x => ADJ[pkey(x, n)])) h += `<p class="muted small">Judges serve without a party label, so the letter by each name is the party of the ${esc(n.by)} who named them.</p>`;
     if (!hs.length) h += '<p class="muted">No one is listed yet.</p>';
-    for (const k of PKEYS) {
+    if (cg) for (const g of cg) {
+      h += `<div class="cgrp"><p class="pgh ct">${esc(g.of.court || g.of.label)} <small>(${g.xs.length})</small></p>${g.of.about ? `<p class="cabout">${esc(g.of.about)}</p>` : ''}`
+        + g.xs.map(x => memberRow(sh, n, pkey(x, n), x, true)).join('') + (g.miss ? `<p class="muted small">${esc(gapLine(g))}</p>` : '') + '</div>';
+    }
+    else for (const k of PKEYS) {
       const g = hs.filter(x => pkey(x, n) === k);
       if (!g.length) continue;
       h += `<p class="pgh"><i class="pseg s${k}"></i>${esc(groupWord(n, k))} <small>(${g.length})</small></p>` + g.map(x => memberRow(sh, n, k, x)).join('');

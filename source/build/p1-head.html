@@ -437,10 +437,6 @@ html.mapfs,html.mapfs body{overflow:hidden}
 @media(max-width:520px){.gmapsec.fs .gbtn span{display:none}}
 @media(orientation:portrait) and (max-width:719px){.gmapsec.fs .gfstip{display:block;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));margin:0;padding:6px 14px;border-radius:999px;background:var(--ink);color:var(--bg);z-index:4;white-space:nowrap;pointer-events:none}}
 .gmapsec.fs:has(.mpanel) .gfstip{display:none!important}
-/* A full-screen map leaves the tab bar showing: below the map on a phone, above it on a wide screen. */
-html.mapfs .tabs{z-index:41}
-@media(max-width:899px){.gmapsec.fs{bottom:var(--tabsh,0px)}.gmapsec.fs .mpanel{padding-bottom:16px}html.mapfs .gmapsec.fs .gfstip{bottom:14px}}
-@media(min-width:900px){.gmapsec.fs{top:var(--tabsh,0px)}}
 .mcomp{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%}
 .mcomp small{font-size:13px;font-weight:700}
 .pbar{display:flex;width:100%;max-width:120px;height:9px;border-radius:5px;overflow:hidden;background:var(--line)}

@@ -458,17 +458,16 @@ function render() {
 }
 /* The tab bar stays on screen at any zoom. Pinching zooms the page around a bar that's fixed to the unzoomed page, so
    the bar would slide out of view: while zoomed in, it's moved to the bottom of what's on screen and drawn at its usual
-   size. Its height goes in --tabsh, so a full-screen map can stop above it. Set up once; it then follows every zoom. */
+   size. Set up once; it then follows every zoom. (A full-screen map still covers it.) */
 function keepTabs() {
   if (keepTabs.on) return;
-  const bar = $('tabs'), vv = window.visualViewport, root = document.documentElement;
+  const bar = $('tabs'), vv = window.visualViewport;
   if (!bar) return;
   keepTabs.on = true;
   let raf = 0;
   const wide = matchMedia('(min-width: 900px)');
   const place = () => {
     raf = 0;
-    root.style.setProperty('--tabsh', bar.offsetHeight + 'px');
     if (!vv || wide.matches || vv.scale < 1.01) { if (bar.style.transform) bar.style.transform = bar.style.transformOrigin = ''; return; }
     /* Where the bar sits unzoomed (its bottom edge is the bottom of the page's fixed area), moved to the bottom-left of
        the zoomed-in view and shrunk by the zoom, so it looks the same size as always. */
@@ -1702,7 +1701,7 @@ const MAPS = {
         allSeats: {'circuit-judge': 4, 'criminal-judge': 3, 'chancellor': 2, 'sessions-judge': 5, 'juvenile-judge': 1, 'district-attorney': 1},
         listNote: 'The letter by each name is the party label the person ran under. General Sessions races carry no party label, so those judges show NP.',
         role: 'Judges hear cases; the district attorney prosecutes crimes and the public defender represents people who can\u2019t afford a lawyer. Hamilton County is Tennessee\u2019s 11th Judicial District.',
-        chosen: 'Voters elect the circuit, chancery, criminal, General Sessions and juvenile judges, the district attorney and the public defender to eight-year terms. General Sessions races carry no party label.',
+        chosen: 'Voters elect the circuit, chancery, criminal, General Sessions and juvenile judges, the district attorney and the public defender to eight-year terms. General Sessions races carry no party label. When a judge leaves before the term is up, someone is appointed to serve until the next August election, when voters choose who finishes the term. The governor fills circuit, criminal and chancery seats, picking from nominees a state commission chooses; the County Commission fills General Sessions and juvenile seats. When a judge steps aside because of illness or disability, the governor can name a stand-in.',
         checks: [V('voters', 'elect', 'Voters elect them every eight years.'), V('comm', 'funds', 'The county pays for the courts.'), V('', 'can remove', 'The General Assembly can remove a judge or district attorney with two-thirds of each chamber.')],
         powers: [V('clerk', 'appoint', 'The chancellors appoint the clerk and master for six years.')]},
       ecomm: {t: 'Election Commission', s: ['5 members, 2-year terms', 'Runs every election here'], kind: 'staff',

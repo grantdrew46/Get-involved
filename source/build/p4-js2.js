@@ -165,17 +165,16 @@ function render() {
 }
 /* The tab bar stays on screen at any zoom. Pinching zooms the page around a bar that's fixed to the unzoomed page, so
    the bar would slide out of view: while zoomed in, it's moved to the bottom of what's on screen and drawn at its usual
-   size. Its height goes in --tabsh, so a full-screen map can stop above it. Set up once; it then follows every zoom. */
+   size. Set up once; it then follows every zoom. (A full-screen map still covers it.) */
 function keepTabs() {
   if (keepTabs.on) return;
-  const bar = $('tabs'), vv = window.visualViewport, root = document.documentElement;
+  const bar = $('tabs'), vv = window.visualViewport;
   if (!bar) return;
   keepTabs.on = true;
   let raf = 0;
   const wide = matchMedia('(min-width: 900px)');
   const place = () => {
     raf = 0;
-    root.style.setProperty('--tabsh', bar.offsetHeight + 'px');
     if (!vv || wide.matches || vv.scale < 1.01) { if (bar.style.transform) bar.style.transform = bar.style.transformOrigin = ''; return; }
     /* Where the bar sits unzoomed (its bottom edge is the bottom of the page's fixed area), moved to the bottom-left of
        the zoomed-in view and shrunk by the zoom, so it looks the same size as always. */
